@@ -18,6 +18,6 @@ describeHold('PatternPicker', (mount, own) => {
         fireEvent.blur(el);
       }),
     },
-    changed: () => onChange.mock.calls.length > 0,
+    calls: { onChange },
   };
 });

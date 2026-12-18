@@ -85,7 +85,7 @@
   overflow: hidden;
 }
 
-.row:hover {
+.row:hover:not(:where([data-held='disabled'] *)) {
   background: var(--wzl-surface-hover);
 }
 
@@ -105,6 +105,11 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
+  :is(.item[aria-selected='true']:focus-visible > .row, .row[aria-selected='true']:focus-visible) {
+    outline-color: HighlightText;
   }
 }
 

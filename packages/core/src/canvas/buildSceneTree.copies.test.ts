@@ -65,7 +65,7 @@ describe('buildSceneTree: a container drawing copies', () => {
     });
     scene.add({ kind: 'mark', layer: 'fg', pose: POSE, data: { label: 'a' }, parent: group });
     const snapped = (_node: unknown, pose: Pose): Pose => ({ ...pose, x: Math.round(pose.x / 5) * 5 });
-    const out = painted(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW, undefined, undefined, undefined, snapped as never));
+    const out = painted(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW, { drawnPose: snapped as never }));
     expect(close(out.at(-1)!.m, translate(50, 0))).toBe(true);
   });
 
@@ -127,6 +127,20 @@ describe('buildSceneTree: a container drawing copies', () => {
       return c.children.some((k) => findCopy(k, clipAbove || c.clip !== undefined));
     };
     expect(tree.some((c) => findCopy(c, false))).toBe(true);
+  });
+
+  it('paints what its copies hold once, apart from the original where that is cut to the view', () => {
+    const { scene, group } = sceneWith([translate(100, 0), translate(200, 0), translate(300, 0)]);
+    scene.add({ kind: 'mark', layer: 'fg', pose: POSE, data: { label: 'a' }, parent: group });
+    const callsFor = (options: Parameters<typeof buildSceneTree>[3]) => {
+      const calls: string[] = [];
+      const spy = (node: { data: Data }) => { calls.push(node.data.label); return draw(node); };
+      const out = painted(buildSceneTree(sceneToAdapter(scene) as never, spy as never, VIEW, options));
+      expect(out.filter((p) => p.label === 'a').map((p) => p.m[4])).toEqual([0, 100, 200, 300]);
+      return calls;
+    };
+    expect(callsFor({})).toEqual(['group', 'a']);
+    expect(callsFor({ culled: () => false })).toEqual(['group', 'a', 'a']);
   });
 
   it('draws no copies when the function answers null', () => {

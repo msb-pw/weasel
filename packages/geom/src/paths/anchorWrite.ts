@@ -56,7 +56,6 @@ function encodeAnchors(
 ): PolygonPath {
   const b = new PathBuilder();
   if (like?.origin) b.setOrigin(like.origin.x, like.origin.y);
-  else b.autoOrigin();
   for (let s = 0; s < anchors.length; s++) {
     const sub = anchors[s];
     if (sub.length === 0) continue;

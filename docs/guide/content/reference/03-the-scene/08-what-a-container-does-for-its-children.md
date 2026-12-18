@@ -14,7 +14,7 @@ so a mark that holds children takes them as a group does.
 |---|---|
 | `NodeClip`, `ClipFromPoseFn`, `CopiesFromPoseFn`, `CLIP_NOTHING`, `clipNothing`, `NodeLod`, `RungId`, `SceneDeclaredFieldSetters` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `ScrollOffset`, `ScrollOffsets`, `SceneScroll`, `ScrollSource`, `createScrollOffsets`, `scrolledFrames`, `viewPoseAdapter` | `@weasel-js/core` and `@weasel-js/core/engine` |
-| `ownClipOf`, `clipOutline`, `ClipBearing`, `copiesWithin`, `sceneContentBounds`, `carriedBounds` | `@weasel-js/core` |
+| `ownClipOf`, `clipOutline`, `ClipBearing`, `copiesWithin`, `sceneContentBounds`, `ContentBoundsOptions`, `contentBoxes`, `ContentBoxes`, `PaintsOwn`, `carriedBounds` | `@weasel-js/core` |
 | `sceneUnitScopes`, `sceneSharedUnitScopes`, `sceneDeclaredScopes`, `sceneMagnification`, `ScopedScene`, `undeclaredMagnifications`, `UndeclaredMagnification`, `createUnitFrameLookup`, `UnitScope` | `@weasel-js/core` |
 | `containerScrollAction`, `scrollRange`, `scrollableAt`, `ScrollRange`, `ScrollableContainer` | `@weasel-js/core` |
 | `magnificationOf` | `@weasel-js/quantity` |
@@ -95,7 +95,9 @@ Who honors a clip:
 |---|---|
 | Rendering | Wraps each child's paint in its containers' clips. |
 | Picking | A node is hit only where every ancestor clip admits the query. A point query tests the point against the clip; an area query tests the clip against the node as well, and with `intersectClips` against the clips' common part. Each container's clip path is resolved once per query. |
-| `sceneContentBounds` | Ignores clips: it boxes what the children cover, clipped or not. |
+| `sceneContentBounds` | Counts what a clip leaves, given `ownBoxOf`: each child's box is cut to the clip's box, so a clip that is not a rectangle can leave a box larger than what is drawn and never a smaller one. A container that clips and paints nothing itself adds nothing but its children. One that does not clip keeps its own box. |
+| Zoom to fit, `viewBounds: 'content'`, a selection's export, a minimap's fit | As `sceneContentBounds`. A canvas given a `geometry.boundsOf` counts a clipping container's box whole, since that answers the container and what it holds as one box. |
+| The selection box | Ignores clips: it sits on what the node is, not on what shows of it. |
 | SVG export (`@weasel-js/svg`) | Writes the children inside a clip from `clipFromPose`, else from `clip: 'outline'` through `clipOutline`. |
 
 ## Copies
@@ -124,12 +126,26 @@ as drawn, to one copy. `null` or `[]` draws no copies.
 | Function | What it answers |
 |---|---|
 | `copiesWithin(scene, container, poseOf)` | Every transform content placed in `container` is drawn under besides as authored: the copies of `container` and of each container above it, composed outermost first, the identity left out. Empty for `null`, for an id the scene does not hold, and where nothing draws copies. `poseOf` answers the pose a container is painted at. |
-| `sceneContentBounds(scene, boxOf, poseOf?)` | The world box everything the scene draws covers, each shown container's children carried through every copy it draws, or `null` when nothing is drawn. What zoom-to-fit and a minimap frame. `poseOf` defaults to the stored pose. |
+| `sceneContentBounds(scene, boxOf, poseOf?, opts?)` | The world box everything the scene draws covers, each shown container's children carried through every copy it draws, or `null` when nothing is drawn. What zoom-to-fit and a minimap frame. What a container's clip cuts away is left out (see [Clipping](#clipping)). `boxOf` answers a node's box with everything under it and no copies or clips. `poseOf` defaults to the stored pose. |
+| `contentBoxes(scene, poseOf, { descriptor?, scale?, paints? })` | The `boxOf`, `childrenBoxOf` and `ownBoxOf` of a scene's nodes as drawn, as `ContentBoxes`, over a `DrawnBoundsScene`; `poseOf(id)` is a node's world pose. `boxOf` and `childrenBoxOf` together cost one measurement of a container. `paints` (a `PaintsOwn`) says whether a node at a pose paints anything itself; by default a mark does, and a group does that has a `background`, a `border` or a `label`. Pass it where another `drawOne` paints the groups. Make one for each read, and a new one after an edit. |
 | `carriedBounds(b, m)` | The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. |
+
+| `ContentBoundsOptions` field | Default | Meaning |
+|---|---|---|
+| `of` | the roots | Box only what these nodes draw, in their own copies and in every copy the containers above them draw. A hidden node, and an operand of a node that consumes it, draws nothing. What a selection's export frames. |
+| `layerDraws(layer)` | the layers the scene shows | Which layers count. A node on one that does not counts for its children alone. `boxOf` must leave the same layers out of a container's box. |
+| `childrenBoxOf(id)` | the union of `boxOf` over the children | What a container's children cover, with nothing of its own and no clip. `contentBoxes` answers it. |
+| `ownBoxOf(id, clips)` | `boxOf` whole | A container's box apart from what its children cover, or `null` for nothing. `clips` is true for one that clips its children, whose box counts only where it paints something. Asked only where a clip is. Without it nothing can be told apart, so what a clip cuts away still counts. `contentBoxes` answers it. |
+| `scale` | `1` | View scale, which a clip outlining `{ px }` text is laid out at. |
+| `planeOf(layer)` | no layer is a plane | The parallax plane a layer is drawn through, where `boxOf` answers in the camera's world. Clips and copies are carried there from the layer's. |
+
+Nested containers multiply their copies. Past 4,096 composed copies `sceneContentBounds` carries the box through one
+container at a time, and copies under a clip are cut as one box rather than child by child. Either can answer a larger box
+and never a smaller one.
 
 Who honors copies: rendering; picking, through a query's `inCopy(m)`, which carries the query into a copy's
 source frame (a query without it cannot reach copies); `sceneContentBounds`; and SVG export, which writes
-each copy as a transformed group of the children. A node that consumes its children
+each copy as a transformed group of the children, those of a container on a hidden layer included. A node that consumes its children
 ([§3.7](07-derived-nodes.md#boolean-groups)) draws no copies of them.
 
 ## Units

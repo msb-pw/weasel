@@ -8,17 +8,18 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Field } from '@weasel-js/ui/components/Field';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
+import { SidebarPanel, type FoldMove } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../36-large/theme';
-import { usePanel } from './panel';
 import { useReadout } from './readout';
 import './Motion.css';
 
 /** The zoom the readout opens at, and the range its slider covers, in percent. */
 const ZOOM = { start: 100, min: 25, max: 400 };
+/** How long the panel takes to open or fold, in ms of the animator's time. */
+const PANEL_MS = 320;
 /** The panel's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
 const PANEL = { value: 260, min: 220, max: 360 };
 /** The spring tunings the panel offers, geom's `SPRING_PRESETS`. */
@@ -51,13 +52,19 @@ function MotionApp() {
   const [preset, setPreset] = useState<SpringPresetName>('gentle');
   const [slow, setSlow] = useState(false);
   const [width, setWidth] = useState(PANEL.value);
-  const panel = usePanel(animator);
   const zoom = useReadout(animator, ZOOM.start, preset);
   const slowMotion = () => {
     animator.setTimeScale(slow ? 1 : SLOW);
     setSlow(!slow);
   };
   // --8<-- [end:motion-app]
+  // --8<-- [start:ease-panel]
+  // The panel's openness, 0 folded and 1 open, is the target. With no `cancelKey`, a fold made mid-flight adds to the
+  // tween still running and bends it rather than cutting it off.
+  const easePanel = (fold: FoldMove) => {
+    animator.tween({ ...fold, ms: PANEL_MS, easing: 'easeInOutCubic' });
+  };
+  // --8<-- [end:ease-panel]
   // --8<-- [start:motion-bars]
   return (
     <>
@@ -71,8 +78,6 @@ function MotionApp() {
           />
         </Field>
         <Button onClick={zoom.stop}>Stop</Button>
-        <Bar.Spacer />
-        <Button pressed={panel.open} onClick={panel.toggle}>Motion</Button>
       </Bar>
       <div className="motion-body" style={{ '--motion-panel-width': `${width}px` } as CSSProperties}>
         <div className="motion-main">
@@ -86,12 +91,9 @@ function MotionApp() {
             ]}
           />
         </div>
-        {panel.open && (
-          <ResizeHandle {...PANEL} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize panel" />
-        )}
-        {/* Out of the tab order and the pointer's reach once it is told to shut, while it is still easing shut. */}
-        <aside ref={panel.ref} className="motion-drawer" aria-label="Motion" inert={!panel.open}>
-          <SidebarPanel className="motion-panel" bodyClassName="motion-settings" title="Motion">
+        <ResizeHandle {...PANEL} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize panel" />
+        <aside className="motion-side" aria-label="Motion">
+          <SidebarPanel bodyClassName="motion-settings" title="Motion" defaultCollapsed easeFold={easePanel}>
             <Field label="Spring">
               <SegmentedBar
                 size="sm"

@@ -1,0 +1,62 @@
+{
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/base-1.json": {
+    "size": 59071,
+    "mtime": 1797482030729961462,
+    "inode": 1079262796,
+    "sha256": "da009a3d80acdbaec42b95b95cf11986542c7a39bd9c664faf8149f295543db9"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/base-2.json": {
+    "size": 59070,
+    "mtime": 1797482052821425761,
+    "inode": 1079262797,
+    "sha256": "b165de6b9a135b9c42e431ce661f32109252967237e3e59b480c3ca8e860471b"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/base-3.json": {
+    "size": 59032,
+    "mtime": 1797482060426221646,
+    "inode": 1079262798,
+    "sha256": "63c99b7653b459629bcaafe5d28f61cacb712d11b68a8618105a9a9b8a720552"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/base-4.json": {
+    "size": 58988,
+    "mtime": 1797482082415616209,
+    "inode": 1079262799,
+    "sha256": "762ddd129ce3c48543f157abc353953f42b7dd2d78c90c06aba426ae8e35f500"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/base-5.json": {
+    "size": 58975,
+    "mtime": 1797482089942083702,
+    "inode": 1079262800,
+    "sha256": "dc4443ee236df72873006a1d679d0aadf449baae63811fbf459c00db9c6eb800"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/branch-1.json": {
+    "size": 59084,
+    "mtime": 1797482038175365728,
+    "inode": 1079262801,
+    "sha256": "20bac501f6d441ecc1281dbe7cdaa0b548d297dfdc69a7c6378149caeae084b8"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/branch-2.json": {
+    "size": 59049,
+    "mtime": 1797482045490560714,
+    "inode": 1079262802,
+    "sha256": "ffe7acf63ff61e402ea495a6d744b2c45720c6bcfd4ca65d6265fb62321f2b11"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/branch-3.json": {
+    "size": 59100,
+    "mtime": 1797482067728413400,
+    "inode": 1079262803,
+    "sha256": "dd47a0e3639b5cca41ade5d6ea676c64bc520a2259c5fe0be9149591c3450544"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/branch-4.json": {
+    "size": 59103,
+    "mtime": 1797482075032965180,
+    "inode": 1079262804,
+    "sha256": "0235a7b58edd037c455925590118d07b43b609c1da95bc6f21730254be460757"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-tiled-views/tests/perf/results/vis-ab/branch-5.json": {
+    "size": 59007,
+    "mtime": 1797482097471549923,
+    "inode": 1079262805,
+    "sha256": "23ea8615d104469fd0b798bea949680e7f4d6bf2758720281025c88fdcc536c9"
+  }
+}

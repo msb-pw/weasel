@@ -1,4 +1,4 @@
-import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
+import { createChangeBatch, createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
@@ -39,6 +39,10 @@ export interface PrefsStore<S extends PrefGroup> {
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a clearable leaf
    *  that is not split pins it empty; only `reset` stores nothing for it. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
+  /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
+   *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
+   *  before it. Returns what `write` does. */
+  batch<T>(write: () => T): T;
   /** What the leaf holds where its value is split, each member repaired. */
   scope(path: PrefPath<S>): PrefScope | undefined;
   /** What every split leaf holds, by its path. The same map until something changes. */
@@ -126,6 +130,28 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
   return tree;
 }
 
+/** What tells a store's subscribers of changed leaves, at once or at the end of a batch, each at the value
+ *  `valueOf` gives then. Once closed it tells no one. */
+function createTeller(valueOf: (path: string) => unknown) {
+  const told = createEmitter<[PrefChange[]]>();
+  let closed = false;
+  let untold = new Map<string, PrefChange['origin']>();
+  const changes = createChangeBatch(() => {
+    const paths = untold;
+    untold = new Map();
+    if (!closed) told.emit([...paths].map(([path, origin]): PrefChange => ({ path, value: valueOf(path), origin })));
+  });
+  return {
+    changed(origins: ReadonlyMap<string, PrefChange['origin']>): void {
+      for (const [path, origin] of origins) untold.set(path, origin);
+      changes.changed();
+    },
+    batch: changes.batch,
+    subscribe: told.subscribe,
+    close(): void { closed = true; },
+  };
+}
+
 /** A store over an open cache. `openPrefs` / `openPrefsSync` are the usual
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
@@ -153,7 +179,7 @@ export function createPrefsStore<S extends PrefGroup>(
 
   let storedTree: Record<string, unknown> | null = null;
 
-  let changed = createEmitter<[PrefChange[]]>();
+  const telling = createTeller((path) => current().byPath.get(path));
   const stopCache = cache.subscribe((changes) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
@@ -172,7 +198,7 @@ export function createPrefsStore<S extends PrefGroup>(
       }
     };
     for (const c of mine) reach(c.name, c.origin);
-    changed.emit([...origins].map(([path, origin]): PrefChange => ({ path, value: now.byPath.get(path), origin })));
+    telling.changed(origins);
   });
 
   let closed = false;
@@ -188,6 +214,7 @@ export function createPrefsStore<S extends PrefGroup>(
   return {
     schema,
     set: writes.set,
+    batch: telling.batch,
     auto: () => current().auto,
     isAuto: (path) => current().auto.has(path),
     setAuto: (path, next) => {
@@ -240,7 +267,7 @@ export function createPrefsStore<S extends PrefGroup>(
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
     unset: () => current().unset,
     stored: () => (storedTree ??= storedRecords(cache)),
-    subscribe: (listener) => changed.subscribe(listener),
+    subscribe: telling.subscribe,
     get writable() {
       return !closed && cache.writable;
     },
@@ -254,7 +281,7 @@ export function createPrefsStore<S extends PrefGroup>(
       if (closing) return closing;
       closed = true;
       stopCache();
-      changed = createEmitter();
+      telling.close();
       cache = createRecordCache({ storage: createMemoryAdapter(), prefix: persistent.prefix, initial: persistent.entries(), writable: false });
       void cache.close();
       const invalidate = () => {

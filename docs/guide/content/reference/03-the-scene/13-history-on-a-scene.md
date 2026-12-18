@@ -218,14 +218,30 @@ between two scenes calls.
 - It throws on an unknown name before applying anything, and inside any other edit.
 - Subscribers are notified once, as for any edit.
 
+## Edits the history did not hear of
+
+An `untracked` edit, or another scene's `replay`, can leave an entry naming a node or a layer that is no longer as the
+entry left it. A step skips such an op and goes on: refusing it would put every entry beneath out of reach.
+
+- **What is skipped.** An edit of a node or layer that is gone; an add whose id is taken, or whose layer or parent is gone;
+  a removal, or the undo of an add, that would strand a child or a dependent; a move under a node that cannot hold it.
+- **An id is not enough.** The undo of an add and the redo of a removal take only the node the op is of. One an unrecorded
+  edit put under the same id stays. The node itself is known however often undo and redo have brought it back, though each
+  time makes a new [incarnation](02-nodes.md#ids).
+- **A skipped step is skipped back.** The redo of a skipped undo does nothing, and the undo of a skipped redo, so walking
+  there and back leaves the unrecorded edit as it was.
+- **Both survive a save.** `serializeHistory` writes a `state` beside an op that was skipped, or whose node's id another
+  node holds, and beside no other.
+- **A history saved before ops had a `state`** loads as one in which nothing was skipped, each op taking the node now
+  under its id as its own. Nodes replaced after the load are told apart as usual.
+
 ## Read from
 
 `packages/core/src/core/scene/historyFacade.ts`, `historyForm.ts`, `historyIds.ts`, `sceneJournals.ts`,
-`sceneSelection.ts`, `sceneRecording.ts`, `boundOps.ts`, `useSceneOptions.ts`, and `types.ts` in the same
+`sceneSelection.ts`, `sceneRecording.ts`, `staleReplay.ts`, `opMemory.ts`, `nodeLineage.ts`, `boundOps.ts`, `useSceneOptions.ts`, and `types.ts` in the same
 directory; `packages/core/src/core/ops/registry.ts` and `createHistory.ts`;
 `packages/core/src/core/persistence/sceneDocument.ts`; and `packages/core/src/barrel/scene.ts` and
 `persistence.ts` for the exports (2026-12-12).
 
-Not yet covered here, and still to be read from the source: how a step over an entry whose nodes have
-changed underneath it is handled (`staleReplay.ts`); and the snapshot codec
+Not yet covered here, and still to be read from the source: the snapshot codec
 (`encodeSnapshot`, `stringifySnapshot`, and the rest), which belongs to §3.19.

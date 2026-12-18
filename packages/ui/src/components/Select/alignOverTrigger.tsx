@@ -274,7 +274,9 @@ function useKeepOpeningRelease(triggerRef: RefObject<HTMLButtonElement | null>, 
       // lift, the trigger's own press among them: tell them it is over.
       doc.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, pointerType: e.pointerType, bubbles: true }));
     };
+    // eslint-disable-next-line no-restricted-syntax -- the press began before the list opened, so there is no event to follow; both compare its pointer
     doc.addEventListener('pointerup', onUp, true);
+    // eslint-disable-next-line no-restricted-syntax -- as the listener above
     doc.addEventListener('pointercancel', onCancel, true);
     return disarm;
   }, [triggerRef, pressRef]);
@@ -303,7 +305,9 @@ export function useTriggerPress(): [RefObject<Press | null>, (e: ReactPointerEve
       if (release.current === stop) release.current = null;
     };
     release.current = stop;
+    // eslint-disable-next-line no-restricted-syntax -- on the window, after every listener on the document; compares the pointer
     view?.addEventListener('pointerup', lifted);
+    // eslint-disable-next-line no-restricted-syntax -- as the listener above
     view?.addEventListener('pointercancel', lifted);
   }, []);
   return [pressRef, onPress];

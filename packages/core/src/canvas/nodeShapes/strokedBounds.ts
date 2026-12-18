@@ -146,19 +146,21 @@ export function poseOutlineDrawnBounds(
   const box = outline === 'sharp' || reachesUnevenly(stroke)
     ? strokedPoseBox(node, pose, stroke, ctx, pathAt)
     : outsetPoseBox(pose, stroke, ctx);
-  return outline === 'rect' || stroke.cap !== 'square' ? box : union(box, squareCapReach(pathAt(pose), stroke, ctx));
+  return outline === 'rect' || stroke.cap !== 'square' ? box : union(box, capReach(pathAt(pose), stroke, ctx));
 }
 
 /**
- * The box every square cap a trim could open on `path` stays inside: an animated trim is never seen here, and a
- * cap's corner stands half the width along the tangent past the ribbon's edge, so √2 times the ribbon's reach.
+ * The box every round or square cap a trim could open on `path` stays inside: an animated trim is never seen here.
+ * A round cap is a disc of the ribbon's reach, which a beveled corner stands inside of; a square cap's corner stands
+ * half the width along the tangent past the ribbon's edge, so √2 times the ribbon's reach.
  * A rect's caps lie along its sides, inside its even outset.
  */
-function squareCapReach(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): Bounds {
+function capReach(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): Bounds {
   const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = stroke;
   const r = strokeOutsetPerAxis(line, ctx);
   const b = boundsOfPath(path);
-  const x = r.x * Math.SQRT2, y = r.y * Math.SQRT2;
+  const k = stroke.cap === 'square' ? Math.SQRT2 : 1;
+  const x = r.x * k, y = r.y * k;
   return { x: b.x - x, y: b.y - y, width: b.width + 2 * x, height: b.height + 2 * y };
 }
 
@@ -221,13 +223,14 @@ export function strokedPoseBox(
 
 /**
  * The box `stroke` can cover along `path` under any trim, the animated one drawn bounds never see included: the
- * whole ribbon, and where the cap is square, the corners of a cap a trim opens anywhere along it.
+ * whole ribbon, and where the cap is round or square, a cap a trim opens anywhere along it.
  */
 function drawnStrokeBounds(path: Path, stroke: Stroke, scale: number, screen: ScreenMap | undefined): Bounds | null {
   const { trim: _trim, ...whole } = stroke;
   const box = strokedBounds(path, whole, scale, screen);
-  if (box === null || stroke.cap !== 'square' || stroke.paint == null || stroke.align === 'inner') return box;
-  return union(box, squareCapReach(path, stroke, { scale, ...(screen ? { screen } : {}) }));
+  const capped = stroke.cap === 'round' || stroke.cap === 'square';
+  if (box === null || !capped || stroke.paint == null || stroke.align === 'inner') return box;
+  return union(box, capReach(path, stroke, { scale, ...(screen ? { screen } : {}) }));
 }
 
 interface PathStrokedRecord {

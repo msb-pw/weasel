@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { type Action, actionBindings, actionItems, checkEnabled, createActionDeps, type DepRegistry, eligibleNow, useActionsRegistry, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { type Action, actionItems, actionShortcuts, checkEnabled, type Contribution, createActionDeps, type DepRegistry, eligibleNow, useActionsRegistry, useOptionalDepRegistry, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import { overriddenBindings } from '@weasel-js/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
@@ -59,10 +59,10 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
   // `onToolsCreated` fires every render because `useTools` synthesizes a new ToolsApi literal
   // each render. Track what the tools declare, not the literal, to avoid a render loop.
   const [toolsRegistrySig, setToolsRegistrySig] = useState<string>('');
-  const toolsRef = useRef<ToolsApi | null>(null);
-  const handleToolsCreated = (api: ToolsApi) => {
-    toolsRef.current = api;
-    const sig = toolSetSignature(api);
+  const toolsRef = useRef<{ api: ToolsApi; presetEntries: readonly Contribution[] } | null>(null);
+  const handleToolsCreated = (api: ToolsApi, presetEntries: readonly Contribution[]) => {
+    toolsRef.current = { api, presetEntries };
+    const sig = toolSetSignature(api, presetEntries);
     setToolsRegistrySig((prev) => (prev === sig ? prev : sig));
   };
   const actionsList = useRegisteredActions();
@@ -73,10 +73,10 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
 
   const toolEntries: readonly ToolEntry[] = useMemo(() => {
     void toolsRegistrySig;
-    const tools = toolsRef.current;
-    if (!tools) return [];
-    // Registry and ambient slots both — ambient holds resize / rotate / wheel-zoom.
-    return slottedTools(tools)
+    if (!toolsRef.current) return [];
+    const { api: tools, presetEntries } = toolsRef.current;
+    // Every slot: wheel zoom is ambient, and move, resize and rotate are the presets'.
+    return slottedTools(tools, presetEntries)
       .map(({ slot, tool: declared }): ToolEntry => {
         const t = bindingOverrides?.size
           ? { ...declared, bindings: overriddenBindings(declared.bindings ?? [], declared.id, bindingOverrides) }
@@ -120,7 +120,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     kind: 'action',
     id: a.id,
     label: a.label ?? a.id,
-    bindingShortcut: actionBindings(a).map(({ spec }) => keySpecShortcut(spec)).find((k) => k !== undefined),
+    bindingShortcut: actionShortcuts(a)[0],
     shortcut: a.shortcut,
     group: a.group,
     icon: actionIcon(a.icon),

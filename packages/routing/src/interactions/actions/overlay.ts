@@ -77,9 +77,11 @@ export type OngoingOverlay =
     }
   | {
       /**
-       * Live insert-drag preview. Pre-commit there is no scene node to ghost
-       * via `previewIds()`/`previewPose()`, so insert paints its preview
-       * through the overlay instead.
+       * Live insert-drag preview: the outline of the shape being drawn, as
+       * chrome. It says where the drag is and not what the node will look
+       * like, so it needs no node, and a kind whose node only the commit can
+       * make still has one. A gesture showing the nodes it would add as they
+       * will be drawn answers `previewAdds` instead.
        *
        * `bounds` is the AABB of the current drag (start/current normalized).
        * `extras` is the per-kind extras the action already collected; the

@@ -31,6 +31,8 @@ export { createKeyState } from '../input/keyState';
 export type { KeyState, KeyStateAttachOptions } from '../input/keyState';
 export { useKeyState } from '../input/useKeyState';
 export { useKeyModifiers } from '../input/useKeyModifiers';
+export { useHeldModifiers } from '../canvas/SceneCanvas/useHeldModifiers';
+export type { HeldModifiers } from '../core/modifierState';
 export type { UseKeyStateOptions } from '../input/useKeyState';
 
 // ─── Long-press feedback: the pending press as state, and the default ring ──
@@ -54,6 +56,7 @@ export { releaseCanvasRenderer } from '../canvas/canvasRenderer';
 export type {
   SceneViewDrawOne, RenderSceneToCanvasArgs, SceneViewLayers, SceneViewCull,
 } from '../canvas/sceneViewRender';
+export type { TiledViewLayers } from '../canvas/sceneViewTiles';
 export type { PaintOverrides } from '../canvas/paintOverrides';
 export { renderSceneToPixels, planPixelRender, createRasterSession, warmRender } from '../canvas/renderSceneToPixels';
 export { checkPixelRenderRect, pixelRenderSize } from '../canvas/pixelRenderRect';

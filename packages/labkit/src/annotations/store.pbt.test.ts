@@ -55,6 +55,10 @@ const target = fc.constantFrom(...TARGETS.map((t) => t.id));
 const title = fc.constantFrom('ring', 'seam', '', 'toString');
 const SHAPED: AnnotationKind[] = ['line', 'arrow', 'stroke'];
 
+/** The bounds a mark of `kind` keeps of `box`: a point is its corner alone. */
+const boundsOf = (kind: AnnotationKind, box: FracRect): FracRect =>
+  roundFrac(kind === 'point' ? { ...box, width: 0, height: 0 } : box);
+
 const allOf = (m: Marks): Mark[] => TARGETS.flatMap((t) => m.get(t.id) ?? []);
 
 /** `m` with `fn` applied to `target`'s list, as a new step. */
@@ -128,7 +132,7 @@ function makeCommands(t: ReturnType<typeof tally>) {
           const mark: Mark = {
             id,
             kind,
-            frac: roundFrac(box),
+            frac: boundsOf(kind, box),
             ...(name !== undefined ? { title: name } : {}),
             ...(kind === 'point' ? { points: [{ x: box.x, y: box.y }] } : points ? { points } : {}),
           };
@@ -158,7 +162,7 @@ function makeCommands(t: ReturnType<typeof tally>) {
       run(model: Model, real: Real) {
         const m = pick(model, i) as Mark;
         real.store.update(m.id, { frac: box });
-        const moved = roundFrac(box);
+        const moved = boundsOf(m.kind, box);
         if (JSON.stringify(moved) === JSON.stringify(m.frac)) t.count('move to the same');
         else {
           t.count('move');

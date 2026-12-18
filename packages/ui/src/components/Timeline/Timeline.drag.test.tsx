@@ -63,49 +63,6 @@ const plain = (): Track[] => ([
 
 const keyTimes = (out: Track[], i = 0): number[] => (out[i] as SampledTrack<number>).keys.map((k) => k.t);
 
-describe('Timeline key drags under a hold that starts mid-drag', () => {
-  it.each([{ readOnly: true }, { disabled: true }])('%o cancels the drag, puts its preview back, and commits nothing', (held) => {
-    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
-    const tracks = plain();
-    const { rerender } = renderWithIcons(<Timeline {...base} tracks={tracks} {...calls} />);
-    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 250, clientY: 10, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
-    rerender(<Timeline {...base} tracks={tracks} {...calls} {...held} />);
-    fireEvent.pointerMove(document, { clientX: 400, clientY: 10 });
-    fireEvent.pointerUp(document, { clientX: 400, clientY: 10 });
-    expect(calls.onChange).not.toHaveBeenCalled();
-    expect(calls.onCancel).toHaveBeenCalledTimes(1);
-    expect(keyTimes(calls.onInput.mock.calls.at(-1)![0] as Track[])).toEqual([0, 500]);
-    expect(screen.queryByTestId('timeline-key-ghost')).toBeNull();
-  });
-});
-
-describe('Timeline key drags torn down by an unmount', () => {
-  it('sends nothing when the dragged key\'s row goes away mid-drag', () => {
-    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
-    const { rerender } = renderWithIcons(<Timeline {...base} tracks={plain()} {...calls} />);
-    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[2]!, { clientX: 50, clientY: 10, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 150, clientY: 10 });
-    calls.onInput.mockClear();
-    rerender(<Timeline {...base} tracks={plain().slice(0, 1)} {...calls} />);
-    fireEvent.pointerUp(document, { clientX: 150, clientY: 10 });
-    expect(calls.onInput).not.toHaveBeenCalled();
-    expect(calls.onChange).not.toHaveBeenCalled();
-    expect(calls.onCancel).not.toHaveBeenCalled();
-  });
-
-  it('sends nothing when the timeline unmounts mid-drag', () => {
-    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
-    const { unmount } = renderWithIcons(<Timeline {...base} tracks={plain()} {...calls} />);
-    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 250, clientY: 10, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
-    calls.onInput.mockClear();
-    unmount();
-    expect(calls.onInput).not.toHaveBeenCalled();
-    expect(calls.onCancel).not.toHaveBeenCalled();
-  });
-});
-
 describe('Timeline key drags on a row folded away mid-drag', () => {
   it('puts the preview back and reports the cancel', () => {
     const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
@@ -174,16 +131,30 @@ describe('Timeline key drags while a track is inserted above the dragged one', (
     expect(keyTimes(out, 2)).toEqual([0, 500]);
   });
 
-  it('lands nothing when the dragged track is gone, rebuilt with none of its own keys', () => {
+  /** A drag of the last track's second key, its track replaced by `replace`'s copy of it before the release. */
+  const dragThrough = (replace: (copy: Track) => Track) => {
     const onChange = vi.fn();
     const tracks = three();
     const { rerender } = renderWithIcons(<Timeline {...base} tracks={tracks} onChange={onChange} />);
     fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
     fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
-    const rebuilt = { ...tracks[2]!, keys: (tracks[2] as SampledTrack<number>).keys.map((k) => ({ ...k })) } as Track;
-    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), rebuilt]} onChange={onChange} />);
+    const copy = { ...tracks[2]!, keys: (tracks[2] as SampledTrack<number>).keys.map((k) => ({ ...k })) } as Track;
+    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), replace(copy)]} onChange={onChange} />);
     fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
-    expect(onChange).not.toHaveBeenCalled();
+    return onChange;
+  };
+
+  it('lands the move on the dragged track where its owner rebuilt it as it was', () => {
+    const onChange = dragThrough((copy) => copy);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[], 2)).toEqual([0, 700]);
+  });
+
+  it.each([
+    ['another label', (copy: Track) => ({ ...copy, label: 'other' }) as Track],
+    ['another number of keys', (copy: Track) => ({ ...copy, keys: [...(copy as SampledTrack<number>).keys, { t: 900, value: 2 }] }) as Track],
+  ])('lands nothing when the dragged track is gone, one of %s in its place', (_, replace) => {
+    expect(dragThrough(replace)).not.toHaveBeenCalled();
   });
 });
 

@@ -420,7 +420,7 @@ interface HeadlessComponent<S, L, T, O> {
 | `Constraints` | `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, in CSS px. `Infinity` for a max leaves that axis free. |
 | `UNBOUNDED`, `exactly(width, height)`, `fixedWidth(width)` | No bound; a fixed rectangle; a fixed width at any height. |
 | `Measured<L>` | `width`, `height`, `baseline` (top to the first line's alphabetic baseline, or the bottom edge with no text), and `layout`, the component's own shape, relative to the box's top left. |
-| `MeasureEnv` | `token(name)` (a token's value, or undefined), `text(text, font)` (a `TextExtent`), and optional `family()`, the family the target sets text in. |
+| `MeasureEnv` | `token(name)` (a token's value, or undefined), `text(text, font)` (a `TextExtent`), and optional `family()`, the family the target sets text in, and `direction()`, `'ltr'` (the default) or `'rtl'`. |
 | `FontSpec` | `family` (a CSS family list), `size`, `weight`, `style` (default `'normal'`). |
 | `TextExtent` | `width`, `ascent`, `descent`, and optional `capHeight`, where the target trims a label to its capitals. |
 
@@ -433,7 +433,12 @@ interface HeadlessComponent<S, L, T, O> {
 | `centeredBaseline(boxHeight, lineHeight, extent)` | The baseline of a line centered in a box, by CSS's half-leading model. |
 | `offsetRect(r, dx, dy)` | `r` moved. |
 
-A DOM target's env is `createDomMeasureEnv(element)` from `@weasel-js/ui`, reading tokens from the element's
+Every measure that answers part rects (`measureButton`, `measureRowList`, `measureMenuPanel`) lays them out in the env's
+direction: under `'rtl'` the box is the same, and the first part sits at the right, as CSS puts it. Rects stay relative to
+the box's top left either way. `mirrorRect(rect, width)` does the same to a rect of your own. A line of rows running left
+is hit through `rowListAlong(layout, point)`, which gives `gapAt` a point on the scale of `rowSpansOf`.
+
+A DOM target's env is `createDomMeasureEnv(element)` from `@weasel-js/ui`, reading tokens and the direction from the element's
 computed style; a HUD's is `hudMeasureEnv` from `@weasel-js/hud`.
 
 ### Measured components

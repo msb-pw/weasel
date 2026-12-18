@@ -161,7 +161,7 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
 /** What a handle can carry that the dispatcher or the canvas reads while it is in flight. */
 const ENGAGING: readonly (keyof OngoingHandle)[] = [
   'kind', 'cursor', 'onMove', 'onEnd', 'onWheel', 'subscribe', 'overlay',
-  'previewIds', 'previewPose', 'previewData', 'previewOpaqueIds',
+  'previewIds', 'previewPose', 'previewData', 'previewAdds', 'previewOpaqueIds',
 ];
 
 /** Whether a handle carries nothing the dispatcher or the canvas reads while

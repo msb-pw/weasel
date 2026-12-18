@@ -67,6 +67,32 @@ export function extentOf(track: TimelineTrack, length: LengthReader = lengthOf):
   return rate > 0 ? counted / rate : ownLength(track, length);
 }
 
+/** How a nested timeline plays in its parent's time, for a view that draws its keys where they play. */
+export interface NestedRun {
+  /** How long it plays from its `at`, every pass counted: `Infinity` for a loop for good. */
+  length: number;
+  /** Where its own clock starts the first pass it plays, and where it ends that pass. */
+  from: number;
+  to: number;
+  /** How many ms of its own clock pass in one of its parent's, the clock taken as moving evenly through the pass
+   *  whatever its remap's curve: below 0 where it runs backward, 0 where it stands still. */
+  speed: number;
+}
+
+/** {@link NestedRun} of a nested timeline, its stated durations read through `length`. */
+export function nestedRun(track: TimelineTrack, length: LengthReader = lengthOf): NestedRun {
+  const rate = track.rate ?? 1;
+  const own = ownLength(track, length);
+  const pass = passLength(track, length);
+  const remap = pass > 0 && Number.isFinite(pass) ? track.remap : undefined;
+  const from = remap ? sourceAt(remap, 0, own, false) : 0;
+  const to = remap ? sourceAt(remap, pass, own, false) : own;
+  if (rate === 0) return { length: own, from, to: from, speed: 0 };
+  const speed = remap ? (rate * (to - from)) / pass : rate;
+  const played = runLength(track, length) / Math.abs(rate);
+  return rate < 0 ? { length: played, from: to, to: from, speed } : { length: played, from, to, speed };
+}
+
 /**
  * Where a nested timeline's own clock stands when its parent's is `t` ms past the track's `at`: as
  * blits plays a voice cued with the track's `rate`, `loop` and `remap`. Unretimed, `t` held to its

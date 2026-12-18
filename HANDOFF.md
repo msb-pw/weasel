@@ -4,40 +4,57 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Architecture from the skulkr defects: four approved specs, first stages building (2026-12-15)
+## In flight: working towards a release (2026-12-17)
 
-Specs: branch `arch-specs` (worktree of the same name), docs only. Builds started 2026-12-15 ~22:50 EST, an agent each, in worktrees `drawn-walk`, `ownership-tokens`, `edit-session`, and `format-coverage`, all branched from `arch-specs` with `main` merged in. `inflight ls` lists them; if their session is gone, resume each from its branch log and the spec's migration table.
+Mike's words (2026-12-17, evening): "push. anything in flight that we should wrap up? i want to start working towards a release. update
+all of our deps". He has not asked for the release itself.
 
-Mike's words (2026-12-15, ~22:23 EST): "look through our skulkr records. categorize all found defects like we did for
-windease. then analyze them for patterns and see if they suggest architectural changes we should make". Then, offered
-the design of the first one: "yes. let's design all of them now, in whatever order you want".
+**Done and on `main`:** blits 2.0.0 (pushed) and the dependency update (`558ec601ea`, `f6bf2ff034`). `9120c979c9`, the scour batch, is
+`main`'s last green tip: full batch, browser project, gate and post-build. What is unpushed: `git log --oneline @{u}..HEAD`. The push he asked for went out
+before the update landed, so pushing the rest needs his word. Another session's vite security commit (`cf0e2c8e39`,
+GHSA-p4f5-76q4-ffq7) is among the unpushed; push it together with `f6bf2ff034`, whose prebundle fix its rolldown 1.5 needs for the
+browser tests to start.
 
-**The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
-`ownership-tokens`. Each has its stages, proof, and an "Order with the other specs" section.
+**Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async;
+its `docs/TODO.md` entry says what the move takes), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
+`PdfDemo.test.tsx` catches; try again on the next vitest).
 
-**Ruled:** Mike answered "yes to all" (2026-12-15, ~22:50 EST) to the nine open questions, so every recommendation
-under "Rulings" in the specs stands. The numbers to move are the four entries under "Architecture from the skulkr
-defects" in `docs/TODO.md`.
+**The main checkout's `node_modules` is older than its lockfile.** `npm install` there rebuilds every package across several cores for about a
+minute and a half; Mike was asked whether to run it and has not answered.
 
-**Next, in this order:**
+**Trap when updating vitest:** npm refuses the bump (ERESOLVE) while the lockfile holds the `@vitest/*` family at the old version, since they
+peer on each other exactly. Drop the `vitest` and `@vitest/*` entries from `package-lock.json`, then install.
 
-1. Put `arch-specs` in the next batch; it is docs only. Branch the build worktrees from it until it lands.
-2. Build in parallel, a worktree each: `drawn-walk` 1 then 2; `ownership-tokens` 1 then 2; `edit-session` 1;
-   `format-coverage` 1. I proposed this order in the message Mike answered; he did not object to it.
-3. `drawn-walk` 2 and `ownership-tokens` 1 need before and after benchmarks on one fleet node, one job at a time.
-   `format-coverage` 1 has a stop rule: under seven of its nine reverted fixes caught means a redesign.
+**Next:** go through the calls waiting on Mike, listed in the sections below (q-1296 first), then the release when he asks for it. His ruling of
+2026-12-16 is `--bump minor`; `blits-2-peer.md` has since joined the `major` changesets, and he has been told.
 
-What the code and specs do not say:
+## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
 
-- Categories: `skulkr categorize --tenant weasel`, kept in `~/.local/state/weasel-skulkr/categories.json`, shown on
-  skulkr's Dredge page. Complete for the registry as of 2026-12-15.
-- The analysis told Mike a shared *walk* for drawing. The spec rejects that for shared *rules*, and its count is 59
-  defects, where the analysis said up to 257 with about half fitting. The other counts also fell when read by hand:
-  135 (edits), 108 (formats), 120 (ownership). Use the specs' numbers.
-- Live bugs in the specs come from reading, not running. I traced two in the source myself: the preview ghost never
-  reads `consumesChildren`, and labkit's `inertOutside` makes the page live when the lower of two lightboxes closes
-  first. Write a failing test before fixing any of them.
-- windease is getting real transactions from the same exercise, in its own repo. Nothing here depends on it.
+All four specs (`docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`, `ownership-tokens`) are
+built and on `main`, unpushed. The last batch was `batch/2026-12-16l` (`7a90ed6513`), green. Nothing is in flight.
+
+**For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
+
+**Calls made unasked, for Mike to confirm or reverse**, all in `docs/unruled.md` under "One edit session", "Format coverage", "What is drawn",
+"Ownership tokens" and their neighbors. The ones a user would notice:
+- A `TokenPanel` scale given only `onChange` commits once per drag, not on every move.
+- A `useActionEdit` edit still running at unmount is canceled, not committed.
+- A `Timeline` drag carries on when a track before it is removed, and a press on an empty part of a lane no longer refuses key edits.
+- A press on a gradient stop's handle or opacity refuses every other edit of that gradient from the moment it lands.
+- Escape over a pressed row, panel, bar item or preview node that has not moved ends the press and goes no further.
+- A Cmd-click on a slider in a reorderable `Bar` no longer sets it. On a page strip that can't reorder, letting go off the tab is no press.
+- DOT export warns about any container whose box isn't fitted to its members. A kit claim written over an app's own attribute gives
+  the app's value back at the end.
+
+**Limits on speed** Mike gave: any control's drag 0.01 ms more a move, a one-node ghost drag 10.3% (both 2026-12-16). They are no
+precedent for other cases.
+
+**Open, and needing a file nobody here has:** a real Inkscape, Illustrator, After Effects or Graphviz file, to check for false warnings on import.
+Those checks used files typed by hand. Diagrams saved before `format-coverage` 2 have no `laidOut` mark, so they warn until laid out again.
+
+**Seen and not chased:** opt-in property tests `trialUndo` and loupe `model` fail with the old emitter too; ui-input
+`slider` and registry `match` each failed once during `ownership-tokens` 1, unchecked against the old code. `onto do -- npm run typecheck`
+once exited 0 on a tree with a type error, cause unknown.
 
 ## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)
 
@@ -47,16 +64,59 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-16, written at handoff):** no agents running, no worktrees of this run open (`.worktrees/kind-editor` is another session's: leave it). Batches through `2026-12-16d` (paths ×4, ui ×7) are on `main`. Delete batch logs by name: a `*.log` glob in `.worktrees/` takes running agents' logs with it; `p3-lines3d-*.log` there are the kernel3d line pass's raw bench runs, kept. Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
+**Now (2026-12-17, after the batch run):** nothing is running and nothing is waiting to merge. `batch/2026-12-17c` (level of detail) ran green at
+`3603ff037d`, and `main` was fast-forwarded to it. All seven `[agent]` entries that could start on
+2026-12-16 are done: `docs/TODO.md` went from 117 open entries to 110, and from 15 `[agent]` ones to 8. Mike asks for
+each push.
+
+**Tell Mike in the morning, about level of detail** (sizes are device pixels; he has seen this list once, before bed or after):
+- Diagram containers with a header row, pools and lanes draw only their header under 80 px on the longest side, a filled box under 24, nothing under
+  4. On a 1x display a small one can show only its header at 100% zoom.
+- An xychart with values closer than 2 px apart draws each bin as a low-to-high band with its mean, which can happen at 100% zoom. A press then
+  selects the chart, and its drag handles are off. Other chart kinds are unchanged, and no saved document changes with zoom.
+- A 200-value chart drawn in full is about 8% slower (0.014 ms), over his 5%; accepted by the controller for its size.
+
+Calls from this run a user would notice, all in `docs/unruled.md` and told to Mike, unconfirmed: a 3D move over ground seen edge-on can jump
+several units; an imported marker can't be picked for another stroke in the inspector; a heavy tiled layer stays soft until its last tile lands;
+each tiled view holds up to 256 MiB of its own tiles (actual use unmeasured); a tiled layer on the main canvas is 6% slower averaged over frames
+with the fade (1.5% at the median); 3D snapping is up to 20% slower; an actor's side ports sit at its sides.
+
+The agent brief is `.worktrees/p3-brief.md`, current (it makes agents run `checks:gate` on the fleet before they report; three of the five batches
+first failed on a source check or a recorded list an agent could have run). Add to a brief, per assignment, the speed limit: 5% on a
+case the change doesn't help. The batch run is `.worktrees/p3-batch.sh <last green sha> <log>`, from the batch worktree. Delete
+batch logs by name; `p3-lines3d-*.log` in `.worktrees/` are the kernel3d line pass's raw bench runs, kept.
+
+**Ruled (2026-12-16 night):** asked about `@weasel-js/stroke`'s breaking `clipRibbon`/`clipWindow` change before a release, Mike answered
+"minor". Read as: the change stands, and the next release is versioned with `--bump minor`. Its changeset stays `major`, as the honest level.
+He has not asked for the release itself yet.
+
+**Asked Mike, unanswered:**
+- How should a clock learn that its mix changed? (its own `[human]` entry) It blocks the mix clock replay entry.
+- Rebuilding the pick index over overflowing labels already drawn costs 8.2% more (16.3 → 17.6 ms at 10,000), over the 5% limit the
+  controller set. Accepted by the controller because the first pick after it is as much faster.
+
+Calls made unasked in these batches, unconfirmed, all in `docs/unruled.md`. The ones a user would notice: a HUD on a right-to-left page now
+changes sides; a marquee or lasso takes text by glyphs past its box; reserved chords leave out Serbian and Bulgarian layouts;
+entries sharing a key the saved order doesn't name stay in registry order; the guide's Chapter 41 no longer shows `createElementTarget`
+in code; `labStale` still reloads for an HTML edit; a toast with an action still times out; `useNearViewport` can lag a layout move
+by a second.
+
+Not seen in a browser: labkit's `labStale` toast (the plugin and the toast were tested apart). `npm pack`'s SIGABRT never reproduced in 17,500
+runs; it now prints the crash stack and retries once.
+
+**Property tests:** all 551 files pass with `WEASEL_PBT=1`, which replays one fixed seed. About 20 tests fail on fresh seeds only because they
+count too few cases of some kind; `.worktrees/p3-pbt-failures-fresh*` hold those runs.
+
+**For blits, not filed there:** 1.11.0 ends a voice that is reversed at its start and then stopped before a frame. Animator works around it
+(`f2c480ee59`); the fix belongs in blits.
 
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
-Left as arcs by agents, each still a TODO entry: 3D snap culling by screen distance (`reachWorld` → a screen reach, ~10 sources); the variable-font instance entry (four passes); a no-`from` target tween's cancel (needs a dry-run retire across every animation kind); imported SVG markers' lifetime owner (renderer and tessellator never see a scene, and `MarkerEntry` holds functions).
-
-**Next:** after that batch, the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
-yet touched: Scale, Audio, and the rest of the ui/labkit/clock entries under "Selection, actions & UI panels"
-(Timeline nested rate, headless RTL measures, mark targets, lab reloads, replay and held clocks). Batch each pair: preflight with
-`npm run test:fleet -- HEAD --since <main's last green tip>`, then `test:batch`.
+**Next:** no `[agent]` entry can start without Mike or a blits release. The eight left wait:
+- on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
+  reach, and the mix clock replay;
+- on blits (2.0.0 carries none of these): `ClockFrames` with a mix (needs a way to copy a running transport), `rotate="auto"` with backward
+  `keyPoints`, and position tracks' spatial tangents.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
@@ -84,9 +144,8 @@ template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`
 **Decisions and loose ends from this run:**
 - blits: `main` took weasel 2.1.0 and `flow-box-rows` (unpushed). Waiting on Mike: in the playground's Both view a
   group says its start and end twice (a parameter row and the timing summary); filed in blits' `docs/TODO.md`.
-- svg's `rotate="auto"` import uses blits' `face`, which no blits release carries yet; weasel's pin stays on
-  1.11.0 with an alpo link, and its tests skip where `face` is absent. A P2 entry says the pin moves then.
-- weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
+- weasel moved to blits 2.0.0 on 2026-12-17 (`5a7157fe96`, pushed): `face` is live and its skips are gone. blits'
+  `e3e7dc017` overrides weasel's blits peer until a weasel release with `^2.0.0` is out; drop it then.
 
 ## Landed: the kind editor (2026-12-16, batch/2026-12-16e)
 
@@ -1090,45 +1149,6 @@ Lottie import, the SMIL and CSS gaps, and the external review are merged. What's
 - **🧨 Self-authorized by the SMIL agent:** a clip can say "never ends" (`duration: null`, a window `[in, null]`),
   `f1956d2330`. Revert that commit to undo it.
 
-## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
-
-Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser
-files, and the postbuild). All of Mike's requests below are built and committed:
-
-- Mike, 2026-12-01: "on the sites releases page, we need to do a better job of separating new functionality from bugfixes,
-  most of which probably shouldn't be listed at all unless you seek them out, the same way you'd specify --verbose on a
-  cli cmd".
-- Mike, of `LastOperationPanel` moving to `ui-canvas`, 2026-12-02: "sure, move it".
-- Mike, 2026-12-02, of the ragged ramp swatches: "can we treat the dropdown items like table rows and basically show a
-  table where each row is two left-aligned cells?"
-- Mike, 2026-12-02: "in forge, can we divide the global settings into subpanels? one for font-related things"
-
-Nothing left. `ui-input`, `ui`, and `ui-canvas` `dist` were rebuilt here after the push; skulkr's dashboard reads `ui`'s
-and was not looked at in a browser.
-
-Calls made without a ruling:
-
-- Releases page: fixes and internal changes are unlisted behind a switch (`?verbose=1`); a `fix` that is also `api`,
-  `perf`, `behavior`, or `data` counts as a fix, and one that is also `breaking`, `deprecates`, or `new` does not;
-  a `visual` change alone is Changed; a release of only fixes keeps its row.
-- Dropdowns: any `Select` or `ComboBox` list holding one icon is a table, whatever the trigger's alignment; a list
-  without icons is as it was.
-- forge: the subpanels are Appearance and Typography, since labkit lifts a section's first row into a heading of the
-  same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
-- The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
-  as they draw no icon; a ramp is an enum leaf, not a new pref kind.
-
-Traps:
-
-- `composes` makes a CSS-module class two names, so `querySelector(`.${s.x}`)` on it finds nothing; `alignOverTrigger.tsx`
-  queries `s.optionLabel`, so its second class goes on the element.
-- A lone `npm run build -w @weasel-js/ui` against a stale `ui-input` `dist` leaves `ui`'s `dist` half-written: build
-  `ui-input` first.
-- A fetch with `--to .` had left theme's whole `dist` in the repo root, where `react.js` shadowed React in forge and on
-  the fleet; moved out. `other-commit/` and `.onto-fetch-cache.json` stay.
-- skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), alpo-linked on 53e2f67afe. Its dashboard
-  typecheck fails in four files that change did not touch, which nobody has checked against the commit before it.
-
 ## In flight (2026-11-30)
 
 - **Fleet runs with alpo links: designed, not built.** Mike asked (2026-12-02) "is there something we could do to alpo
@@ -1150,11 +1170,6 @@ Traps:
     `watchDevicePixelRatio` moved to `@weasel-js/react`, core re-exporting it; the lite loupe portals through
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
-
-- **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
-  in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
-  stubs as thick as the S's stroke from 500; a comma or period after `1`, `4` or `7` shifted left by half that digit's
-  extra space (`TUCK = 0.5`; `1.0` opened a gap after the comma instead). Nothing open; seen only on standalone sheets.
 
 ## Decisions taken in conversation and not visible in the code
 

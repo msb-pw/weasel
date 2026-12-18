@@ -13,7 +13,7 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
 import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -179,6 +179,38 @@ export function findShapeInk<TData, TPose>(
   ctx?: NodeInkCtx,
 ): NodeInk | null {
   return findNodeShape(node, ctx?.shapes)?.ink?.(node, pose, ctx) ?? null;
+}
+
+/** Where `node`'s silhouette can reach past its pose box, in world: a box no smaller than it, or `null` where
+ *  the pose box holds it ({@link NodeShapeEntry.overflowBounds}). For a pick's pre-filter, which the pose
+ *  box alone would get wrong; it lays nothing out. */
+export function findShapeOverflow<TData, TPose>(
+  node: Node<TData, string, TPose>,
+  pose: TPose,
+  ctx?: NodeSilhouetteCtx,
+): Bounds | null {
+  if (node.kind === 'group' || ctx?.derivedPath != null) return null;
+  const local = findNodeShape(node, ctx?.shapes)?.overflowBounds?.(node, pose, ctx) ?? null;
+  if (local === null || poseFrameOf(pose) === null) return local;
+  return boundsOfPath(pathThroughPoseFrame({ kind: 'rect', x: local.x, y: local.y, width: local.width, height: local.height }, pose));
+}
+
+/** {@link findShapeOverflow}'s box where it meets `box`, else `null`. */
+export function overflowMeeting<TData, TPose>(
+  node: Node<TData, string, TPose>, pose: TPose, ctx: NodeSilhouetteCtx | undefined, box: Bounds,
+): Bounds | null {
+  const over = findShapeOverflow(node, pose, ctx);
+  return over !== null && boxesTouch(over, box) ? over : null;
+}
+
+const boxesTouch = (a: Bounds, b: Bounds): boolean =>
+  a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/** How far in world ink reaching `outset` past a silhouette in `pose`'s own frame can reach past its box there: no less,
+ *  since a frame that stretches carries the ink with it. */
+export function outsetInWorld(pose: unknown, outset: number): number {
+  const f = outset > 0 ? poseFrameOf(pose) : null;
+  return f === null ? outset : outset * Math.hypot(f[0], f[1], f[2], f[3]);
 }
 
 /** Find the painter for `node` and ask for the box its paint fits in. `null`

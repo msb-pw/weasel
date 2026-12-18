@@ -1,5 +1,6 @@
 import { createPart } from '@weasel-js/registry';
-import { hidesSubtree, isPageStructure } from 'core/scene/nodeGates';
+import { DRAWS_CHILDREN, DRAWS_NOTHING, drawnParts } from 'core/scene/drawnParts';
+import { isPageStructure } from 'core/scene/nodeGates';
 import { definesFrame } from 'core/scene/effectivePose';
 import { adapterDerivedPathOf } from './adapterDerivedPath';
 import { composedReads, type ComposingAdapter } from './adapterWorldPose';
@@ -30,7 +31,7 @@ const readsOf = createPart((adapter: PickAdapter<unknown>) =>
  * The adapter's tree is walked depth-first, parents before children, one layer after
  * another in `getLayers` order — the back-to-front order `renderOrderNodes` produces.
  *
- * A hidden subtree and the children a node consumes are not walked, and a node
+ * What draws nothing is not walked (`drawnParts`), and a node
  * is locked when it, a node above it, or its layer says so, as `buildSceneTree` paints and
  * `nodeGates` locks. `gates` come from whichever view is picking; its `layerIsPainted` is
  * asked after the adapter's own `visible`, never instead of it.
@@ -70,6 +71,7 @@ export function adapterPickSource<TPose>(
   return {
     order() {
       const layers = adapter.getLayers?.() ?? [];
+      hiddenLayers = new Set(layers.filter((l) => !l.visible).map((l) => l.id));
       const lockedLayers = new Set(layers.filter((l) => l.locked === true).map((l) => l.id));
       const rank = new Map(layers.map((l, i) => [l.id, i]));
       const byLayer: PickCandidate<TPose>[][] = layers.map(() => []);
@@ -83,7 +85,8 @@ export function adapterPickSource<TPose>(
           // A cycle mid-reparent paints each node once, so the walk takes each once.
           if (seen.has(childId)) continue;
           const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
-          if (raw == null || hidesSubtree(raw)) continue;
+          const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || !hiddenLayers.has(raw.layer));
+          if (raw == null || parts === DRAWS_NOTHING) continue;
           seen.add(childId);
           const local = adapter.getPose(childId);
           const pose = answersWorld ? adapter.getWorldPose!(childId)
@@ -96,7 +99,7 @@ export function adapterPickSource<TPose>(
           if (isLocked) nextLocked.add(childId);
           const at = raw.layer === undefined ? undefined : rank.get(raw.layer);
           (at === undefined ? elsewhere : byLayer[at]).push(node);
-          if (raw.consumesChildren === true) continue;
+          if ((parts & DRAWS_CHILDREN) === 0) continue;
           const childFrame = !compose ? null
             : definesFrame(raw as never) ? (adapter.childFrame ? adapter.childFrame(childId, pose) : pose) : frame;
           visit(childId, node, childFrame, isLocked);
@@ -106,7 +109,6 @@ export function adapterPickSource<TPose>(
       parents = next;
       locked = nextLocked;
       walkedPoses = poses;
-      hiddenLayers = new Set(layers.filter((l) => !l.visible).map((l) => l.id));
       return [...byLayer.flat(), ...elsewhere];
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),

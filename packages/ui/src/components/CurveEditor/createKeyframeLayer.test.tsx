@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState, type ReactElement } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import * as geom from '@weasel-js/geom';
 import {
   applyKeyframeDrag,
   keyframeLayerState,
@@ -331,9 +332,8 @@ describe('createKeyframeLayer — segments', () => {
     expect(Number(handle().getAttribute('cy'))).toBeLessThan(before);
   });
 
-  it('previews a handle drag without resolving a fresh spec on every move', async () => {
-    const core = await import('@weasel-js/core');
-    const spy = vi.spyOn(core, 'resolveEasing');
+  it('previews a handle drag without resolving a fresh spec on every move', () => {
+    const spy = vi.spyOn(geom, 'resolveEasing');
     render(<Harness initial={{ selectedSegment: 1 }} />);
     spy.mockClear();
     down(40, 100);

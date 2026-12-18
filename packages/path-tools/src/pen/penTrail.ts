@@ -1,8 +1,8 @@
 /** The pen's rubber band and close hint, trailing the `pointer` dep while a path is in progress. */
-import type { PointSnap } from '@weasel-js/core';
+import { snapMods, type PointSnap } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { createPointerFollower } from '@weasel-js/editing';
-import { placeAt } from './penTargets';
+import { NO_KEYS, placeAt } from './penTargets';
 import type { PenScratch } from './usePenTool';
 
 export interface PenTrail {
@@ -14,8 +14,8 @@ export interface PenTrail {
 }
 
 /** Keeps `s.cursor` and `s.closeHintActive` on where a press at the pointer
- *  would land (`placeAt`), snapped through `snaps` about the last anchor, and
- *  calls `repaint` after each change. `closePx` is read on every move. */
+ *  would land (`placeAt`), snapped through `snaps` about the last anchor with the
+ *  modifiers held, and calls `repaint` after each change, a modifier's included. `closePx` is read on every move. */
 export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => number, repaint: () => void): PenTrail {
   // The deps last followed through.
   let followed: ActionDeps | undefined;
@@ -33,7 +33,7 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => n
     const landing = at && s.draggingHandleAt === null
       ? placeAt(s, deps ?? {}, at.world.x, at.world.y, closePx(), (p) => {
         snapped = true;
-        return snaps.trail(followed?.snap, p, s.current?.anchors.at(-1));
+        return snaps.trail(followed?.snap, p, s.current?.anchors.at(-1), snapMods({ modifiers: follower.held()?.get() ?? NO_KEYS }));
       })
       : null;
     if (!snapped) snaps.stop();
@@ -45,7 +45,7 @@ export function createPenTrail(s: PenScratch, snaps: PointSnap, closePx: () => n
     refresh: track,
     update(deps) {
       followed = deps;
-      follower.follow(deps.pointer);
+      follower.follow(deps.pointer, deps.heldModifiers);
       track();
     },
     stop() {

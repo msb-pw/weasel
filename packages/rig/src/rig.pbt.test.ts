@@ -195,6 +195,8 @@ class Drag implements fc.Command<Model, Real> {
     const hit = hitOf(m.doc.joints, p.x, p.y);
     const dx = q.x - p.x;
     const dy = q.y - p.y;
+    // A drag from empty canvas that ends back at its press adds no bone and leaves the active joint.
+    if (hit === null && dx === 0 && dy === 0) { seen.count('returned drag'); check(m, r); return; }
     let joints: MJoint[];
     let joint: string;
     if (hit !== null) {

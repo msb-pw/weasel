@@ -73,7 +73,11 @@ function readHex8(value: string): string | null {
  * commit-on-change would emit one undo entry per tick.
  */
 export function ColorField(props: ColorFieldProps) {
-  const { value, mixed = false, unset = false, alpha = false, alphaDisabled = false, onInput, onChange, onCancel, onClear, id, className } = props;
+  const { value, mixed = false, unset = false, alpha = false, alphaDisabled = false, id, className } = props;
+  const hold = useNativeHold(props, { readonlyRole: false, changes: true });
+  const { onInput, onChange, onCancel, onClear } = hold.callbacks({
+    onInput: props.onInput, onChange: props.onChange, onCancel: props.onCancel, onClear: props.onClear,
+  });
   const hex8 = hex8Of(value ?? '#000000');
   const rgb6 = hex8.slice(0, 7);
   const alpha01 = hexAlpha(hex8);
@@ -110,7 +114,6 @@ export function ColorField(props: ColorFieldProps) {
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
 
-  const hold = useNativeHold(props, { readonlyRole: false, changes: true });
   const swatch = hold.wrap(
     <span className={s.chip}>
       <ColorChip

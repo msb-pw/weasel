@@ -1,11 +1,55 @@
 /**
  * Whether a stored mark still describes the picture the current config
- * produces. A target names the config keys its positions depend on; labkit
- * snapshots and compares them without knowing what any of them mean.
+ * produces. A target names the config keys its positions depend on, and hands
+ * over whatever else they do; labkit snapshots and compares them without
+ * knowing what any of them mean.
  */
 
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { configValueAt, hasConfigPath, setOwn } from '../config/path';
+import type { AnnotationData, AnnotationTargetInfo } from './types';
+
+/** The half of a target that dates a mark. */
+export type PositionSource = Pick<AnnotationTargetInfo, 'positionDependsOn' | 'positionValues'>;
+
+/** The half of a mark that says what it was made against. */
+export type SeenPosition = Pick<AnnotationData, 'seen' | 'positionValues'>;
+
+/** What a mark made on `target` now is dated by. */
+export function seenPosition(target: PositionSource | undefined, config: unknown): SeenPosition {
+  const values: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(target?.positionValues ?? {})) {
+    if (value !== undefined) setOwn(values, name, value);
+  }
+  return {
+    seen: seenValues(config, target?.positionDependsOn ?? []),
+    ...(Object.keys(values).length > 0 ? { positionValues: values } : {}),
+  };
+}
+
+/** Whether the picture `target` draws now has moved under `mark`, by config or by value. */
+export function isMarkStale(
+  mark: SeenPosition,
+  config: unknown,
+  target: PositionSource | undefined,
+): boolean {
+  const { positionDependsOn = [], positionValues = {} } = target ?? {};
+  return (
+    isStale(mark.seen, config, positionDependsOn) ||
+    changed(mark.positionValues ?? {}, Object.keys(positionValues), (k) =>
+      getOwn(positionValues, k),
+    )
+  );
+}
+
+/** Whether any of `keys` that `seen` holds has another value now. */
+function changed(
+  seen: Readonly<Record<string, unknown>>,
+  keys: readonly string[],
+  now: (key: string) => unknown,
+): boolean {
+  return keys.some((k) => Object.hasOwn(seen, k) && !deepEqual(seen[k], now(k)));
+}
 
 /** The values of `keys` in `config`, each a dotted path, for storing beside a new mark. Keys the
  *  config does not carry are omitted rather than stored as undefined, so the
@@ -33,9 +77,5 @@ export function isStale(
 ): boolean {
   if (!seen || keys.length === 0) return false;
   if (config === null || typeof config !== 'object') return false;
-  for (const k of keys) {
-    if (!Object.hasOwn(seen, k)) continue;
-    if (!deepEqual(seen[k], configValueAt(config, k))) return true;
-  }
-  return false;
+  return changed(seen, keys, (k) => configValueAt(config, k));
 }

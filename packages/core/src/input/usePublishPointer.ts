@@ -85,11 +85,12 @@ export function usePublishPointer(
     };
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
-    document.addEventListener('pointermove', onDocMove);
+    const doc = el.ownerDocument;
+    doc.addEventListener('pointermove', onDocMove);
     return () => {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
-      document.removeEventListener('pointermove', onDocMove);
+      doc.removeEventListener('pointermove', onDocMove);
       unheld();
       held.release();
       clear();

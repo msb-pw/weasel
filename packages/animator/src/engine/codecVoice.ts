@@ -16,6 +16,8 @@ export interface Voice {
   from: number[];
   /** The codec's own copy, kept at the voice's motion as of its last re-cue. */
   spring?: SpringStart;
+  /** A tween's start, which it is cued again from where, played back past it, it plays forward. */
+  tween?: TweenStart;
   /** A tween's start, until the next `frame` cues its voice. */
   queued?: TweenStart;
   /** A rate asked for while queued. */
@@ -142,7 +144,7 @@ export function joinTween(lanes: Lanes, s: TweenStart): Voice {
   }
   const shared = s.on !== undefined;
   const slot = lanes.join(s.from.length, shared ? s.on : s.id, shared ? restOf(s.from.length, s.rotations) : s.atEnd ? s.to : s.from, s.angles, s.rotations);
-  return { kind: 'tween', slot, from: s.from, queued: s } as Voice;
+  return { kind: 'tween', slot, from: s.from, tween: s, queued: s } as Voice;
 }
 
 /** A spring's voice, cued on a copy of `s` the codec keeps. */
@@ -161,16 +163,35 @@ export function joinPath(lanes: Lanes, s: PathStart, fault: (id: number, error: 
   const last = s.atEnd ? s.at(1) : undefined;
   const slot = lanes.join(s.axes, shared ? s.on : s.id, shared ? restOf(s.axes, s.rotations) : last ?? from, s.angles, s.rotations);
   const v = { kind: 'path', slot, from, last, path: s } as Voice;
+  cuePath(v, s.atEnd ? s.ms : 0, fault);
+  return v;
+}
+
+/** Cues path voice `v` from `seek` ms into itself. */
+function cuePath(v: Voice, seek: number, fault: (id: number, error: unknown) => void): void {
+  const s = v.path!;
   const patch = fnPatch<unknown, Out>(s.ms, (phase) => {
     v.phase = phase;
     try { v.last = s.at(phase); } catch (error) { fault(s.clock ?? s.id, error); }
-    return { v: v.last ?? from };
+    return { v: v.last ?? v.from };
   }, { writes: ['v'], velocity: (phase) => ({ v: slopeAt(s, phase) }) });
   // Held at its end until the animator stops it, so a frame between the two reads the end.
-  v.handle = slot.lane.mix.cue({
-    patch, subjects: [slot.key], loop: false, freeze: 'after', seek: s.atEnd ? s.ms : 0, ...tagged(s.tag),
+  v.handle = v.slot.lane.mix.cue({
+    patch, subjects: [v.slot.key], loop: false, freeze: 'after', seek, ...tagged(s.tag),
   });
-  return v;
+}
+
+/** Cues a tween's or a path's voice again at its start, to play at `rate`: one played back to there has left blits' mix. */
+export function restart(rewinds: Rewinds<Voice>, v: Voice, rate: number, fault: (id: number, error: unknown) => void): void {
+  if (v.kind === 'path') {
+    cuePath(v, 0, fault);
+    v.handle.rate = rate;
+  } else {
+    v.queued = { ...v.tween!, seek: 0 };
+    v.queuedRate = rate;
+    cueQueued(v, fault);
+  }
+  rewinds.recued(v);
 }
 
 /** Plays `v` at `rate` from where it is; one still queued takes it as it is cued. */

@@ -6,6 +6,7 @@ import { anchorPointIndices } from './anchorOrigins';
 import { boundsOfPath } from './bounds';
 import { cornerFrames, resolveCorners } from './corners';
 import { withCorner } from './cornerSpec';
+import { cornerTraces, restoreCorners } from './cornerRestore';
 import { pathToCubicContours } from './cubicContours';
 import { pathDistanceToPoint } from './pathDistance';
 import { measurePath } from './pathMeasure';
@@ -84,6 +85,22 @@ describe('readers of a path measured from an origin', () => {
     expect(pathToMultiPolygon(square())[0][0][0][0]).toBeCloseTo(X, 6);
   });
 
+  it('expands and restores the corners of a far-out path that has no origin', () => {
+    const bare = new PathBuilder().setOrigin(0, 0).moveTo(FAR, 0).lineTo(FAR + 8, 0).lineTo(FAR + 8, 8).lineTo(FAR, 8).close().build();
+    const p = withCorner(bare, 1, { shape: 'round', radius: 2 });
+    const drawn = resolveCorners(p);
+    expect(boundsOfPath(drawn)).toMatchObject({ x: FAR, y: 0, width: 8, height: 8 });
+    const back = restoreCorners(drawn, cornerTraces(p));
+    expect(boundsOfPath(back)).toMatchObject({ x: FAR, y: 0, width: 8, height: 8 });
+  });
+
+  it('drops a hole that grows past its own center, far out as near 0', () => {
+    const ring = (x: number) => new PathBuilder()
+      .moveTo(x, 0).lineTo(x + 20, 0).lineTo(x + 20, 20).lineTo(x, 20).close()
+      .moveTo(x + 8, 8).lineTo(x + 8, 12).lineTo(x + 12, 12).lineTo(x + 12, 8).close().build();
+    expect(growRegion(ring(FAR), 3).commands).toEqual(growRegion(ring(0), 3).commands);
+  });
+
   it('expands corners where the path is and keeps the expansion measured from its origin', () => {
     const p = withCorner(square(), 1, { shape: 'round', radius: 0.25 });
     const drawn = resolveCorners(p);
@@ -158,9 +175,9 @@ describe('producers that pick an origin', () => {
     expect(originFor([X, 1, X + 1, 3])).toEqual({ x: FAR + 1, y: 2 });
   });
 
-  it('build an origin when asked, at build time', () => {
-    expect(new PathBuilder().autoOrigin().moveTo(1, 2).build().origin).toBeUndefined();
-    const far = new PathBuilder().autoOrigin().moveTo(X, 1).lineTo(X + 1, 1).build();
+  it('build an origin without being asked', () => {
+    expect(new PathBuilder().moveTo(1, 2).build().origin).toBeUndefined();
+    const far = new PathBuilder().moveTo(X, 1).lineTo(X + 1, 1).build();
     expect(far.origin).toBeDefined();
     expect(worldCoords(far)[0]).toBeCloseTo(X, 6);
   });

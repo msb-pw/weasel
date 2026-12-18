@@ -103,8 +103,8 @@ describe('svgStrokeFromKit', () => {
     const parsed = parseSvg(out);
     expect(parsed.warnings).toEqual([]);
     const back = strokeDataFromSvg((parsed.nodes[0] as SvgPathNode).stroke, box)!;
-    expect(back.markerStart).toEqual({ key: 'app:tick', size: { px: 12 } });
-    expect(back.markerEnd).toEqual({ key: 'app:tick', size: 3 });
+    expect(back.markerStart).toMatchObject({ key: 'app:tick', size: { px: 12 } });
+    expect(back.markerEnd).toMatchObject({ key: 'app:tick', size: 3 });
     expect(parsed.markers?.map((m) => m.id)).toEqual(['app:tick']);
     const unit = parsed.markers![0].path({ size: 1, stroke: {} }) as PolygonPath;
     expect(Array.from(unit.coords)).toEqual(Array.from(tick.coords).map((v) => expect.closeTo(v, 4)));

@@ -47,7 +47,30 @@ describe('browserReservedChord', () => {
   it('reads a physical key code as the key it names, since either one fires the binding', () => {
     expect(browserReservedChord({ kind: 'key', key: 'ρ', code: 'KeyR', mods: { mod: true } })?.key).toBe('r');
     expect(browserReservedChord({ kind: 'key', key: 'x', code: ['Escape'], mods: { mod: true } }, false)?.key).toBe('escape');
-    expect(browserReservedChord({ kind: 'key', key: 'ρ', code: 'KeyG', mods: { mod: true } })).toBeNull();
+    expect(browserReservedChord({ kind: 'key', key: 'γ', code: 'KeyG', mods: { mod: true } })).toBeNull();
+  });
+
+  it.each([
+    ['к', 'r', 'Cyrillic'], ['К', 'r', 'Cyrillic'], ['т', 'n', 'Cyrillic'], ['ρ', 'r', 'Greek'], ['ς', 'w', 'Greek'],
+    ['ר', 'r', 'Hebrew'], ['ך', 'l', 'Hebrew'], ['צ', 'm', 'Hebrew'], ['ق', 'r', 'Arabic'], ['ة', 'm', 'Arabic'],
+  ])('reads Mod+%s as the %s key it is typed on, on a %s layout', (key, us) => {
+    expect(browserReservedChord({ kind: 'key', key, mods: { mod: true } })?.key).toBe(us);
+  });
+
+  it('names reload for Mod+к', () => {
+    expect(browserReservedChord({ kind: 'key', key: 'к', mods: { mod: true } })?.use).toMatch(/reload/);
+  });
+
+  it('reads the punctuation keys a non-Latin letter is typed on', () => {
+    for (const key of ['х', 'ج']) {
+      expect(browserReservedChord({ kind: 'key', key, mods: { mod: true } }, true)?.key).toBe('[');
+    }
+  });
+
+  it('leaves a non-Latin letter on an unreserved key free, and one it does not know', () => {
+    for (const key of ['п', 'γ', 'ע', 'ل', 'あ', 'é']) {
+      expect(browserReservedChord({ kind: 'key', key, mods: { mod: true } })).toBeNull();
+    }
   });
 
   it("flags Firefox's private window chord, Mod+Shift+P", () => {

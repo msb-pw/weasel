@@ -197,8 +197,8 @@ records its op before it animates.
 - Each write glides from the pose it was shown at. A node something else shows through an override (a drag's
   preview, another animation) is left to it. A node already gliding turns toward the new pose from where it is.
 - **A ghost** is not a scene node: picking, selection, and history never see it. It is drawn on the
-  `'departure-ghost'` render layer through the scene slot's `drawOne`, at the pose and opacity its glide shows,
-  inside the frame of a parent still in the scene. A node added back while its ghost leaves starts from where the
+  `'departure-ghost'` render layer as the scene slot draws nodes, at the pose and opacity its glide shows, with the
+  data an override showed it with, inside the frame of a parent still in the scene. A node added back while its ghost leaves starts from where the
   ghost was.
 
 `bindPoseTransition(scene, seat, departures?)` subscribes to `scene.onPoseWrite` and answers the unsubscribe; `seat`

@@ -3,27 +3,26 @@
  * draws a node in, from the pose shape by default. Caller-supplied `pickEvery` / `boundsOf` overrides via the
  * `geometry` arg take precedence. A select tool reads them through a preset's `build` context.
  */
-import { drawnBoundsScene } from '../derivedPath';
 import { useCallback, useMemo } from 'react';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import type { SceneCanvasAdapter } from '../sceneAdapter';
-import { scenePickSource, createLayerPlaneLookup, type ViewPickGates } from 'canvas/pickWalk';
+import { scenePickSource, type ViewPickGates } from 'canvas/pickWalk';
 import type { ScenePickSourceOptions } from 'canvas/scenePickSource';
-import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
+import type { PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { centersAmong } from 'canvas/centersBetween';
 import { rangeAmong, type SelectRangeDep } from 'canvas/selectRange';
 import { topmostOf, type TopmostTree } from 'canvas/topmostOf';
 import type { Scene } from 'core/scene/types';
-import { asNodeId } from 'core/scene/types';
 import type { MoveOptions } from 'interactions/actions/moveOptions';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { drawnBoundsOf } from 'canvas/drawnBounds';
+import type { PaintsOwn } from 'canvas/drawnBounds';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { CanvasExtensionApi } from '../canvasExtension';
 import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
+import { useChromeBoxes } from './useChromeBoxes';
 import { cameraOf, usePointPick } from './usePointPick';
 
 /**
@@ -100,28 +99,11 @@ export interface UseScenePickersArgs<TData, TLayer extends string, TPose> {
   /** The surface's id frames, which `geometry.picking: 'pixels'` reads. Where
    *  they cannot be read at once (WebGPU), the pick walks the shapes instead. */
   readIds?: () => CanvasExtensionApi['readIdsSync'] | null;
-  /** What this canvas drew each node as last frame, so a click lands on what the user sees. */
-  lod?: ScenePickSourceOptions<TPose>['lod'];
+  /** What the view `viewId` names, this canvas's own for none, draws each node as now, so a click lands on what the
+   *  user sees. Asked per pick. */
+  lod?: (viewId?: string | null) => ScenePickSourceOptions<TPose>['lod'];
   /** `<SceneCanvas selectTool>`, whose `move` the `move` preset's bindings carry. */
   selectTool?: { move?: MoveOptions<TPose> };
-}
-
-/** `id` drawn at `pose`, in world, as the chrome boxes it. */
-function chromeBox<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
-  adapter: SceneCanvasAdapter<TData, TLayer, TPose>,
-  descriptor: PoseDescriptor<TPose>,
-  includeStroke: boolean,
-  id: string,
-  pose: TPose,
-  scale: { x: number; y: number } | undefined,
-): Bounds {
-  return drawnBoundsOf(drawnBoundsScene(scene), asNodeId(id), pose, {
-    descriptor: descriptor as PoseDescriptor<unknown>,
-    worldPoseOf: (m) => adapter.getWorldPose(m),
-    includeStroke,
-    ...(scale ? { scale } : {}),
-  });
 }
 
 export interface ScenePickers<TPose> {
@@ -151,6 +133,9 @@ export interface ScenePickers<TPose> {
    *  answers only for a node's own pose. */
   boundsOfPose: (id: string, pose: TPose, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null) =>
     import('core/viewport/fitViewToBounds').Bounds | null;
+  /** `boundsOf` apart from what `id` holds, as `ContentBoundsOptions.ownBoxOf` asks it; `paints` says whether the canvas
+   *  paints anything of a node itself. Absent where a `geometry.boundsOf` answers node and contents as one box. */
+  ownBoundsOf: ((id: string, clips: boolean, paints: PaintsOwn | undefined) => Bounds | null) | undefined;
   /** What a range click covers, as the select tool ranges: the `selectRange` dep. */
   selectRange: SelectRangeDep;
   /** Every id a press routed to `viewId`'s view lands on, back to front: what the select tool picks from. */
@@ -168,7 +153,6 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const d = (args.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
 
   const pickEveryProp = geometry?.pickEvery;
-  const boundsOfProp = geometry?.boundsOf;
   // Default. The pose rect is the wrong answer for anything that isn't a rectangle, so `'pose'`
   // is the opt-out rather than the baseline. Cheap to leave on: the rect pre-filter rejects every
   // node the pointer isn't over first, and the survivors' silhouettes are memoized per node.
@@ -176,7 +160,6 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const shapePicking = picking !== 'pose';
   const kitPickTolerancePx = useKitSetting('targets.pickTolerancePx');
   const pickTolerancePx = geometry?.pickTolerancePx ?? kitPickTolerancePx ?? DEFAULT_PICK_TOLERANCE_PX;
-  const includeStroke = geometry?.boundsIncludeStroke ?? true;
   const moveOptions = opts?.move;
   const wiredMoveOptions = useMemo<MoveOptions<TPose>>(() => moveOptions ?? {}, [moveOptions]);
 
@@ -188,46 +171,9 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
     lod, viewRegistry,
   });
 
-  // Read through a ref: this is the chrome's bounds source, and a caller's
-  // inline `getView` would otherwise rebuild it, and everything keyed on it,
-  // every render.
+  // Read through a ref: what is keyed on these would otherwise be rebuilt every render by an inline `getView`.
   const getViewRef = useLatest(getView);
-  const wiredPlaneOfNode = useMemo(() => {
-    return (id: string, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null): PlaneMap | null => {
-      const n = scene.get(asNodeId(id));
-      const camera = cameraOf(view ?? getViewRef.current?.() ?? null);
-      if (!n || !camera) return null;
-      return createLayerPlaneLookup(scene.layers, camera)?.(n.layer) ?? null;
-    };
-  }, [scene, getViewRef]);
-
-  const wiredBoundsOfPose = useMemo(() => {
-    return (id: string, pose: TPose, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null): Bounds | null => {
-      if (!scene.get(asNodeId(id))) return null;
-      const scale = (view ?? getViewRef.current?.() ?? null)?.scale;
-      const own = chromeBox(scene, adapter, d, includeStroke, id, pose, scale);
-      // A box that is not finite is on no part of the screen, as a 3D solid behind the camera is.
-      if (![own.x, own.y, own.width, own.height].every(Number.isFinite)) return null;
-      // A plane node is drawn where its plane puts it, and the chrome has to
-      // follow it there.
-      const plane = wiredPlaneOfNode(id, view);
-      return plane ? rectFromPlane(plane, own) : own;
-    };
-  }, [scene, adapter, d, includeStroke, getViewRef, wiredPlaneOfNode]);
-
-  const wiredBoundsOf = useMemo(() => {
-    return (id: string, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null): Bounds | null => {
-      if (boundsOfProp) {
-        const own = boundsOfProp(id);
-        const plane = own && wiredPlaneOfNode(id, view);
-        return plane ? rectFromPlane(plane, own) : own;
-      }
-      if (!scene.get(asNodeId(id))) return null;
-      // World, not local: a framed child is drawn in its parent's frame, and
-      // the chrome has to land on the ink.
-      return wiredBoundsOfPose(id, adapter.getWorldPose(id), view);
-    };
-  }, [scene, adapter, boundsOfProp, wiredBoundsOfPose, wiredPlaneOfNode]);
+  const boxes = useChromeBoxes({ scene, adapter, descriptor: d, geometry, getViewRef });
 
   // One range for the tool and for the `selectRange` dep, walking the scene as this view paints it and
   // passing over what a click there passes over.
@@ -253,8 +199,6 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const pressPick = useMemo(() => (world: WorldPoint, viewId?: string | null): string[] =>
     wiredHitBody(world, askedBy(viewId)), [wiredHitBody, askedBy]);
 
-
-
   const wiredPickBest = useMemo(() => {
     return (world: WorldPoint, view?: PickView | null): string | null => {
       const ids = wiredHitBody(world, view);
@@ -269,9 +213,7 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
     pickEvery: wiredHitBody,
     pickBest: wiredPickBest,
     pickBestIn,
-    boundsOf: wiredBoundsOf,
-    boundsOfPose: wiredBoundsOfPose,
-    planeOfNode: wiredPlaneOfNode,
+    ...boxes,
     moveOptions: wiredMoveOptions,
     selectRange,
     pickEveryIn: pressPick,

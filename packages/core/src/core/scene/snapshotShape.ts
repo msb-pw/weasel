@@ -5,7 +5,7 @@
  */
 import { NODE_FN_FIELDS } from './nodeFnFields';
 import { SnapshotShapeError } from './snapshotShapeError';
-import { isPlainObject } from '@weasel-js/registry';
+import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import { pageLayoutFault } from '../pages/pages';
 import type { NodeClip } from './nodeTypes';
 
@@ -79,7 +79,6 @@ function layerShapeFault(layer: unknown): string | null {
   return parallax === null ? null : `has a \`parallax\` that ${parallax}`;
 }
 
-const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
 const isXY = (v: unknown): boolean => isPlainObject(v) && isFiniteNumber(v.x) && isFiniteNumber(v.y);
 
 /** What is wrong with `p` as `ParallaxOptions`, or `null`. */

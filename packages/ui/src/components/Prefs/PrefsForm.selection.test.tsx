@@ -179,6 +179,18 @@ describe('onSelect', () => {
     expect(onSelect).toHaveBeenCalledWith('canvas.showGrid', { toggle: false });
   });
 
+  it('keeps a press held while another pointer is released', () => {
+    const onSelect = vi.fn();
+    render(<PrefsForm schema={SCHEMA} onChange={() => {}} onSelect={onSelect} />);
+    fireEvent.pointerDown(screen.getByText('Show grid'), { pointerId: 1 });
+    fireEvent.pointerUp(document.body, { pointerId: 2 });
+    fireEvent.focus(screen.getByRole('checkbox', { name: 'Show grid' }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(document.body, { pointerId: 1 });
+    fireEvent.focus(screen.getByRole('checkbox', { name: 'Show grid' }));
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
   it('does not report the focus a press causes as a second pick', () => {
     const onSelect = vi.fn();
     render(<PrefsForm schema={SCHEMA} onChange={() => {}} onSelect={onSelect} />);

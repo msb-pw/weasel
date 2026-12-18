@@ -138,8 +138,8 @@ rather than carried through.
 ## Scene nodes, both ways
 
 `svgNodesToKitDrafts(parseSvg(text), nextId)` lowers a document to scene-node
-drafts the kit's built-in path, text and image painters draw, and registers
-the document's markers. Containers carry no opacity, so an element or group
+drafts the kit's built-in path, text and image painters draw. A stroke keeps
+the document's own markers in its data. Containers carry no opacity, so an element or group
 `opacity` is multiplied into the paints of the leaves under it. `nextId` is
 handed the node each id is for, and `options.leaf` maps each leaf's kit data
 into data of your own shape, from the source node's metadata too. `options.mark`
@@ -229,19 +229,29 @@ declares the `wzl` namespace whenever one of these attributes appears. `orient`
 is `auto-start-reverse`, because the kit turns every start head around, or an
 entry's fixed angle in degrees. An entry with its own `toSvg` writes its own
 def and gets none of the `wzl` attributes (a sized reference to one warns). A
-reference to a key nothing registered writes no attribute.
+reference to a key nothing registered, with no drawing of its own, writes no
+attribute. Two markers under one key get a def each, the second under a key
+with a hash of what it draws.
 
 On import, `url(#id)` naming a registered key reads back as that key, so an
 unsized built-in needs no def. A def with `wzl:key` and `wzl:size` reads back
-as that sized reference, registering the def's geometry under the key if
-nothing else has. Any other `<marker>` becomes an entry in
-`ParseResult.markers`, keyed by its id plus a hash of what it draws, and
-`svgNodesToKitDrafts` registers it. It is minted per reference rather than per
+as that sized reference, carrying the def's geometry if nothing is registered
+under the key. Any other `<marker>` is read into the stroke's reference as its
+`drawing`, keyed by its id plus a hash of what it draws, so it lasts as long
+as the stroke does and registers nothing. `ParseResult.markers` lists an entry
+for each, for registering to use on other strokes. It is minted per reference rather than per
 def, because a `userSpaceOnUse` size and an `orient="auto"` start both depend on
 the referencing stroke. `wzl:inset` restores the inset; without it the inset is
 0. A reference to a marker neither registered nor defined warns and is dropped.
 
 ## Stylesheets
+
+Every property an element sets is read, or is named once in `warnings` where
+dropping it shows: `filter`, `mask`, `mix-blend-mode`, `paint-order`, and any
+property or attribute this package does not know. One at its default, and one of
+another program's (`inkscape:label`, `-inkscape-stroke`, `data-*`), is passed
+over. A shape's geometry (`width`, `r`, `d`, …) and `transform` are read from CSS
+as well as from their attributes.
 
 `<style>` rules cascade with the presentation attributes and `style=""`. A parse
 is one static render, so `@media` and `<style media>` are answered once, against

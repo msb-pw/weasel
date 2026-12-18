@@ -32,6 +32,7 @@ export function createMarkPictures(
   const drawOptionsFor = (info: AnnotationTargetInfo): MarkDrawOptions => ({
     content: info.content,
     positionDependsOn: info.positionDependsOn,
+    positionValues: info.positionValues,
     config: o.config(),
     meaning: o.meaning(),
   });

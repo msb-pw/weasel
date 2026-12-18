@@ -51,7 +51,7 @@ describe('Timeline keyboard edits held by a press on the lanes', () => {
       vi.spyOn(target, 'addEventListener').mockImplementation((type, fn, opts) => { live.add(name(target, type, fn, opts)); add(type, fn, opts); });
       vi.spyOn(target, 'removeEventListener').mockImplementation((type, fn, opts) => { live.delete(name(target, type, fn, opts)); remove(type, fn, opts); });
     }
-    fireEvent.pointerDown(screen.getByTestId('timeline-lane-track'), { clientX: 100, clientY: 10, button: 0 });
+    fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1]!, { clientX: 250, clientY: 10, button: 0 });
     expect(live.size).toBeGreaterThan(0);
     unmount();
     expect([...live]).toEqual([]);

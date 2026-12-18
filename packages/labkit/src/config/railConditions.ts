@@ -13,12 +13,12 @@ import {
   prefJudge,
   prefLeafAt,
 } from '@weasel-js/prefs';
+import { NEVER, withEnableFunctions } from './enableFunctions';
 import { setOwn } from './path';
 import type { ResolvedConfig } from './types';
 import { aliasTargetsOf, conditionReader } from './visible';
 
 const ALWAYS: PrefCondition = { all: [] };
-const NEVER: PrefCondition = { any: [] };
 
 type Conditioned = { showIf?: PrefCondition; enableIf?: PrefCondition; activeIf?: PrefCondition };
 
@@ -35,36 +35,6 @@ export interface ConfigVerdict {
    *  own, no field a `showIf` hides, and inside it only the conditions that
    *  read a list's or a map's entry, with every other test in them answered. */
   rowAt: (path: string, leaf: PrefLeaf) => PrefLeaf;
-}
-
-/** `resolved.group` with each `enableIf` function that fails folded into the node's condition, so one walk answers
- *  both. A node its `showIf` hides is left as it is, with no `enableIf` function under it asked, as the panel draws
- *  nothing there to ask for: such a function may read config only a shown node's switch puts there. */
-function withFunctions(
-  resolved: ResolvedConfig,
-  config: Record<string, unknown>,
-  holds: PrefConditionJudge,
-): PrefGroup {
-  const fns = resolved.enableIf;
-  if (!fns || fns.size === 0) return resolved.group;
-  const shown = (node: Conditioned, path: string): boolean =>
-    (node.showIf === undefined || holds(node.showIf, 'showIf')) &&
-    (resolved.showIf.get(path)?.(config) ?? true);
-  const fold = <N extends PrefLeaf | PrefGroup>(node: N, path: string): N => {
-    if (path !== '' && !shown(node, path)) return node;
-    const fn = fns.get(path);
-    // Kept beside the node's own, so a leaf that condition reads still switches the group.
-    const own: N =
-      fn && !fn(config)
-        ? { ...node, enableIf: node.enableIf ? { all: [node.enableIf, NEVER] } : NEVER }
-        : node;
-    if (isPrefLeaf(own)) return own;
-    const children: PrefGroup['children'] = {};
-    for (const [key, child] of Object.entries(own.children))
-      setOwn(children, key, fold(child, path === '' ? key : `${path}.${key}`));
-    return { ...own, children };
-  };
-  return fold(resolved.group, '');
 }
 
 /** `condition` with every test but those reading an entry, which only the form has, answered. */
@@ -153,10 +123,11 @@ export function configVerdict(
     over === undefined
       ? {}
       : { aliasOver: over, aliasHolds: aliasTargetsOf(resolved, config, over).holds };
-  const { shown, disabled } = applyPrefConditions(withFunctions(resolved, config, holds), holds, {
-    keepEmpty: true,
-    ...aliasing,
-  });
+  const { shown, disabled } = applyPrefConditions(
+    withEnableFunctions(resolved, config, holds),
+    holds,
+    { keepEmpty: true, ...aliasing },
+  );
   return {
     disabled,
     rowAt: (path, leaf) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
-import { add, distance, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
+import { add, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, createCamera } from '../camera';
 import { createPoseDescriptor, createSnap3dDep, screenBoxOf } from '../deps';
@@ -245,7 +245,7 @@ describe('createSnap3dDep: a 3D move', () => {
       id: 'within', roles: ['geometry'],
       *collect(q) {
         for (const p of q.probes) {
-          if (p.id === 'center' && distance(p.at, target) <= q.reachWorld(q.reachPx)) {
+          if (p.id === 'center' && q.inReach(p, target)) {
             yield { probe: p.id, locus: { at: target, dirs: [] } };
           }
         }

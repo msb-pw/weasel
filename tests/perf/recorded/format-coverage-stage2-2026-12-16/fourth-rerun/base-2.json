@@ -1,0 +1,181 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "24a74eeae4569bf2ff4afcd1e56e64f3b5063a92",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T10:48:38.533Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      3.8,
+      3.97,
+      3.81
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/dot-format.bench.ts",
+      "tests/perf/bench/graph-formats.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > write",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "write"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.2320420000014565,
+          "unit": "ms",
+          "stat": "median of 911 samples"
+        },
+        "min": {
+          "value": 3.0144579999996495,
+          "unit": "ms",
+          "stat": "min of 911 samples"
+        },
+        "mean": {
+          "value": 3.2949852700329236,
+          "unit": "ms",
+          "stat": "mean of 911 samples"
+        },
+        "rme": {
+          "value": 0.4962786442150301,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > read",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "read"
+      },
+      "metrics": {
+        "median": {
+          "value": 15.164166499999737,
+          "unit": "ms",
+          "stat": "median of 194 samples"
+        },
+        "min": {
+          "value": 13.96258300000045,
+          "unit": "ms",
+          "stat": "min of 194 samples"
+        },
+        "mean": {
+          "value": 15.485911082474239,
+          "unit": "ms",
+          "stat": "mean of 194 samples"
+        },
+        "rme": {
+          "value": 1.42209362791999,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Diagram JSON read",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Diagram JSON read"
+      },
+      "metrics": {
+        "median": {
+          "value": 1.8226874999991196,
+          "unit": "ms",
+          "stat": "median of 1038 samples"
+        },
+        "min": {
+          "value": 1.753500000000713,
+          "unit": "ms",
+          "stat": "min of 1038 samples"
+        },
+        "mean": {
+          "value": 1.9270125433526,
+          "unit": "ms",
+          "stat": "mean of 1038 samples"
+        },
+        "rme": {
+          "value": 1.2535120595222085,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, from cells no two styled alike",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, from cells no two styled alike"
+      },
+      "metrics": {
+        "median": {
+          "value": 23.924082999999882,
+          "unit": "ms",
+          "stat": "median of 81 samples"
+        },
+        "min": {
+          "value": 21.115874999999505,
+          "unit": "ms",
+          "stat": "min of 81 samples"
+        },
+        "mean": {
+          "value": 24.873270530864154,
+          "unit": "ms",
+          "stat": "mean of 81 samples"
+        },
+        "rme": {
+          "value": 4.11003465658382,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, whole, no two cells styled alike",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, whole, no two cells styled alike"
+      },
+      "metrics": {
+        "median": {
+          "value": 115.64474999999993,
+          "unit": "ms",
+          "stat": "median of 64 samples"
+        },
+        "min": {
+          "value": 109.30883400000039,
+          "unit": "ms",
+          "stat": "min of 64 samples"
+        },
+        "mean": {
+          "value": 118.29825068750014,
+          "unit": "ms",
+          "stat": "mean of 64 samples"
+        },
+        "rme": {
+          "value": 2.2535843332559082,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

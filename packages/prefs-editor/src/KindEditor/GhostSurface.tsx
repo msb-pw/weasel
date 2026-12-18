@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState } from 'react';
 import type { PrefLeaf } from '@weasel-js/prefs';
-import { useKitSetting } from '@weasel-js/react';
-import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import type { ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { DragGhost, type LeafRenderer } from '@weasel-js/ui';
 import { GHOST_WIDTH, NodeGhost } from '../PrefSchemaEditor/NodeGhost';
 import s from './KindEditor.module.css';
@@ -14,19 +13,24 @@ import s from './KindEditor.module.css';
 export function GhostSurface({ leaf, renderers }: { leaf: PrefLeaf; renderers?: Record<string, LeafRenderer> }) {
   const stage = useRef<HTMLDivElement | null>(null);
   const [at, setAt] = useState<{ left: number; top: number; width: number } | null>(null);
-  const drag = useRef<ThresholdDragHandle | null>(null);
-  const dragPx = useKitSetting('gestures.dragPx');
-  useEffect(() => () => { drag.current?.cancel(); }, []);
-  const onPointerDown = (e: ReactPointerEvent) => {
-    if (!stage.current || drag.current || !isPrimaryPress(e)) return;
-    const end = () => { drag.current = null; setAt(null); };
+  const handle = useRef<HTMLDivElement | null>(null);
+  const [drags] = useState((): ControlDrag[] => {
+    let held = false;
     // Offset from the pointer, as the preview's ghost is, so what is under it stays visible.
-    const follow = (ev: PointerEvent) => setAt({ left: ev.clientX + 10, top: ev.clientY + 10, width: GHOST_WIDTH.node });
-    drag.current = startThresholdDrag(e, { origin: stage.current, threshold: dragPx, onStart: follow, onMove: follow, onEnd: end, onClick: end, onCancel: end });
-  };
+    const follow = (p: { x: number; y: number }) => setAt({ left: p.x + 10, top: p.y + 10, width: GHOST_WIDTH.node });
+    return [{
+      id: 'ghost.carry', label: 'Carry', opens: 'travel',
+      begin() {
+        if (held) return null;
+        held = true;
+        return { move: follow, end: () => { held = false; setAt(null); } };
+      },
+    }];
+  });
+  useControlDrags(handle, drags);
   return (
     <div ref={stage} className={s.ghostStage}>
-      <div className={s.ghostHandle} onPointerDown={onPointerDown} data-dragging={at ? '' : undefined}>
+      <div ref={handle} className={s.ghostHandle} data-dragging={at ? '' : undefined}>
         <NodeGhost node={leaf} renderers={renderers} />
       </div>
       {at && stage.current && <DragGhost at={at} from={stage.current}><NodeGhost node={leaf} renderers={renderers} /></DragGhost>}

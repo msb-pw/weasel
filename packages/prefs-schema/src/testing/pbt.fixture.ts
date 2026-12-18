@@ -227,7 +227,7 @@ export function valueOf(leaf: PrefLeaf): fc.Arbitrary<unknown> {
     case 'color':
       return fc.constantFrom('#000000', '#ff8800', '#12345678', 'red');
     case 'paint':
-      return fc.constantFrom(null, { color: '#ff8800' }, { kind: 'solid', color: 'red' }, { kind: 'radial-gradient', stops: [] });
+      return fc.constantFrom(null, { color: '#ff8800' }, { kind: 'solid', color: 'red' }, { kind: 'radial-gradient', center: { x: 0, y: 0 }, radius: 1, stops: [] });
     case 'enum':
       return fc.constantFrom(...(leaf as PrefEnum).options.map((o) => o.value));
     case 'object':

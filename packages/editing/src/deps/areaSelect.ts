@@ -11,8 +11,8 @@
  */
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import type { AreaSelectDep, PoseDescriptor } from '@weasel-js/core/engine';
-import type { Scene, NodeId } from '@weasel-js/core';
+import type { AreaSelectDep, PickingView, PoseDescriptor } from '@weasel-js/core/engine';
+import type { Scene, NodeId, ScenePickSourceOptions } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import { hitTestRect, regionPickOptions } from '@weasel-js/core';
 
@@ -26,6 +26,9 @@ export function useAreaSelectDepSource(
   reachable?: (id: string) => boolean,
   /** The node selecting a hit selects, as a click picks. */
   targetOf?: (id: string) => string,
+  /** What a view draws each node as (`CanvasPickers.lodFor`), so a group drawn as one box is taken as one item.
+   *  Absent, every node is tested at full detail. */
+  lodFor?: (view?: PickingView) => ScenePickSourceOptions<unknown>['lod'],
 ): void {
   const sceneRef = useLatest(scene);
   const selectionRef = useLatest(selection);
@@ -33,6 +36,7 @@ export function useAreaSelectDepSource(
   const alphaOfRef = useLatest(alphaOf);
   const reachableRef = useLatest(reachable);
   const targetOfRef = useLatest(targetOf);
+  const lodForRef = useLatest(lodFor);
 
   useDepSource('areaSelect', (): AreaSelectDep => {
     const sc = sceneRef.current;
@@ -41,10 +45,11 @@ export function useAreaSelectDepSource(
     const a = alphaOfRef.current;
     const r = reachableRef.current;
     const t = targetOfRef.current;
+    const l = lodForRef.current;
     const keep = (ids: NodeId[]): NodeId[] => (r ? ids.filter((id) => r(id)) : ids);
     return {
       hitTestArea: (bounds, view) =>
-        keep(hitTestRect(sc, bounds, regionPickOptions(view, a), d)),
+        keep(hitTestRect(sc, bounds, regionPickOptions(view, a, l?.(view)), d)),
       ...(t ? { targetOf: t } : {}),
       getSelection: () => s.current as NodeId[],
       setSelection: (ids) => s.set(ids),

@@ -275,7 +275,9 @@ export interface Instrument<TS = unknown, TC = unknown, TItem = unknown> {
    *  layers rather than instead of them; return `null` for canvas only. It is
    *  called in a component of its own inside the trial, so the hooks it calls see
    *  the trial's providers (`useTrialConfigChange`, `useTrialHistory`,
-   *  `useTrialTitle`). Replacing the instrument keeps that component mounted. */
+   *  `useTrialTitle`). Replacing the instrument keeps that component mounted, so a replacement's `render` must
+   *  call the same hooks in the same order; one that calls different hooks needs a new React `key` on what hosts
+   *  the trial, so it remounts. */
   render: (ctx: RenderContext<TS, TC>) => ReactNode;
   onConfigChange?: (config: TC, prev: TC, state: TS) => TS;
   /** Moves a stored config's values to where the current schema keeps them —

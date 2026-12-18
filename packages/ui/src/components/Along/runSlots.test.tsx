@@ -76,6 +76,20 @@ describe('run slots', () => {
   });
 });
 
+describe('a host nested in another of the same keys', () => {
+  test('each lays out its own slots, a slot that is itself a host with the outer ones', () => {
+    function HostChip() {
+      const slot = useRunSlot(ChipSlots, 'b');
+      return <div data-testid="b" {...slot}><Row><Chip id="a" /><Chip id="b" /></Row></div>;
+    }
+    render(<Row><Chip id="a" /><HostChip /><Chip id="c" /></Row>);
+    const xs = (id: string) => screen.getAllByTestId(id).map((el) => el.style.getPropertyValue('--at-x'));
+    expect(xs('a')).toEqual(['10px', '10px']);
+    expect(xs('b')).toEqual(['40px', '40px']);
+    expect(xs('c')).toEqual(['70px']);
+  });
+});
+
 describe('slot host thickness', () => {
   function Thick({ children }: { children: ReactNode }) {
     const root = useRef<HTMLDivElement>(null);

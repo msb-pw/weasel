@@ -1,4 +1,5 @@
 import type { NodeId } from '../scene/types';
+import type { RungId } from '../scene/nodeLod';
 import type { ModifierState } from '../modifierState';
 import type { Bounds } from '../viewport/fitViewToBounds';
 import { unionAabb } from 'core/geometry/unionBounds';
@@ -52,6 +53,11 @@ export interface ChromeState {
    *  it. Absent: the view paints every layer the scene shows. An affordance
    *  that reads it puts no chrome on a node whose layer it says `false` to. */
   layerIsPainted?(layerId: string): boolean;
+  /** A reader of how this view draws each node now: the level-of-detail rung, `'full'` for a node with one, or `null`
+   *  for one not drawn, at `'none'` or inside a container drawn as one item. Read it once per hit test or draw and ask
+   *  it of each node: an affordance on a node it answers `null` for would be grabbed where nothing shows. Absent: the
+   *  view draws everything in full. */
+  drawnNow?(): (id: string) => RungId | null;
 }
 
 export interface BuildChromeStateArgs {
@@ -64,6 +70,7 @@ export interface BuildChromeStateArgs {
    *  unit-test call sites that don't wire pose-descriptor capability. */
   canRotate?: (id: string) => boolean;
   layerIsPainted?: (layerId: string) => boolean;
+  drawnNow?: ChromeState['drawnNow'];
   /** The scene layer a selected id is painted on. With `layerIsPainted`,
    *  drops from `selection` every id this view does not paint. */
   layerOf?: (id: string) => string | undefined;
@@ -98,6 +105,7 @@ export function buildChromeState(args: BuildChromeStateArgs): ChromeState {
     modifiers,
     canRotate: canRotate ?? (() => true),
     ...gate,
+    ...(args.drawnNow ? { drawnNow: args.drawnNow } : {}),
     // Not cached: the state is memoized across renders, and poses move under
     // it (a committed move, a live preview) without any of its inputs changing.
     get unionBounds() {

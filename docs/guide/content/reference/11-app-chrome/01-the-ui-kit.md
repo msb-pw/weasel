@@ -206,8 +206,9 @@ color or paint field, a typed number or text field) reports an edit through the 
 ongoing action `actionId`, plus `shown`, the value to draw: `onInput` begins and moves the action, `onChange` ends
 it, and `onCancel` ends it unkept, so one drag is one run and one undo step. With no action reachable, all three do
 nothing, and a run still going when the control unmounts or takes another action ends unkept. Inside the kit,
-`useControlEdits` runs a control's edits over ui-input's `createControlEdits`, `useEditDrag` drives one from a pointer,
-and `useTextDraft` holds the typed text of a field, which settles on blur, Enter, or a rest; none is exported.
+`useControlEdits` runs a control's edits over ui-input's `createControlEdits`, routing's `useControlDrags` and `editRun` drive
+one from a pointer, and `useTextDraft` holds the typed text of a field, which settles on blur, Enter, or a rest. Neither
+`useControlEdits` nor `useTextDraft` is exported.
 
 ## Focus
 
@@ -250,7 +251,7 @@ resolves the same `--wzl-*` tokens as the control it belongs to.
 |---|---|
 | `OverlayPortalProvider` | Sets the portal container for every weasel overlay below it, and React Aria's with it. `container: null` means `document.body`. `contained` (default `false`) makes the container stand in for the viewport: a modal dims, traps focus in, and makes inert only what it holds. |
 | `OverlayPortalProps` | `{ portalContainer?: Element | null }` on every overlay; wins over any provider. `null` is the body. |
-| `useOverlayPortal(explicit?)` | `{ anchor, provide, container, ready }`. Render `anchor` in place, pass the React Aria overlay through `provide`, and render it only once `ready`. |
+| `useOverlayPortal(explicit?)` | `{ anchor, provide, container, body, ready }`. Render `anchor` in place, pass the React Aria overlay through `provide`, and render it only once `ready`. An overlay you portal yourself goes in `container`, or with none in `body`, that of the document the anchor is drawn in. |
 | `useOverlayTarget(props?)` | The same for an overlay primitive (a `Popover`, a toast region) used bare. |
 | `useAssignedPortalContainer(explicit?)` | The container an overlay was told to use, or `undefined` when nothing said. |
 | `useContainedRoot(explicit?)` | The container a modal treats as its viewport, or null. |
@@ -373,7 +374,7 @@ Each component's own props, slots, and keys are in its doc comment.
 | `Bar` | A run of controls on one line; `Bar.Group`, `Bar.Spacer`, `Bar.Divider`, and `Bar.Item` arrange its cells, and a `label` makes it a `toolbar`. |
 | `ToolbarDock` | Toolbars in docks around a workspace, each bar listing the docks it may sit in. A dock with `wrap` carries a row too long for it onto further lines. |
 | `Sidebar` | An `<aside>` shell; width and resizing stay the caller's. |
-| `SidebarPanel` | A collapsible section for a sidebar. |
+| `SidebarPanel` | A collapsible section for a sidebar; `easeFold` runs each fold on an animator. |
 | `Tabs`, `TabList`, `Tab`, `TabPanel` | A tab set wrapping React Aria's. |
 | `PageTabs` | Tabs over a document's pages: rename, reorder, and add. |
 | `FloatingPanel` | A draggable box that snaps to its offset parent's corners; `useFloatingPlacement` is its placement alone. |
@@ -546,7 +547,7 @@ prop names", "Edit callbacks", "A primitive over one native element takes that e
 axes", "Appearance props", and "Motifs"); and in `packages/ui/src/`, `components/appearance.ts`,
 `components/MotifFrame/` (`MotifFrame.tsx`, `types.ts`, `motifs/index.ts`), `components/ControlSize/ControlSize.tsx`,
 `components/Disabled/Disabled.tsx`, `packages/ui-logic/src/hold.ts`, `components/Field/Field.tsx` and
-`fieldSemantics.tsx`, `useControlEdits.ts`, `useEditDrag.ts`, `useTextDraft.ts`, `components/ActionEdit/useActionEdit.ts`,
+`fieldSemantics.tsx`, `useControlEdits.ts`, `useTextDraft.ts`, `components/ActionEdit/useActionEdit.ts`,
 `useRovingTabIndex.ts`, `useRowNavigation.ts`, `createDomFocusScope.ts`, `selectionRoving.ts`, `tiling.ts`,
 `useRemovedRowFocus.ts`, `overlays/portalHost.tsx`, `useFieldLocale.ts`, `components/FitLabel/FitLabel.tsx` and
 `fitScale.ts`, `useReorderDragList.ts`, `dropTarget.ts`, `components/DragGhost/DragGhost.tsx`,

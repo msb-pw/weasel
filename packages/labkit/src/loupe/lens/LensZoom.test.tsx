@@ -31,7 +31,7 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
     const { onRelease, thumb } = mount();
     fireEvent.pointerDown(thumb, { pointerId: 3, button: 0 });
     expect(onRelease).not.toHaveBeenCalled();
-    fireEvent[end](window, { pointerId: 3 });
+    fireEvent[end](document, { pointerId: 3 });
     await Promise.resolve();
     expect(onRelease).toHaveBeenCalledTimes(1);
   },
@@ -40,7 +40,7 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
 test('another pointer lifting does not end the press', async () => {
   const { onRelease, thumb } = mount();
   fireEvent.pointerDown(thumb, { pointerId: 3, button: 0 });
-  fireEvent.pointerUp(window, { pointerId: 4 });
+  fireEvent.pointerUp(document, { pointerId: 4 });
   await Promise.resolve();
   expect(onRelease).not.toHaveBeenCalled();
 });

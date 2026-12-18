@@ -63,7 +63,7 @@ export const Checkbox = forwardRef(function Checkbox(
     className,
     isSelected,
     defaultSelected = false,
-    onChange,
+    onChange: report,
     indeterminate = false,
     disabled,
     disabledReason,
@@ -78,6 +78,7 @@ export const Checkbox = forwardRef(function Checkbox(
   const field = useFieldControl({ ...own, labeled });
   const rest = { ...own, ...field };
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': rest['aria-describedby'] });
+  const { onChange } = hold.callbacks({ onChange: report });
   const [uncontrolled, setUncontrolled] = useState(defaultSelected);
   const checked = isSelected ?? uncontrolled;
   const input = useObjectRef(ref);
@@ -103,8 +104,7 @@ export const Checkbox = forwardRef(function Checkbox(
         onChange={(e) => {
           // A click clears `indeterminate`, and the effect only puts it back if something renders.
           e.target.indeterminate = indeterminate;
-          if (hold.refuses) return;
-          if (isSelected === undefined) setUncontrolled(e.target.checked);
+          if (isSelected === undefined && !hold.refuses) setUncontrolled(e.target.checked);
           onChange?.(e.target.checked, modifiersOf(e.nativeEvent as MouseEvent));
         }}
       />

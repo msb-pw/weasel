@@ -39,6 +39,13 @@ const edge: Stroke = { paint: { color: '#000' }, width: 2, markerEnd: 'arrow' };
 const pinned: Stroke = { ...edge, markerEnd: { key: 'arrow', size: { px: 6 } } };
 ```
 
+A marker that belongs to the document rather than the program travels in the
+reference, as plain data that is saved and copied with the stroke:
+
+```ts
+const own: Stroke = { ...edge, markerEnd: { key: 'tip', drawing: { d: 'M0 0L-3 1L-3 -1Z', inset: 3 } } };
+```
+
 An entry's geometry, outline width and inset are all in **marker units**. One
 unit is the resolved stroke width, so one entry is right at any line weight.
 A `size` replaces the stroke width rather than multiplying it: a number is

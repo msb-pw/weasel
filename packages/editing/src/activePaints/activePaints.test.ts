@@ -138,4 +138,26 @@ describe('createActivePaints', () => {
     p.swap();
     expect(seen).toEqual([{ fill: { color: '#0000ff' }, stroke: { color: '#ff0000' } }]);
   });
+
+  it('tells a subscriber of the store itself of the starting paints, a swap, and a reset once each', () => {
+    const values = createToolOptionValues();
+    const heard = vi.fn();
+    values.subscribe(heard);
+    const p = createActivePaints({ values });
+    expect(heard).toHaveBeenCalledTimes(1);
+    p.swap();
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(values.get(SHARED_TOOL_OPTIONS)).toMatchObject({ fill: { color: '#000000' }, stroke: { color: '#ffffff' } });
+    p.reset();
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it('tells its own subscribers of a swap once over a store with no batch', () => {
+    const { get, set, subscribe } = createToolOptionValues();
+    const p = createActivePaints({ values: { get, set, subscribe } });
+    const heard = vi.fn();
+    p.subscribe(heard);
+    p.swap();
+    expect(heard).toHaveBeenCalledOnce();
+  });
 });

@@ -1,0 +1,210 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "32d31844d17d8d4d7bbe378e1455fbccff7b2975",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T14:10:32.322Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      4.14,
+      4.01,
+      3.89
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/svg-coverage.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, read, attributes > read, attributes",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, read, attributes",
+        "name": "read, attributes"
+      },
+      "metrics": {
+        "median": {
+          "value": 152.0223125,
+          "unit": "ms",
+          "stat": "median of 20 samples"
+        },
+        "min": {
+          "value": 147.9712500000005,
+          "unit": "ms",
+          "stat": "min of 20 samples"
+        },
+        "mean": {
+          "value": 154.35291859999998,
+          "unit": "ms",
+          "stat": "mean of 20 samples"
+        },
+        "rme": {
+          "value": 2.2727048488782784,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, read, style attributes > read, style attributes",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, read, style attributes",
+        "name": "read, style attributes"
+      },
+      "metrics": {
+        "median": {
+          "value": 138.63954200000035,
+          "unit": "ms",
+          "stat": "median of 20 samples"
+        },
+        "min": {
+          "value": 136.71191700000054,
+          "unit": "ms",
+          "stat": "min of 20 samples"
+        },
+        "mean": {
+          "value": 140.47620415,
+          "unit": "ms",
+          "stat": "mean of 20 samples"
+        },
+        "rme": {
+          "value": 1.9007075159311209,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, read, a stylesheet > read, a stylesheet",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, read, a stylesheet",
+        "name": "read, a stylesheet"
+      },
+      "metrics": {
+        "median": {
+          "value": 143.57952099999966,
+          "unit": "ms",
+          "stat": "median of 20 samples"
+        },
+        "min": {
+          "value": 140.31779200000165,
+          "unit": "ms",
+          "stat": "min of 20 samples"
+        },
+        "mean": {
+          "value": 145.58635630000023,
+          "unit": "ms",
+          "stat": "mean of 20 samples"
+        },
+        "rme": {
+          "value": 1.9301278870038807,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, read, as an editor saves it > read, as an editor saves it",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, read, as an editor saves it",
+        "name": "read, as an editor saves it"
+      },
+      "metrics": {
+        "median": {
+          "value": 160.30710400000044,
+          "unit": "ms",
+          "stat": "median of 20 samples"
+        },
+        "min": {
+          "value": 158.56304099999943,
+          "unit": "ms",
+          "stat": "min of 20 samples"
+        },
+        "mean": {
+          "value": 163.16372300000012,
+          "unit": "ms",
+          "stat": "mean of 20 samples"
+        },
+        "rme": {
+          "value": 2.3090356816268622,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, XML parser alone, attributes > XML parser alone, attributes",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, XML parser alone, attributes",
+        "name": "XML parser alone, attributes"
+      },
+      "metrics": {
+        "median": {
+          "value": 45.497832999999446,
+          "unit": "ms",
+          "stat": "median of 20 samples"
+        },
+        "min": {
+          "value": 42.592124999999214,
+          "unit": "ms",
+          "stat": "min of 20 samples"
+        },
+        "mean": {
+          "value": 46.0202103499998,
+          "unit": "ms",
+          "stat": "mean of 20 samples"
+        },
+        "rme": {
+          "value": 3.777376136650843,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, write > write",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, write",
+        "name": "write"
+      },
+      "metrics": {
+        "median": {
+          "value": 16.67462549999982,
+          "unit": "ms",
+          "stat": "median of 100 samples"
+        },
+        "min": {
+          "value": 16.204165999999532,
+          "unit": "ms",
+          "stat": "min of 100 samples"
+        },
+        "mean": {
+          "value": 16.777683809999832,
+          "unit": "ms",
+          "stat": "mean of 100 samples"
+        },
+        "rme": {
+          "value": 0.4987057471111809,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

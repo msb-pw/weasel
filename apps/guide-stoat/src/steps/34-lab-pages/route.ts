@@ -69,7 +69,7 @@ function facingOn(box: Rect, other: Rect, levelAxis: boolean): Side {
 
 /** An open line through `points`, every point but the ends rounded to `radius`. */
 function cornered(points: readonly Point[], radius: number): PolygonPath {
-  const b = new PathBuilder().autoOrigin().moveTo(points[0].x, points[0].y);
+  const b = new PathBuilder().moveTo(points[0].x, points[0].y);
   for (const p of points.slice(1)) b.lineTo(p.x, p.y);
   let path = b.build();
   if (radius <= 0) return path;
@@ -100,7 +100,7 @@ export function route(from: Rect, to: Rect, settings: RouteSettings): Route {
     const reach = settings.tension * Math.hypot(end.x - start.x, end.y - start.y);
     const c1 = along(start, out, reach);
     const c2 = along(end, NORMAL[arrive], reach);
-    const path = new PathBuilder().autoOrigin().moveTo(start.x, start.y)
+    const path = new PathBuilder().moveTo(start.x, start.y)
       .curveTo(c1.x, c1.y, c2.x, c2.y, end.x, end.y).build();
     return { path, side, stub, frame: [[start, c1], [end, c2]], points: [c1, c2] };
   }

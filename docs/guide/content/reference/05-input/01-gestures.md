@@ -57,9 +57,11 @@ and `specKindForRouteGesture(name)` convert, answering `undefined` where the oth
 
 Rules that bite, per kind:
 
-- **`pointerDown` does not own the press.** The same press goes on to open a drag or make a click. Bind an
-  immediate action to it, and only when the effect must show while the button is still down; anything that can
-  wait for the release belongs on `click`, which does not fire on a press that becomes a drag.
+- **`pointerDown` owns the press only with an ongoing action.** An ongoing one starts at the press, hears every move
+  with no threshold, and ends at the release; the press makes no drag, click, or long-press. Under an immediate one
+  the same press goes on to open a drag or make a click. Bind one only when the effect must show while the button is
+  still down; anything that can wait for the release belongs on `click`, which does not fire on a press that becomes
+  a drag.
 - **`drag` names its button.** `button` is `'primary'` (the default), `'middle'`, `'secondary'`, or `'*'` for any
   (`PointerButton`). A press with any other button than the primary makes no `pointerDown`, click, double click, or
   long-press: it is only ever a drag, or for the secondary button, its context menu.

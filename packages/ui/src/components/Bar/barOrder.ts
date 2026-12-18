@@ -8,6 +8,9 @@ export const BAR_UNIT = 'data-bar-unit';
 /** The container path of the unit it sits on: `''` at the bar's top level, else a group's or an `actions` leaf's path. */
 export const BAR_IN = 'data-bar-in';
 
+/** Marks the root of a bar whose units a reorder moves, so one nested in another's unit keeps its own to itself. */
+export const BAR_ROOT = 'data-bar-root';
+
 /** True where the bar marks the units a reorder moves: set by `Bar`, and off inside what opens from a button. */
 export const BarMarkContext = createContext(false);
 

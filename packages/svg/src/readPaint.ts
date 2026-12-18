@@ -2,8 +2,10 @@
 
 import type { SvgPaint, SvgStroke } from './types';
 import type { Fill, Paint, Stroke } from '@weasel-js/core';
+import type { Coverage } from '@weasel-js/registry';
 import type { GradientTable } from './readGradients';
-import { namesCurrentColor, ownValue, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
+import { namesCurrentColor, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from './cascade';
+import { ownOf, type ElementKind, type OwnRead } from './own';
 import { readProperty, type InheritedPropertyName } from './properties';
 
 /** SVG's initial fill: black, which a kit node has to state. */
@@ -117,13 +119,16 @@ const STROKE_KEYS: readonly InheritedPropertyName[] = [
   'marker-start', 'marker-mid', 'marker-end',
 ];
 
+/** The kinds of element `OWN` says read `P`. */
+type KindsReading<P> = { [E in ElementKind]: P extends OwnRead<E> ? E : never }[ElementKind];
+
 /** Whether this element pins its stroke width to rendered pixels.
  *
  *  Read off the element rather than the cascade: `vector-effect` is one of the
  *  few presentation attributes SVG does not inherit, so a `<g>` carrying it
  *  must not hand it to its children. */
-export function isNonScalingStroke(el: Element): boolean {
-  return ownValue(el, 'vector-effect') === 'non-scaling-stroke';
+export function isNonScalingStroke(el: Element, kind: KindsReading<'vector-effect'>): boolean {
+  return ownOf(el, kind, 'vector-effect') === 'non-scaling-stroke';
 }
 
 /** `currentColor` inherits as the keyword, so an element setting its own `color` under it sets its own paint. */
@@ -147,6 +152,12 @@ export function setsOwnStroke(el: Element, style: StyleContext): boolean {
   return STROKE_KEYS.some((k) => setsOwn(el, k)) || recolors(el, style['stroke']);
 }
 
+/** What {@link coreStroke} does with each field of a stroke read off a text. `coverage.test.ts` holds it to this. */
+export const CORE_STROKE_COVERAGE: Coverage<SvgStroke> = {
+  paint: 'kept', width: 'kept', cap: 'kept', join: 'kept', dash: 'kept', dashOffset: 'kept', miterLimit: 'kept', align: 'kept', nib: 'kept', vertexWidths: 'kept',
+  varyingWidthJoinThreshold: 'kept', trim: 'kept', markerStart: 'kept', markerMid: 'kept', markerEnd: 'kept', opacity: { inert: 'the paint read with it carries it too' },
+};
+
 /**
  * Lower an {@link SvgStroke} to the kit's `Stroke`, whose paint is a
  * `Paint` rather than an `SvgPaint`. Returns `undefined` for a stroke
@@ -163,6 +174,9 @@ export function coreStroke(stroke: SvgStroke | undefined): Stroke | undefined {
   if (stroke.miterLimit != null) out.miterLimit = stroke.miterLimit;
   if (stroke.align) out.align = stroke.align;
   if (stroke.nib) out.nib = stroke.nib;
+  if (stroke.vertexWidths) out.vertexWidths = stroke.vertexWidths;
+  if (stroke.varyingWidthJoinThreshold !== undefined) out.varyingWidthJoinThreshold = stroke.varyingWidthJoinThreshold;
+  if (stroke.trim) out.trim = stroke.trim;
   if (stroke.markerStart) out.markerStart = stroke.markerStart;
   if (stroke.markerMid) out.markerMid = stroke.markerMid;
   if (stroke.markerEnd) out.markerEnd = stroke.markerEnd;

@@ -6,7 +6,7 @@
 import { IDENTITY_POSE_COMPOSITION } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import {
-  LAYOUTS, diagramScene, edgeIdOf, edgeLabelIdOf, type DataContainer, type DataEdge, type DiagramEdge, type DiagramLabel, type DiagramSpec,
+  LAYOUTS, authoredLabel, diagramScene, edgeIdOf, edgeLabelIdOf, type DataContainer, type DataEdge, type DiagramEdge, type DiagramLabel, type DiagramSpec,
   type DiagramTheme, type MeasureRowText,
 } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
@@ -34,7 +34,7 @@ function laidEdge(e: DataEdge, specs: ReadonlyMap<string, DiagramSpec>): DataEdg
   const from = e.fromPort === undefined ? trait.from.laidOut : undefined;
   const to = e.toPort === undefined ? trait.to.laidOut : undefined;
   const label = (specs.get(edgeLabelIdOf(id))?.data.diagram as { label?: DiagramLabel } | undefined)?.label;
-  const follows = e.labelPlacement === undefined || e.labelPlacement.at === 'mid';
+  const follows = e.labelPlacement === undefined || authoredLabel(e.labelPlacement).at === 'mid';
   return {
     ...e,
     ...(e.waypoints === undefined && e.routed === undefined && trait.laidOut !== undefined ? { routed: trait.laidOut } : {}),
@@ -70,7 +70,7 @@ export function laidOutPage(page: GraphPage, opts: { theme: DiagramTheme; measur
   const byId = new Map(specs.map((s) => [s.id as string, s]));
   const boxed = (c: DataContainer): DataContainer => {
     const box = unplacedRegion(c) ? boxOf(byId.get(c.id)) : undefined;
-    return box === undefined ? c : { ...c, box };
+    return box === undefined ? c : { ...c, box, laidOut: { width: box.width, height: box.height } };
   };
   const laid = {
     ...data,

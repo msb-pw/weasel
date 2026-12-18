@@ -9,7 +9,7 @@ export { bringForward, bringToFront, sendBackward, sendToBack } from '../core/op
 export { sameValue } from '../core/scene/sameValue';
 export { cancelAllAction } from '../interactions/actions/defaults/cancelAll';
 export { finiteThroughout } from '../interactions/actions/finiteFrame';
-export { moveEachOps } from '../interactions/actions/moveNodes';
+export { moveEachOps, moveLead, translateLead } from '../interactions/actions/moveNodes';
 export { poseDescriptorOf } from '../interactions/actions/poseDescriptorDep';
 export { poseFrame } from '../interactions/actions/poseFrame';
 export { shapeSources, uncarried } from '../interactions/actions/selectionSubtree';
@@ -49,7 +49,7 @@ export { isEnterable } from '../canvas/deps/enteredGroup';
 export { runLifecycleParams } from '../interactions/actions/runLifecycle';
 export { centersBetween } from '../canvas/centersBetween';
 export { rangeAmong } from '../canvas/selectRange';
-export { copiesWithin } from '../canvas/copiesAbove';
+export { copiesWithin, ownCopiesOf } from '../canvas/copiesAbove';
 export { hitTestLassoPolygon, regionPickOptions } from '../canvas/deps/hitTestArea';
 export { insertParent } from '../canvas/deps/insertParent';
 export { resolveDerivedPath, sceneDepLookup } from '../canvas/derivedPath';

@@ -42,7 +42,7 @@ describe('bareImportKey', () => {
       "import y from './y';", "import fs from 'node:fs';", "import z from '@weasel-js/core';",
     ].join('\n');
     const key = bareImportKey(join(root, 'f.ts'), code, [{ find: /^@weasel-js\/(.*)$/, replacement: '/src/$1' }]);
-    expect(key.split('\0')).toEqual(['@s/b', 'a', 'c', 'd'].map((p) => join(root, 'node_modules', p)));
+    expect(key.split('\0').map((part) => part.split('#')[0])).toEqual(['@s/b', 'a', 'c', 'd'].map((p) => join(root, 'node_modules', p)));
   });
 });
 

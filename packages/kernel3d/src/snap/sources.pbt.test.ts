@@ -14,6 +14,7 @@ import { aabbOfPose, type Pose3 } from '../pose3';
 import { projectPoint } from '../project';
 import type { Scene3d, World3d } from '../world';
 import { boxCorner } from './probes3d';
+import { ballReach } from './reach.fixture';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 
 /** A world for a grid source, which reads only its `up`. */
@@ -34,8 +35,8 @@ const signed = fc.tuple(magnitude, fc.boolean(), fc.double({ min: 0, max: 1, noN
 function collectOf(probes: { id: string; at: Vec3; role: 'pointer' }[], reach = Infinity): SnapCollect<Vec3> {
   return {
     gesture: 'point', probes, delta0: { x: 0, y: 0, z: 0 }, exclude: [],
-    reachWorld: (px: number) => px * reach, reachPx: 1,
-  } as unknown as SnapCollect<Vec3>;
+    ...ballReach(reach),
+  };
 }
 
 describe('groundGridSource, property', () => {
@@ -112,8 +113,10 @@ describe('alignPlaneSource, property', () => {
         const out = [...alignPlaneSource(world).collect(collectOf(probes, r))];
         const boxes = poses.map((p) => aabbOfPose(p));
         for (const [i, q] of probes.entries()) {
+          // The bounds the source is handed, which round where a distance taken from the probe would round otherwise.
+          const { min, max } = ballReach(r).reachBounds(q);
           for (const axis of ['x', 'y', 'z'] as const) {
-            const want = new Set(boxes.flatMap((b) => [b.min[axis], (b.min[axis] + b.max[axis]) / 2, b.max[axis]]).filter((v) => Math.abs(q.at[axis] - v) <= r).map((v) => v + 0));
+            const want = new Set(boxes.flatMap((b) => [b.min[axis], (b.min[axis] + b.max[axis]) / 2, b.max[axis]]).filter((v) => v >= min[axis] && v <= max[axis]).map((v) => v + 0));
             const got = out.filter((c) => c.probe === `p${i}` && c.locus.dirs.every((d) => (d as Vec3)[axis] === 0)).map((c) => (c.locus.at as Vec3)[axis] + 0);
             expect(got.length).toBe(new Set(got).size);
             expect(new Set(got)).toEqual(want);

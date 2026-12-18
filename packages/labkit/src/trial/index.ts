@@ -1,5 +1,6 @@
 export type { LabLoupeSwitch, LoupeSampler, LoupeSwitch } from './loupeSwitch';
 export { createLabLoupeSwitch, LabLoupeSwitchContext, LoupeSwitchContext } from './loupeSwitch';
+export { perTrial } from './perTrial';
 export type { TrialProps } from './Trial';
 export { Trial } from './Trial';
 export type { TrialBodyProps } from './TrialBody';

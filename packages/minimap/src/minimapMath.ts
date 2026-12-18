@@ -1,7 +1,7 @@
 /** Pure math helpers for `<MinimapCanvas>` and `createMinimapContribution`: no GL, DOM, or renderer. */
 import {
-  boundsOfPath, fitViewToBounds, hidesSubtree, paintedSceneLayers, sceneContentBounds, sceneDerivedPathOf, unionAabb, viewportWorldRect,
-  worldPoses,
+  boundsOfPath, documentOf, DRAWS_CHILDREN, DRAWS_SELF, drawnParts, fitViewToBounds, paintedSceneLayers, paintsGroupBox, sceneContentBounds,
+  sceneDerivedPathOf, unionAabb, viewportWorldRect, worldPoses,
 } from '@weasel-js/core';
 import type { NodeId, PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
@@ -21,8 +21,8 @@ const fallbackFitView = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
 /**
  * Fit policy for `<MinimapCanvas>` / `computeFitView`.
  *
- * - `"scene"` — union of the shown leaf-node pose AABBs (via the pose
- *   descriptor) and every copy a group draws of them, read from the document:
+ * - `"scene"` — union of the pose AABBs (via the pose descriptor) of the shown
+ *   marks and of the groups that paint a box, and every copy a group draws of them, cut to the clips above them, read from the document:
  *   a pose override moves what is painted and not the frame.
  * - `"live"` — the same union over the poses being shown, overrides and
  *   scrolled containers' offsets included, so the frame follows a drag, a
@@ -69,14 +69,15 @@ function fitRectInto(rect: Bounds, dims: ViewportDims, padding: number): View {
 /**
  * The world box a scene's content covers, as `sceneContentBounds` frames it
  * for zoom to fit: every shown node, and every copy a group draws of it. A
- * node is boxed by the union of the marks under it, each its world pose as
- * `reading` says, read through `descriptor`; containers add no box
- * of their own, and a mark whose bounds are not finite is skipped, which would
+ * node is boxed by the union of the marks under it and the boxes groups paint
+ * (`background` or `border`), each its world pose as `reading` says, read
+ * through `descriptor`; a group that paints none adds no box of its own, and one whose bounds are not finite is skipped, which would
  * otherwise make the whole union non-finite. A mark that derives its path is
  * boxed by that path, and the children a mark consumes (a boolean group's
  * operands) add nothing, as neither is painted apart from its result. A hidden
- * node is left out with its subtree, and a mark on a layer the view does not
- * paint is left out alone, at any depth. `null` when nothing has bounds.
+ * node is left out with its subtree, and a node on a layer the view does not
+ * paint is left out alone, at any depth. What a container's clip cuts away is
+ * left out, a clip of any shape cutting by its box. `null` when nothing has bounds.
  */
 function sceneLeafBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -86,20 +87,27 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
 ): Bounds | null {
   const worldPose = worldPoses(scene, reading);
   const painted = new Set(paintedSceneLayers(scene.layers, layers).filter((l) => l.visible !== false).map((l) => l.id));
-  const unpainted = new Set(scene.layers.filter((l) => !painted.has(l.id)).map((l) => l.id));
+  const unpainted = new Set<string>(scene.layers.filter((l) => !painted.has(l.id)).map((l) => l.id));
+  const layerDraws = (layer: string) => !unpainted.has(layer);
   const pathOf = sceneDerivedPathOf(scene, reading === 'document' ? (node) => node.pose : undefined);
+  const ownBoxOf = (id: NodeId): Bounds | null => {
+    const node = scene.get(id);
+    if (!node || (node.kind === 'group' && !paintsGroupBox(node.data, worldPose(id)))) return null;
+    const path = node.kind === 'group' || node.dependsOn === undefined ? null : pathOf(node, worldPose(id));
+    const b = path === null ? poseDescriptorForNode(descriptor, node).getBounds(worldPose(id)) : boundsOfPath(path);
+    return [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
+  };
   const boxOf = (id: NodeId): Bounds | null => {
     const node = scene.get(id);
-    if (!node || hidesSubtree(node)) return null;
-    const parts: (Bounds | null)[] = node.consumesChildren === true ? [] : scene.childrenOf(id).map(boxOf);
-    if (node.kind === 'mark' && !unpainted.has(node.layer)) {
-      const path = node.dependsOn === undefined ? null : pathOf(node, worldPose(id));
-      const b = path === null ? poseDescriptorForNode(descriptor, node).getBounds(worldPose(id)) : boundsOfPath(path);
-      if ([b.x, b.y, b.width, b.height].every(Number.isFinite)) parts.push(b);
-    }
-    return unionAabb(parts);
+    if (!node) return null;
+    const parts = drawnParts(node, layerDraws(node.layer));
+    const boxes: (Bounds | null)[] = (parts & DRAWS_CHILDREN) === 0 ? [] : scene.childrenOf(id).map(boxOf);
+    if ((parts & DRAWS_SELF) !== 0) boxes.push(ownBoxOf(id));
+    return unionAabb(boxes);
   };
-  return sceneContentBounds(scene, boxOf, (node) => worldPose(node.id));
+  // `reading` picks the poses, and the document's own view of a scene derives paths, and so outline clips, from them.
+  const read = reading === 'document' ? documentOf(scene) : scene;
+  return sceneContentBounds(read, boxOf, (node) => worldPose(node.id), { layerDraws, ownBoxOf });
 }
 
 /** Options for {@link computeFitView}. */

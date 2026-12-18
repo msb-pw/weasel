@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Field, fieldClasses } from './Field';
 import { useFieldControl, type OwnFieldSemantics } from './fieldSemantics';
@@ -104,6 +105,29 @@ describe('Field', () => {
     render(<Field label="Gain"><Knob /></Field>);
     await userEvent.click(screen.getByText('Gain'));
     expect(screen.getByRole('slider')).toHaveFocus();
+  });
+
+  it('labels by `for` only an element HTML lets a label name, through a control swapped or mounted late', () => {
+    function Slot({ kind }: { kind: 'none' | 'knob' | 'box' }) {
+      const [shown, setShown] = useState(kind);
+      return (
+        <>
+          <button type="button" onClick={() => setShown(shown === 'box' ? 'knob' : 'box')}>swap</button>
+          {shown === 'knob' && <Knob />}
+          {shown === 'box' && <LateBox />}
+        </>
+      );
+    }
+    const LateBox = () => <input {...useFieldControl()} />;
+    render(<Field label="Gain"><Slot kind="none" /></Field>);
+    const swap = screen.getByText('swap');
+    fireEvent.click(swap);
+    expect(screen.getByText('Gain')).toHaveAttribute('for', screen.getByRole('textbox').id);
+    fireEvent.click(swap);
+    expect(screen.getByText('Gain').tagName).toBe('SPAN');
+    expect(screen.getByRole('slider')).toHaveAccessibleName('Gain');
+    fireEvent.click(swap);
+    expect(screen.getByText('Gain')).toHaveAttribute('for', screen.getByRole('textbox').id);
   });
 
   it('focuses a button control from a click on its label, without pressing it', async () => {

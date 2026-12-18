@@ -4,7 +4,8 @@ import { ellipsePath, pathFromD, roundRectPath, type Rect } from '@weasel-js/geo
 import { solidFill } from '@weasel-js/paint';
 import { resolveCurrentColor, type ResolvedTheme } from '@weasel-js/theme';
 import type { CutBarBox, GroupHeadBox, RowListLayout } from '@weasel-js/ui-logic';
-import { ellipsize } from '../../menu/textWidth';
+import { startX } from '../../measureEnv';
+import { ellipsize, textWidth } from '../../menu/textWidth';
 
 /** Which cut bars the pointer and keyboard are on, by slot. */
 export interface CutMarks {
@@ -87,10 +88,13 @@ export function drawCutParts(
   const head = (h: GroupHeadBox) => {
     const c = at(h.content);
     const line = layout.metrics.parts.headLineHeight;
-    (h.lines ?? []).forEach((text, i) => out.push(textCommandFromRuns(
-      c.x, c.y + i * line, [{ text: ellipsize(text, c.width, headFont.size, fontFamily), fill: solidFill(muted) }],
-      { fontFamily, fontSize: headFont.size }, undefined, line, 'center',
-    )));
+    (h.lines ?? []).forEach((text, i) => {
+      const shown = ellipsize(text, c.width, headFont.size, fontFamily);
+      const x = layout.direction === 'rtl' ? startX(c, textWidth(shown, headFont.size, fontFamily), 'rtl') : c.x;
+      out.push(textCommandFromRuns(
+        x, c.y + i * line, [{ text: shown, fill: solidFill(muted) }], { fontFamily, fontSize: headFont.size }, undefined, line, 'center',
+      ));
+    });
   };
 
   layout.cuts.forEach(bar);

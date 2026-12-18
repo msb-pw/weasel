@@ -5,8 +5,8 @@ widget that can hold another of its kind.
 Answers: which "wrong instance" defects share a cause, what registry, react and gestures gain to remove
 it, and which of these defects are already handled or are better left to review.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built; what they
-measured and found is under Migration.
+Status: approved, its questions ruled (Mike, 2026-12-15), and built. What each stage measured and
+found is under Migration.
 
 ## Verdict
 
@@ -396,10 +396,10 @@ Each stage merges alone.
 |---|---|---|---|---|
 | 1. Emitter (landed 2026-12-15) | small | Counted subscriptions; one listener table under both emitters | Five wrapper closures; the test pinning the old rule | None added. Behavior: one function subscribed twice needs both releases |
 | 2. Holds (landed 2026-12-15) | small | `createHolds`, eight conversions, the nine by-value releases, rule A for the `delete` form | Eight hand counts | Added: `createHolds`, `Holds` |
-| 3. Claims | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
-| 4. Own elements | medium | The three queries, eight conversions, six unscoped queries read, a nesting test for each | Eight filters | Added in `gestures` |
-| 5. Attributes | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
-| 6. Pointers and documents | medium | `onPointerEnd`, its conversions, rules B and C with their fixes | Four hand-written endings | Added in `gestures` |
+| 3. Claims (landed 2026-12-16) | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
+| 4. Own elements (landed 2026-12-16) | medium | The three queries, eight conversions, six unscoped queries read, a nesting test for each | Eight filters | Added in `gestures` |
+| 5. Attributes (landed 2026-12-16) | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
+| 6. Pointers and documents (landed 2026-12-16) | medium | `onPointerEnd`, its conversions, rules B and C with their fixes | Two hand-written endings; edit-session took the other two | Added in `gestures` |
 
 **Stage 1, measured.** Medians of 15 processes each on msb-uai, old and new code interleaved in one job, with the old
 code timed twice to show the noise. Raw rows: `scripts/bench-emitter.runs.jsonl`, from `scripts/bench-emitter.mjs`.
@@ -421,6 +421,56 @@ listeners, sits inside the quartiles of both. A subscription keeps 174 bytes whe
 it also reports hand-written counts and two releases by value the scan had skipped, `heldOpen` (labkit `openLab.ts`)
 and `registerDropZone` (core `pointerDrag.ts`); both now hold. `registerMarker` keeps an entry of its own per
 registration. Tests and fixtures are outside the rule. The two standing exemptions are `dispatchCore` and `fixedSeat`.
+
+**Stage 3, measured.** Medians of 40 processes each on msb-uai, old and new code interleaved in one job, with the old code
+timed twice. React's production build on jsdom, from a canvas's new selection to the reader committing it. Raw rows:
+`scripts/bench-selection.runs.jsonl`, from `scripts/bench-selection.mjs`; its first 30 are the before, taken alone, and the
+next 120 an earlier run of the new code on teitou that gave the same ratios.
+
+| ms | Old | Old again | New |
+|---|---|---|---|
+| Publish 1 id, two canvases taking turns | 0.0237 | 0.0236 | 0.0092 |
+| Publish 100 | 0.0307 | 0.0307 | 0.0106 |
+| Publish 10,000 | 0.627 | 0.632 | 0.165 |
+| The newer canvas leaves, 10,000 each | 0.474 | 0.471 | 0.169 |
+
+It is faster because a publish no longer re-renders the canvases that only publish, each of which turned its ids into a
+string again, and because the slot compares the string its publisher already made. Publishing moved from a passive effect
+to a layout effect.
+
+**Stage 3, as built.** `useClaim` takes `null` for `claims`, not for `value`: a slot may hold `null` as a value, as
+`useLabelTarget`'s does. `Claim.set` with the value already held notifies no one. Rule A's `filter` form also reads a list
+rebuilt with a spread or pushed to, and a React state setter's updater. `useMountedHistory` and `useLabelTarget` now read
+their slot through `useSyncExternalStore`.
+
+**Stage 5, as built.** The `inertOutside` bug was real: its test failed first, and so did one for a contained dialog over a
+lightbox that closes first. An app's write is also left alone when a claim uncovers the one beneath it, and a claim
+written over it gives it back at the end. One equal to the claim's own value cannot be told from it. ui's `heldItem.ts` had
+the same hand-written save and restore for its disabled rows, and claims too.
+
+**Stage 4, as built.** `root` need not match `boundary`: the walk from an element stops at `root`, so an instance not yet
+marked still finds its own. Of the six unscoped queries, four reached a nested instance, each shown by a test that failed
+first: `containerUnits` and `useBarReorderKeys`, `sectionIn`, and `bandSlot`. The nested bar's and editor's key and press
+handling had the same fault and is scoped with them. A bar is marked only while it reorders, so one that does not is
+still moved with the unit holding it. `usePanelNamed` and the key marks in `Lane.tsx` are left alone: a page tab
+draws a string or a text field, and a lane's marks and label take nothing from the consumer. Two converted filters had a
+fault of their own. A press on a nested form off its rows was reported to it by the outer row's path, and a history drawn
+in another's `empty` scrolled the outer one.
+
+**Stage 6, as built.** `onPointerEnd` ends the presses of `Prefs/selection.ts` and `LensZoom`. `useBandDraft` is gone, its
+seams driven by `useEditDrag`, and `ScaleSlider` listens for nothing now that its `Slider` runs the edit, so neither was
+converted and neither's bug was left to fix. The one in `Prefs/selection.ts` was real: its test failed first. Rule B
+reported 12 focus reads and 13 listeners, rule C 11 listeners. Both are lists of selectors, in `ambient-input.mjs` and
+`raw-pointer-end.mjs`. Eight of rule B's listeners were fixed. Rule B also lists mouse, touch, wheel and click events and a
+window's `blur`. Its exemptions are `watchMenuKeys`, one watch for the page, and the two listeners in
+`escapePassesThrough.ts`, which stand around React Aria's own on the global document. Rule C's are `alignOverTrigger`,
+`openPresses`, `useGridCellHover` (a hover that a cancel ends) and, in the config, `segmentSweep.tsx`. `useRangeEdit`
+needs none: it adds its listeners in a loop, and neither rule reads a type that is not written in the call. Focus is read
+through ui's `activeNear`, from the root node, and "nothing has focus" through `focusIsNowhere`, from the document, since
+a shadow root also answers null while focus is outside it. Tests drawn in a frame or a shadow root failed first for a
+removed row, a roving tab stop, a tree drag's Alt, a held stepper, a context menu's focus return, a lab's chords, the
+published pointer, the HUDs, a gesture's reason and an anchored panel. One more fault turned up there: a context menu in a
+popout with no theme of its own was drawn in the opener.
 
 Stage 1 comes first because 2 and 3 notify through the emitter. Stage 5 needs 3. Stages 4 and 6 stand alone.
 

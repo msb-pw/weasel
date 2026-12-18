@@ -44,7 +44,7 @@ export function foldPlies<TPose, TData>(
   type Entry = PoseOverride<TPose, TData>;
   const folded = mix<NodeId, Entry>(
     kit<Entry>({
-      pose: last<NonNullable<TPose>>(),
+      pose: last<Exclude<TPose, undefined>>(),
       alpha: mul(),
       path: last<Path>(),
       data: DATA as unknown as Channel<NonNullable<Entry['data']>>,

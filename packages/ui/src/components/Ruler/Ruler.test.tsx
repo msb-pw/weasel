@@ -97,6 +97,20 @@ describe('Ruler', () => {
     expect(ticksOf(container)[0]!.firstElementChild!.hasAttribute('data-crowded')).toBe(false);
   });
 
+  it('thins each of two nested rulers’ labels by its own marks, at the same places', () => {
+    const ticks = [{ at: 0, label: '0' }, { at: 50, label: '50' }];
+    const { container } = render(
+      <Ruler scale={scale} ticks={ticks}>
+        <RulerMark at={51} label="outer" />
+        <Ruler scale={scale} ticks={ticks}><RulerMark at={2} label="inner" /></Ruler>
+      </Ruler>,
+    );
+    const crowded = (ruler: Element) => [...ruler.querySelectorAll(':scope > [data-tick-at]')].map((t) => t.firstElementChild!.hasAttribute('data-crowded'));
+    const [outer, inner] = container.querySelectorAll('[data-ruler]');
+    expect(crowded(outer!)).toEqual([false, true]);
+    expect(crowded(inner!)).toEqual([true, false]);
+  });
+
   it('runs the cleanup a callback ref returns when the ruler unmounts', () => {
     const cleanup = vi.fn();
     const ref = vi.fn((el: HTMLDivElement | null) => (el ? cleanup : undefined));

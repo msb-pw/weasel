@@ -53,9 +53,12 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | The scene's saved form (`scene.toJSON()`) | the first frame, and whenever the layer stack or document values change |
 | Changed nodes, in that saved form; removed ids; the whole preorder when it moved | a frame after the scene's content version moved |
 | Pose overrides, each override's `data` function already applied to the node's stored data | a frame after the overrides notified |
+| The nodes a gesture would add, which the overrides propose, in saved form | with the pose overrides |
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
 | View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
+| Whether the reader asks for reduced motion, which stops a level-of-detail fade | a frame where it changed, and never while it has been off |
+| Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |
 | Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key) | the next frame, after its scene changes |
 | The frame's time: the page's frame time, or the `clock`'s position and rate | every frame |
@@ -67,8 +70,9 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 |---|---|
 | `ready` | once it holds the canvas and a context on it |
 | `drawn` | after each frame, naming it; the page sends no frame while one is in flight |
+| The nodes drawn at a level-of-detail rung that skips their children: those that entered one, with the rung, and those that left | on the `drawn` of a frame that changed them |
 | `pong` | for each ping |
-| `dirty` | an image or glyph landed in the worker, its context came back, or its animator has something running |
+| `dirty` | an image or glyph landed in the worker, its context came back, its animator has something running, or a node is between two level-of-detail rungs |
 | an image request | for an SVG source or a `bitmapSrc` name |
 | a snapshot | on request |
 
@@ -151,6 +155,17 @@ cleanup releases it a task later and the setup in between takes it back. A canva
 that task, as a hidden `<Activity>` or a re-suspended boundary keeps it, is spent: shown again,
 the component mounts a new canvas and starts a new worker.
 
+## Tiled layers
+
+`tiles` names scene layers the worker keeps as tile pyramids (`docs/concepts.md`, "Tiled layers"). It bakes them
+through its own renderer, inside the frames the page asks for, under the same budget a page canvas has (10 ms and 4
+tiles a frame, the worker's own for its canvas), so a frame is never held up for more than that and a tile costing more
+is baked in parts. What changed comes from the worker's copy of the scene, whose edits, overrides and alphas arrive
+with the frame that shows them. Nothing crosses about a tile: while any is wanted, the worker answers `dirty`, as for
+an image that landed, and the page's loop sends the next frame. A hidden page sends none, so nothing is baked unseen.
+
+An id read draws the last frame's layers live, since a tile's pixels carry no ids.
+
 ## Failure and recovery
 
 Every request the page makes of the worker — a frame, a snapshot, an id read — waits at most the
@@ -202,7 +217,7 @@ alpha 0, the way the page leaves its committed paint out, and the page paints it
 the worker's last frame through `WeaselRenderer.renderIds` there, and give each pixel the id of the
 highest canvas that painted one. The worker numbers nodes as the page's `scenePickIds(scene)` does,
 since each scene delta carries the page's numbers for the nodes it introduces, so
-`scenePickIds(scene).nodeOf(await ref.pickAt(x, y))` names the node on either side. `readIdsSync` answers `null` in worker mode rather than answer from
+`scenePickIds(scene).idOfPickId(await ref.pickAt(x, y))` names the node on either side. `readIdsSync` answers `null` in worker mode rather than answer from
 part of the stack, as it does on a WebGPU canvas, so `geometry.picking: 'pixels'` walks the shapes
 instead. Caching a whole id frame per frame would cost an id render every frame to save a round trip
 a pick rarely needs, so the reads stay on demand.
@@ -217,7 +232,8 @@ with `worker` required in its branch: ruled over an optional `worker` (2026-11-0
 | `paintInto`, `inputElement` | a type error: a transferred canvas cannot be a tile of a shared buffer |
 | `geometry.picking: 'pixels'` | works, by walking the shapes: `readIdsSync` answers `null` |
 | `backend` | a type error: the worker's canvas and the page's beside it paint with WebGL 2 |
-| `layers.scene` with `drawOne`, `toPose`, `objects`, `postProcess`, `paintBounds` and the other functions | a type error: the worker module's `drawOne` paints; `cull`, `lod` and `ghostAlpha` cross |
+| `layers.scene` with `drawOne`, `toPose`, `objects`, `postProcess`, `paintBounds` and the other functions | a type error: the worker module's `drawOne` paints; `cull`, `lod`, `tiles` and `ghostAlpha` cross |
+| `tiles`, `tileBudget` | work: the worker bakes its scene layers (see "Tiled layers"); a page layer's `tiles` are its own run's. `bounds`, `damage` and `over` are a type error, being functions |
 | `layers.scene` as a pre-built layer, or `null` | works: the page paints it, and no worker starts |
 | `alphaFor`, `layerVisibility`, `layerOrder` | work: alphas cross as they change, the run's layers as its `layerOrder` |
 | `shaders`, `flattenTolerance`, `imageMinification`, `retain`, `debug` | apply to the page's canvases; the worker's renderer takes its own from `serveSceneRender` |

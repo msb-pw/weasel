@@ -7,8 +7,9 @@ import type { SerializedDoc } from './docValues';
 import { sceneChanges } from './sceneChanges';
 import { createSceneTouches, type SceneTouchesEnv } from './sceneTouches';
 import { createTouchJournal } from './touchJournal';
-import { createPoseWriteLog } from './poseWrites';
+import { createPoseWriteLog, type ShownNode } from './poseWrites';
 import { effectivePose } from './effectivePose';
+import { nodeAsShown } from './nodeAsShown';
 import { createEditMode } from './editMode';
 import { createSceneEdits } from './sceneEdits';
 import { createSceneRecording } from './sceneRecording';
@@ -32,17 +33,28 @@ import {
   type AddNodeSpec,
   type LayerRecord,
   type NodeId,
+  type Node,
   type Scene,
   type SceneRegistry,
   type SavedScene,
   type UseSceneOptions,
 } from './types';
 
-/** A node still in `scene`, with the pose it is shown at. */
-function shownNode<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>, id: NodeId) {
+/** A node still in `scene`, as it is shown. */
+function shownNode<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, id: NodeId,
+): ShownNode<TPose, Node<TData, TLayer, TPose>> | undefined {
   const node = scene.get(id);
-  const scroll = node && scene.scroll.get(id);
-  return node && { node, pose: effectivePose(scene, node), ...(scroll ? { scroll } : {}) };
+  if (!node) return undefined;
+  const scroll = scene.scroll.get(id);
+  const shown = nodeAsShown(scene.overrides, node);
+  const alpha = scene.overrides.read(id)?.alpha;
+  return {
+    node, pose: effectivePose(scene, node),
+    ...(scroll ? { scroll } : {}),
+    ...(shown !== node ? { data: shown.data } : {}),
+    ...(alpha !== undefined && alpha !== 1 ? { alpha } : {}),
+  };
 }
 
 let defaultIdCounter = 0;
@@ -179,7 +191,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     notifier,
     mode,
     passAdapter: () => ({ ...sceneMutators(scene), ...documentReads(scene) }),
-    stale: doc.stale,
+    stale: doc.stale, memory: doc.memory,
     lifted: locks.lifted,
     selection: sessions.actingSelection,
     eachSelection: (fn) => sessions.each((held) => fn(held.selection)),

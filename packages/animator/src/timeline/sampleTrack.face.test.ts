@@ -14,10 +14,7 @@ const corner = (offset?: number): SampledTrack<number[]> => ({
   face: offset === undefined ? {} : { offset },
 });
 
-// blits 1.11.0 has no keys face and leaves the angle as keyed; skipped until animator's blits range carries face.
-const blitsFaces = sampleTrack(corner(), 150)?.[2] !== 0;
-
-describe.skipIf(!blitsFaces)('a track that faces the way it travels', () => {
+describe('a track that faces the way it travels', () => {
   it('writes the heading of its path as each value\'s third number', () => {
     expect(sampleTrack(corner(), 50)).toEqual([5, 0, 0]);
     expect(sampleTrack(corner(), 150)?.[2]).toBeCloseTo(90, 9);

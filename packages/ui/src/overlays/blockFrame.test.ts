@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { blockFrame, clientToBlock, containingBlock, holdsPositioned } from './blockFrame';
+import { blockFrame, clientToBlock, containingBlock } from './blockFrame';
 
 afterEach(() => { document.body.replaceChildren(); });
 
@@ -23,7 +23,6 @@ describe('containingBlock', () => {
     'offset-path: path("M 0 0 L 10 10")',
   ])('takes an ancestor with %s as a fixed overlay\'s block', (style) => {
     const { host, overlay } = fixedUnder(style);
-    expect(holdsPositioned(host)).toBe(true);
     expect(containingBlock(overlay)).toBe(host);
   });
 
@@ -32,9 +31,9 @@ describe('containingBlock', () => {
     'content-visibility: visible',
     'transform-style: flat',
     'offset-path: none',
+    'transform: scale(2); display: contents',
   ])('passes over an ancestor with %s', (style) => {
-    const { host, overlay } = fixedUnder(style);
-    expect(holdsPositioned(host)).toBe(false);
+    const { overlay } = fixedUnder(style);
     expect(containingBlock(overlay)).toBe(document.documentElement);
   });
 });
@@ -51,21 +50,6 @@ describe('containingBlock across a shadow root', () => {
     host.attachShadow({ mode: 'open' }).append(inner);
     expect(containingBlock(overlay)).toBe(host);
   });
-});
-
-describe('holdsPositioned by will-change', () => {
-  it.each(['will-change: transform', 'will-change: opacity, filter', 'will-change: contain'])('holds under %s', (style) => {
-    expect(holdsPositioned(fixedUnder(style).host)).toBe(true);
-  });
-
-  it.each(['will-change: transform-origin', 'will-change: scroll-position', 'will-change: auto'])(
-    'holds nothing under %s, which only shares a name',
-    (style) => {
-      const { host, overlay } = fixedUnder(style);
-      expect(holdsPositioned(host)).toBe(false);
-      expect(containingBlock(overlay)).toBe(document.documentElement);
-    },
-  );
 });
 
 describe('blockFrame', () => {

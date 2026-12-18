@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useInsertionEffect, useLayoutEffect, useRef } from 'react';
 import type { ShaderProgramHandle } from '@weasel-js/renderer';
 import type { RedrawSource } from '../core/layers/render';
 import type { CanvasBackend, CanvasRendererLease } from './canvasRenderer';
@@ -41,15 +41,17 @@ export interface CanvasSurface extends FrameLoop {
  * no React render behind it — a restored GL context, a density change, late
  * content, a re-registered shader, and the caller's own `redrawOn` sources.
  *
- * @param paint As `useFrameLoop`'s, handed the lease to draw through.
+ * @param paint As `useFrameLoop`'s, handed the lease to draw through, and what asks for a frame after this one.
  */
 export function useCanvasSurface(
-  paint: (lease: CanvasRendererLease) => boolean,
+  paint: (lease: CanvasRendererLease, paintAgain: () => void) => boolean,
   options: CanvasSurfaceOptions = {},
 ): CanvasSurface {
   const lease = useCanvasRenderer(options.backend);
-  const loop = useFrameLoop(() => paint(lease), options);
+  const again = useRef(() => {});
+  const loop = useFrameLoop(() => paint(lease, again.current), options);
   const { requestRedraw } = loop;
+  useInsertionEffect(() => { again.current = requestRedraw; }, [requestRedraw]);
   useRedrawOnRestore(lease, requestRedraw);
   useRedrawOnDensityChange(requestRedraw, options.dpr);
   useLateContentRedraw(requestRedraw);

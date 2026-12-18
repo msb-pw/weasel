@@ -9,11 +9,7 @@ import s from './PrefSchemaEditor.module.css';
 
 /** The actions an `actions` leaf draws, of `actions`, in the leaf's `order` as the form draws them. */
 function drawnBy(leaf: PrefActions, actions: readonly EditorAction[]): EditorAction[] {
-  const drawn = actions.filter((a) => a.group === leaf.group);
-  if (!leaf.order) return drawn;
-  const byKey = new Map<string, EditorAction[]>();
-  for (const a of drawn) byKey.set(a.key, [...(byKey.get(a.key) ?? []), a]);
-  return resolveOrder([...byKey.keys()], leaf.order, 'end').flatMap((key) => byKey.get(key)!);
+  return resolveOrder(actions.filter((a) => a.group === leaf.group), leaf.order, 'end', (a) => a.key);
 }
 
 /** Whether `node` is an `actions` leaf, which the tree draws as a grouping of the actions it draws. */

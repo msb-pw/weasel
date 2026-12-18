@@ -3,6 +3,7 @@ import { createScene } from 'core/scene/scene';
 import { blur, type DrawCommand } from '@weasel-js/renderer';
 import { buildSceneViewCommands, sceneViewFrame } from './sceneViewRender';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
+import { translate } from '@weasel-js/geom';
 import { OUTPUT_GRID_KEY } from 'core/scene/outputGrid';
 
 type Pose = { x: number; y: number; width: number; height: number };
@@ -46,6 +47,32 @@ describe('buildSceneViewCommands — cull', () => {
     const painted = (drawOne as unknown as ReturnType<typeof vi.fn>).mock.calls;
     expect(painted.map(([n]) => (n as { id: string }).id)).toEqual([pulled]);
     expect(painted[0]![1]).toMatchObject({ x: 370 });
+  });
+
+  it('culls a node\'s own commands where its box runs off the view', () => {
+    const scene = createScene<Record<string, never>, 'bg', Pose>({ systemLayers: [{ id: 'bg' }] });
+    scene.add({ kind: 'mark', layer: 'bg', pose: { x: 350, y: 50, width: 400, height: 20 }, data: {} });
+    scene.add({ kind: 'mark', layer: 'bg', pose: { x: 50, y: 50, width: 20, height: 20 }, data: {} });
+    const bar = (x: number, p: Pose): DrawCommand => ({ kind: 'path', path: { kind: 'rect', x, y: p.y, width: 10, height: 10 } });
+    const drawOne = (_node: unknown, p: Pose): DrawCommand[] => [bar(p.x, p), bar(p.x + p.width - 10, p)];
+    const count = (c: DrawCommand): number => (c.kind === 'group' ? c.children.reduce((n, k) => n + count(k), 0) : 1);
+    const commands = buildSceneViewCommands(
+      scene, VIEW, drawOne, undefined, undefined, undefined, undefined,
+      { width: 400, height: 300, dpr: 1, paintBounds: (_n, p) => p },
+    );
+    expect(commands.reduce((n, c) => n + count(c), 0)).toBe(3);
+  });
+
+  it('culls the copies of a node that lies in the view', () => {
+    const scene = createScene<{ shape: 'rect' }, 'bg', Pose>({ systemLayers: [{ id: 'bg' }] });
+    const group = scene.add({ kind: 'group', layer: 'bg', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {} as never, copiesFromPose: () => [translate(5000, 0)] });
+    scene.add({ kind: 'mark', layer: 'bg', parent: group, pose: { x: 10, y: 10, width: 20, height: 20 }, data: { shape: 'rect' } });
+    const count = (c: DrawCommand): number => (c.kind === 'group' ? c.children.reduce((n, k) => n + count(k), 0) : 1);
+    const [root] = buildSceneViewCommands(
+      scene, VIEW, defaultDrawOne, undefined, undefined, undefined, undefined,
+      { width: 400, height: 300, dpr: 1, paintBounds: defaultPaintBounds },
+    );
+    expect(count(root!)).toBe(1);
   });
 
   it('paints every node when not asked to cull', () => {

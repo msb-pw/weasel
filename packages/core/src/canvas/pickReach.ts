@@ -18,9 +18,17 @@ export interface ReachLookups<TPose> {
   common(clips: readonly Path[]): Path;
 }
 
+/** What {@link reaches} answers for a node hit as authored. */
+export const AS_AUTHORED: readonly number[] = [];
+
 /**
- * Whether `q` lands on `node` anywhere it is painted: as authored, or in any
- * copy an ancestor draws of it. `parentsOf` answers innermost first.
+ * Where `q` lands on `node` anywhere it is painted, or null where it misses: as authored, or in any
+ * copy an ancestor draws of it. `parentsOf` answers innermost first. The answer is the pass of each
+ * ancestor the hit was painted in, outermost first: 0 as authored, then each copy in the order it is
+ * drawn. A node hit in several is hit where it was painted last, so the last copy is tried first.
+ *
+ * With `standIn` the node is drawn in place of its children, so its own copies are copies of it too;
+ * the last pass is then its own.
  *
  * A copy is the clipped content transformed, so the query is carried into the
  * copy's source frame before the copying container's own clip is asked, and
@@ -40,45 +48,52 @@ export function reaches<TPose>(
   copying: boolean,
   look: ReachLookups<TPose>,
   shapes?: NodeShapes,
-): boolean {
+  standIn = false,
+): readonly number[] | null {
   const parents = copying && q.inCopy !== undefined ? parentsOf(node) : null;
-  if (parents === null || !parents.some((a) => look.copiesOf(a).length > 0)) {
-    if (!q.hits(node, pose, derived, inherited, shapes)) return false;
+  const copied = parents !== null && ((standIn && look.copiesOf(node).length > 0) || parents.some((a) => look.copiesOf(a).length > 0));
+  if (!copied) {
+    if (!q.hits(node, pose, derived, inherited, shapes)) return null;
     const all = parents ?? parentsOf(node);
     let clips: Path[] | null = null;
     for (let i = 0; i < all.length; i++) {
       const clip = clipIn(look, all[i]!, node);
       if (clip === null) continue;
-      if (!q.clipAdmits(clip, node, pose, derived)) return false;
+      if (!q.clipAdmits(clip, node, pose, derived, shapes)) return null;
       if (q.intersectClips === true) (clips ??= []).push(clip);
     }
-    return clips === null || clips.length < 2 || q.clipAdmits(look.common(clips), node, pose, derived);
+    return clips === null || clips.length < 2 || q.clipAdmits(look.common(clips), node, pose, derived, shapes) ? AS_AUTHORED : null;
   }
 
   // `clips` are the clips met so far, in the frame `query` asks in.
   const outermostFirst = [...parents].reverse();
+  if (standIn) outermostFirst.push(node);
+  const passes: number[] = outermostFirst.map(() => 0);
   const from = (i: number, query: PickQuery<TPose>, clips: readonly Path[]): boolean => {
     if (i === outermostFirst.length) {
       return query.hits(node, pose, derived, inherited, shapes)
-        && (clips.length < 2 || query.clipAdmits(look.common(clips), node, pose, derived));
+        && (clips.length < 2 || query.clipAdmits(look.common(clips), node, pose, derived, shapes));
     }
     const ancestor = outermostFirst[i]!;
-    const clip = clipIn(look, ancestor, node);
+    // A node's own clip is its children's, not its paint's.
+    const clip = ancestor === node ? null : clipIn(look, ancestor, node);
     const keep = query.intersectClips === true;
-    const admits = (asked: PickQuery<TPose>): boolean => clip === null || asked.clipAdmits(clip, node, pose, derived);
+    const admits = (asked: PickQuery<TPose>): boolean => clip === null || asked.clipAdmits(clip, node, pose, derived, shapes);
     const met = keep && clip !== null ? [...clips, clip] : clips;
-    if (admits(query) && from(i + 1, query, met)) return true;
-    for (const made of look.copiesOf(ancestor)) {
-      const m = look.carryCopy(made, ancestor.layer, node.layer);
+    const copies = look.copiesOf(ancestor);
+    for (let k = copies.length - 1; k >= 0; k--) {
+      const m = look.carryCopy(copies[k]!, ancestor.layer, node.layer);
       const inCopy = query.inCopy?.(m);
       if (inCopy === undefined || !admits(inCopy)) continue;
       // The clips above the copy are in the frame it is drawn into; the query has moved to its source.
       const carried = keep ? clips.map((c) => transformPath(c, m)) : clips;
+      passes[i] = k + 1;
       if (from(i + 1, inCopy, keep && clip !== null ? [...carried, clip] : carried)) return true;
     }
-    return false;
+    passes[i] = 0;
+    return admits(query) && from(i + 1, query, met);
   };
-  return from(0, q, []);
+  return from(0, q, []) ? passes : null;
 }
 
 /** `ancestor`'s clip carried into `node`'s plane, or null when it clips nothing. */

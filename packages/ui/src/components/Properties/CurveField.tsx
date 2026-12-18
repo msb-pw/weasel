@@ -7,6 +7,7 @@ import { CurveMarks, type CurveMark } from './CurveMarks';
 import s from './CurveField.module.css';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { useFieldControl } from '../Field/fieldSemantics';
 import { useNameText } from './nameOf';
 
@@ -58,9 +59,6 @@ export function CurveField({
   width,
   height = 110,
   defaults,
-  onChange,
-  onInput,
-  onCancel,
   marks,
   'aria-label': ariaLabel,
   ...own
@@ -70,6 +68,7 @@ export function CurveField({
   // Disabled or read-only, the plot holds itself and the buttons are disabled.
   const access = useControlAccess(own);
   const disabled = access.state !== 'enabled';
+  const { onChange, onInput, onCancel } = useHeldCallbacks(access)(own);
   const host = useRef<HTMLDivElement>(null);
   const measured = useElementSize(host);
   const plotWidth = width ?? measured.width;

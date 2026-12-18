@@ -14,6 +14,9 @@ import { useRedrawOn } from '../useRedrawOn';
 import type { RedrawSource } from '../../core/layers/redrawSource';
 import { useSurfaceSize, type SurfaceSizeProps } from '../useSurfaceSize';
 import type { SceneViewLayers } from '../sceneViewRender';
+import type { LodOptions } from '../lod/lodWalk';
+import type { LodSkips } from '../lod/lodSkips';
+import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 import type { FollowedClock, SceneRenderInputs } from './startSceneRenderWorker';
 import { holdRenderWorker, type AnyRenderWorker } from './liveClients';
 import { createStatusRelay, type StatusRelay } from './statusRelay';
@@ -27,6 +30,9 @@ export interface WorkerCanvasHandle {
   /** What the canvas shows now: the canvas itself is the worker's, so `toBlob` on it throws.
    *  `null` when it shows nothing yet, or the worker gave no answer. */
   snapshot(): Promise<ImageBitmap | null>;
+  /** Which nodes the workers' last frames drew at a rung that skips their children, for a pick on the page to agree
+   *  with: `null` until each has drawn one. */
+  lodSkips?(): LodSkips | null;
   /** How the workers behind the canvas stand: the first failure among them, else starting while
    *  any is, else running. A failed worker paints nothing more until `restart`. */
   readonly status: RenderWorkerStatus;
@@ -46,7 +52,10 @@ export interface WorkerSceneViewProps<TData, TLayer extends string, TPose> exten
   /** See `<SceneViewCanvas redrawOn>`: a notification sends the worker the alphas that changed. */
   redrawOn?: readonly RedrawSource[];
   clock?: FollowedClock;
+  tiles?: Readonly<Partial<Record<TLayer, WorkerTileOptions>>>;
+  tileBudget?: TileBudgetOptions;
   cull?: boolean;
+  lod?: LodOptions;
   className?: string;
   canvasRef?: Ref<HTMLCanvasElement>;
   /** See `<SceneViewCanvas input>`. */
@@ -113,6 +122,7 @@ function WorkerSceneSurface(props: WorkerSceneViewProps<unknown, string, unknown
   const loop = useFrameLoop(() => (width > 0 && height > 0 && clientRef.current?.sync()) || false, { target: localRef });
   const inputs: SceneRenderInputs<unknown, string, unknown> = {
     scene, view, width, height, dpr, layerVisibility, layerOrder, cull, extraCommands, alphaFor, clock,
+    lod: props.lod, tiles: props.tiles, tileBudget: props.tileBudget,
   };
   useSceneRenderWorker(localRef, { worker: props.worker, timeout: props.workerTimeout }, inputs, loop.requestRedraw, held);
   // The frame writer reads the ambient ratio, but only on a frame something else asked for.
@@ -151,6 +161,7 @@ export function WorkerSceneView<TData, TLayer extends string, TPose>(
   useImperativeHandle(workerRef, () => ({
     get animator() { return held.ref.current?.animator ?? IDLE_ANIMATOR; },
     snapshot: () => held.ref.current?.snapshot() ?? Promise.resolve(null),
+    lodSkips: () => held.ref.current?.lodSkips?.() ?? null,
     get status() { return held.relay.status(); },
     subscribeStatus: held.relay.subscribe,
     restart: held.remount,

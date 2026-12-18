@@ -13,6 +13,7 @@ import type { Point } from '@weasel-js/geom';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { DepSchema } from '../../index';
 import type { OngoingOverlay } from './overlay';
+import type { ProposedNode } from './proposedNode';
 import type { BindingOptions } from './bindingOpts';
 
 export type { ModifierState } from '../../vocabulary';
@@ -207,6 +208,7 @@ export interface ActionDeps extends Partial<DepSchema> {
 }
 
 export type { OngoingOverlay, OverlayRole } from './overlay';
+export type { ProposedNode } from './proposedNode';
 
 /** Handle returned from an `OngoingInvoker.start`. The dispatcher pumps
  *  `onMove` on subsequent input events of the same gesture and calls
@@ -319,6 +321,17 @@ export interface OngoingHandle<P = Record<string, unknown>> {
   previewData?(id: string): unknown | null;
 
   /**
+   * The nodes this gesture would add, as it would add them: the part of a
+   * preview `previewIds` cannot name, since the scene holds no such node. The
+   * gesture's view draws them with its ghost, each in its place among its
+   * siblings' ghosts, and `publishPreviews` shows them to every other view of
+   * the scene. `previewPose` and `previewData` are not asked about one;
+   * `previewOpaqueIds` may name it. Answer the same object for a node that
+   * has not changed, so what paints it can keep its work.
+   */
+  previewAdds?(): Iterable<ProposedNode> | null;
+
+  /**
    * Optional chrome surface: a non-ghost visual (marquee rectangle, lasso
    * polyline) painted while the gesture is in flight — one, or a list for a
    * gesture showing several runs at once. Returning `null`, or omitting the
@@ -363,7 +376,8 @@ export interface OngoingInvoker<P = Record<string, unknown>> {
    * binding's own `dragThresholdPx` wins over it. Until then the gesture is held for this action and
    * nothing else takes it, and a release short of it ends the gesture with `start` never called.
    * A drag whose input carries no client point (a programmatic one) starts at its first move.
-   * Unset, the action starts once the press is a drag at all (`gestures.dragPx`).
+   * Unset, the action starts once the press is a drag at all (`gestures.dragPx`). An action bound to
+   * the press itself (`pointerDown`) starts there, whatever this says.
    */
   dragThresholdPx?: number;
 }

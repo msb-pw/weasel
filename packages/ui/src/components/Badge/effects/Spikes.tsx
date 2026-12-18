@@ -1,6 +1,7 @@
 import type { EffectModule } from '../bases/types';
 import { OUTLINE_SAMPLES } from '../composeOutline';
-import { clampParam, finiteOr, repeatCount } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam, repeatCount } from '../shapes/params';
 import { bumpWobble, nearestBump } from './bumps';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 

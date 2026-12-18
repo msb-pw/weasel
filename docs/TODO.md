@@ -23,6 +23,8 @@ Owner tags, after the priority (2026-10-26):
 - **[maintainer]** — needs the maintainer: a look, name, feel or saved-output change he reserved,
   hands-on tuning, a ruling he made to revisit, or hardware or an account only he has
 - **[recheck]** — unsure which; the next pass settles it, asking if it has to
+- **[scour]**, beside an owner tag — a scour optimization: a structural change that the skulkr defect data says
+  would end a recurring cluster of defects, with the count to re-read once the areas have delved the changed code
 - **[waiting]** — nothing to do until something outside happens: a second sighting, CI history, a
   consumer's own run, a backend no node has
 
@@ -42,24 +44,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P3) [agent] text-tools: glyphs that overflow a text node's box can't be picked** (2026-12-10, from guided fix 759's
-  text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
-  stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
-  overflowing glyphs picks the node, or a test pins that it shouldn't.
-
-- **(P3) [agent] 3D snap: cull candidates by screen distance about each probe's ray, not a world sphere at the probe's
-  depth** (2026-12-05). Scour kernel3d_5 D2, ruled filed: `worldPerPx` sizes one world sphere at the farthest probe's
-  depth and promises it drops nothing in reach, but a target farther along the view projects within `reachPx` from
-  outside it, and no finite sphere covers that cone. The fix changes core's `SnapCollect.reachWorld` contract, which
-  the 2D snap sources share. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] Transform Again replays a 3D duplicate as a screen offset** (2026-12-15). A move records its lead's
-  world pose change and repeats it (`RepeatableTransform`'s `translate.lead`), but a `duplicate` still holds only
-  `(dx, dy)`: an Alt-drag clone in a 3D host records a screen offset, and a drag of fresh copies folds into the
-  duplicate's offset without its lead, since adding two leads needs the pose descriptor `memory.ts` does not have.
-  Closes when an Alt-drag clone and a duplicate-then-drag in a 3D host repeat by the same world displacement, with
-  tests beside `axisMove.test.ts`'s Transform Again case.
-
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
@@ -72,8 +56,6 @@ Owner tags, after the priority (2026-10-26):
   (after the handle is `ready`, or after a viewport config change) draws a false "no default with this id"
   warning before the merge applies. Any fixed wait is a guess; warning only at unmount or on a dev-only timer
   are the other shapes. Scour defect core.canvas.SceneCanvas.part2_1 D4.
-
-
 
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
@@ -116,34 +98,8 @@ Owner tags, after the priority (2026-10-26):
   the probe README and `bake.ts`, or on 2027-01-31 with no driver Safari's cursor follows, delete it.
 
 ---
-- **(P3) [agent] routing: sibling `useContributions` callers hide each other's offhand holds** (2026-12-07). Scour routing D44, ruled filed: each `useOffhandAction` caller registers its own `tool.offhand` descriptor, and the actions registry answers only the newest, so under one `<ActionsProvider>` a second canvas's L-held loupe hides the first's Space-held hand until it unmounts. Either merge every live caller's bindings into one action whose invoker engages the tool in the caller that declared it, or give each caller its own id, keeping `tool.offhand.<toolId>` as the override id. Closes when two callers under one provider both engage their hold tools, with a test.
-- **(P3) [agent] routing: `browserReservedChord` misses chords named by a non-Latin letter** (2026-12-07). Scour routing.interactions D33, ruled filed: `keysOf` in `browserReservedKeys.ts` reads a spec's `key` literally, so a Mod+`к` binding reads as free though on a Russian layout the same press is the browser's Ctrl+R. Map each letter of the common non-Latin layouts (Cyrillic, Greek, Hebrew, Arabic) to the US key on its physical position before matching. Closes when Mod+`к` reports reload, with a test.
 
 ## Paths & booleans
-
-- **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
-  `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
-  millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
-  relative to each subpath and a per-subpath window: the tag layout in stroke, and the trimmed-ribbon shader and draw
-  in renderer. Scour defect stroke_4 D6. Closes when a trim on a subpath 1e8 units along draws only its window, with a
-  test.
-
-- **(P3) [agent] A clipped trim's whole rebuilt end drops a sub-noise last chord's corner** (filed 2026-12-05).
-  On `M0 0 L10 0 L10 0.0000000001`, round caps, width 8, `{ start: 0.7 }`, `clipWindow` with a seam of 9 (one that
-  rebuilds the whole kept run) draws no miter corner at (10, 0), where `tessellateStroke` draws one as the untrimmed
-  stroke does; seams of 0, 1.5, and 2 agree. Found by scour fix 233 (stroke_4) once the trimmed stroke kept that chord.
-  Closes when `clipRibbon.test.ts`'s sub-EPS test compares every seam, with `disagreements`.
-
-- **(P3) [agent] Imported SVG markers have no lifetime owner** (ruled 2026-12-06). `svgNodesToKitDrafts` registers
-  each custom marker in stroke's process-global `registerMarker` registry (`packages/stroke/src/strokeMarkers.ts`)
-  and drops the disposer, and scenes name markers only by key, so every distinct marker ever imported stays
-  registered. Needs a scene-scoped or reference-counted registration across stroke, core, and svg, deciding what
-  keeps a marker alive for undo history and copies. Scour defect svg.part3 D50. Closes when closing the scenes that
-  use an imported marker releases it, with a test.
-  Design (2026-12-14, from the P3 pass that left it): keep imported markers as data in the scene's document values
-  (`docValues.ts`), saved and undone with the scene, and have the renderer's marker lookups (`markerCommandCache.ts`,
-  `movesWithView.ts`, `retainStamp.ts`) and the SVG export (`paintServers.ts`, `markerDefs.ts`) read the scene before
-  the global registry. Reference counting per scene would need a scene lifetime, which `Scene` does not have.
 
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
@@ -313,11 +269,6 @@ Owner tags, after the priority (2026-10-26):
   `packages/core/src/domains/paths/pathSnap/`).
   Closes when the maintainer has driven snapping hands-on and the defaults and keys he picks are
   committed.
-- **(P3) [agent] Snap the pen's and spiro's cursor with the modifiers held.** `PointSnap.trail` always snaps with
-  none held, so under Ctrl or Shift the rubber band's end sits where a click would not land
-  (`packages/core/src/domains/snap/pointSnap.ts`). The pointer dep the trail follows carries no modifiers and is
-  not re-read when one changes; the canvas's `useHeldModifiers` is the source, and needs a way into a tool's deps.
-  Closes when the pen and spiro trails snap with the held modifiers and redraw when one changes.
 - **(P3) [design] A round or square line cap shows inside hollow marker heads and past open ones** (scour stroke_2
   D12 D14). `triangle-hollow` and `diamond-hollow` cut the line at their back edge, so the cap reaches into the
   hollow; `arrow-open` and the crow's feet cut at or near the tip, so it pokes past (`strokeMarkerShapes.ts`). Cutting
@@ -340,21 +291,13 @@ reported to the caller, never dropped silently.
 **A timing or curve capability lands in blits first (2026-11-25).** blits (`@msb235/blits`, `~/src/blits`) is
 the innermost kernel and animator runs on it; weasel's share of each entry below is carrying the capability in
 `Clip` and binding it to the scene, never a parallel implementation in animator. Each names the blits entry it
-waits on; weasel runs against the local blits checkout until a blits release carries it.
+waits on.
 
 **Imported tracks bind through one general node-data target in core (2026-11-25)**: a `Target` over any field of
 a scene node's data, shown through the same hold mechanism as the pose target with no ops per frame, rather than a
 registry per property. Trim keeps its paint-context registry: measured 2026-11-25, a trim shown through node data
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
-
-- **(P2) [maintainer] `@weasel-js/animator`'s track `face` needs a blits release past 1.11.0** (2026-12-14). It hands
-  blits' keys `face` option (`~/src/blits`, ee9c78605, 2026-12-11) through, which 1.11.0 lacks and ignores, so an
-  imported `rotate="auto"` plays unturned against the published blits. The branch that added it runs against blits'
-  checkout through an alpo link (`.alpo.local.json`, gitignored, so neither another checkout nor a fleet run made
-  from a commit has it). Closes when a blits release carries `face` and animator's `@msb235/blits` peer range and
-  every package's exact devDependency pin move to it (`alpo bump blits`), and the `blitsFaces` skips in
-  `sampleTrack.face.test.ts` and `smilChromium.browser.test.ts` come out with that face test passing on the fleet.
 
 - **(P3) [agent] An imported `rotate="auto"` faces the way the keys travel where its `keyPoints` run back along the
   path or jump** (2026-12-14). SMIL turns the target to the path's own direction there (Chromium:
@@ -374,11 +317,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
   (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
   svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.
-- **(P3) [agent] A target tween with no `from` still cancels its key before its interpolator factory runs.**
-  `startOffsetTween` (`packages/animator/src/engine/offsetTween.ts`) builds the path first only when `from` is given
-  (`163d03e6ae`, scour D13 of `animator.engine.offsets`); without one, `from` is the value the interrupt commits, so a
-  factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
-  would-be committed value without interrupting, or restores the canceled animation on a throw.
+
 ## Audio
 
 - **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).
@@ -386,15 +325,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   first. `packages/audio` imports neither blits nor `@weasel-js/clock`: its own lookahead scheduler wakes on a
   Worker timer and books onto `AudioContext.currentTime`, with its own voice pool. Closes when it runs on blits, or
   when CLAUDE.md says audio's clock stands apart and why.
-
-- **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).
-  Scour audio_4 D11, ruled filed: Real: `synthVoices: 'worklet'` is documented (types.ts) to keep the bus pool and
-  stealing as a node voice does, but the processor starts booked notes on its own clock and only the main-thread
-  scheduler acquires pool slots, so during a stall the bus exceeds `voiceLimit` until the scheduler catches up and
-  steals. Holding the limit on the audio thread means the voice processor (voiceMixer, protocol, the generated
-  voiceProcessor.gen.ts) must enforce per-bus limits and both steal policies itself and reconcile with the main-thread
-  pool. That changes which thread owns slot arbitration, which is bigger than a fix run. Closes when the scour
-  defects' scenarios pass, with tests.
 
 - **(P3) [maintainer] Nobody has listened to the side-scroller's music bed.** `MUSIC_GAIN`
   in `usePlatformerAudio.ts` is set by measurement, to the RMS of the render
@@ -414,34 +344,8 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ---
 
-## Architecture from the skulkr defects (2026-12-15)
-
-Four approved designs, each in stages that merge alone. Each spec says how it orders against the others.
-
-- **(P2) [agent] core: every reader answers what is drawn by one set of rules.** `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`.
-  Closes when its five stages are merged and the differential test has no expected failures.
-- **(P2) [agent] ui: one edit session for every control that drags, types or steps a value.**
-  `docs/superpowers/specs/2026-12-15-edit-session-design.md`. Closes when its seven stages are merged and every control it names passes
-  `describeEditProtocol`.
-- **(P2) [agent] formats: a reader or writer says what it drops.** `docs/superpowers/specs/2026-12-15-format-coverage-design.md`.
-  Closes when its seven stages are merged and `sweepCoverage` finds no fault in any table.
-- **(P2) [agent] registry: every registration, slot and nested widget has one owner.**
-  `docs/superpowers/specs/2026-12-15-ownership-tokens-design.md`. Closes when its six stages are merged with its three lint rules on.
-
 ## Selection, actions & UI panels
 
-- **(P3) [agent] An input recording can't be counted while it records, and a recording session can't set its
-  throttle** (2026-12-13, seen in the guide's Chapter 50 example). `InputRecorder` (`replay/src/recording.ts`) hands its
-  events over only from `stop()`, so a readout of events captured so far updates only on Stop; and
-  `createRecordingSession` starts its recorder without `throttleMs` (`replay/src/session.ts`), so a session always
-  drops moves inside 16 ms. Closes when the recorder offers a live count with a subscription and the session
-  passes `throttleMs` through, and Chapter 50's Events readout counts during a recording.
-- **(P3) [agent] devtools' `useToolReflection` misses every binding a preset brings** (2026-12-13, seen in the
-  guide's Chapter 49 example). It reflects a canvas's two tool slots, and its comment says resize and rotate live in
-  the ambient one, but a preset's move, resize, and rotate bindings reach the dispatcher as the canvas's
-  contributions (`useFeatureBindings` in `SceneCanvas/useSceneCanvasTools.ts`), which only the inspection dep's
-  `contributions()` lists. The devtools panel reads that (`page/attach.ts`); the hook, `ToolTable`, and `RouteTable`
-  don't. Closes when the hook's routes include the contributions' bindings, pinned by a test with `presets.draw`.
 - **(P3) [design] A preset has no role for resize behavior, and the `resizePolicy` dep can't be written without a
   cast** (2026-12-13, seen in the guide's Chapter 48 example). `FeaturePreset` folds `moveBehaviors` into every move
   (`SceneCanvas/features.ts`), but a resize reads its constraints only from the `resizePolicy` dep, so a packaged
@@ -449,12 +353,6 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   `ResizePolicy<unknown>` (`engineDeps.ts`), whose `constraints` resolve to `never[]`, so a contribution's `deps`
   can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
   `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
-- **(P3) [agent] `Field` labels a `Slider` with `<label for>`, which HTML forbids** (2026-12-13, seen in the guide's
-  Chapter 44 example). `Field.tsx:64` renders `<label htmlFor={target}>` whenever a control claims the target, and
-  `Slider` claims it with a `div role="slider"`; a label may point only at a labelable element, so Chrome reports
-  "Incorrect use of <label for=FORM_ELEMENT>" and the label names nothing. `Field`'s own doc example is this pair.
-  Closes when a non-labelable target gets a `span` and `aria-labelledby` (clicking the label still focusing it), and
-  Chrome reports no issue for `<Field label><Slider/></Field>`.
 
 - **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
   Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,
@@ -483,23 +381,6 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   through `storage`), so a player can run jobs without the panel; the queue panel lives apart in ui. Closes
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
-- **(P3) [agent] ui: the kit's own drags run outside a dispatcher** (2026-12-13). `packages/ui/docs/concepts.md` says a drag is
-  an action bound on a dispatcher, but `useReorderDragList` and `ResizeHandle` open their own pointer sessions
-  (`startThresholdDrag`, `openPointerSession`). Closes when both run as actions on `useGestureDispatcher`, or the
-  rule names them as exceptions with a reason (found writing the reference's §11.1).
-
-- **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
-  `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
-  same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
-  they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
-  down into it (found beside guided fix 413's D18).
-- **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
-  fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
-  subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
-- **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
-  ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
-  both decide it, found by guided fix 331. Closes when both callers use one definition.
-
 - **(P2) [maintainer] prefs: the store and the condition reader disagree on a `{ $by, $in }` value** (2026-12-06).
   Guided fix 295 (prefs-schema.kinds D1, D24) made the strict call, recorded in `docs/unruled.md` under "Audit scour
   fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
@@ -514,43 +395,6 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
   `useDockDrag.keys.test.tsx`.
 
-- **(P3) [agent] Move and rotate end a run the way resize did before scour 277** (2026-12-06, found fixing scour 277
-  `editing.actions.resize` D13, D31, and D35). Their release calls `snap.end()` unguarded before `closeRun` (D13: a
-  throwing teardown leaves the preview installed); their release resample compares only coordinates, not modifiers
-  (D31); move does not restore `ctx.current` when a frame is refused (D35), and rotate is unchecked for it. Closes when
-  move and rotate get resize's fixes, each with a test.
-
-- **(P3) [agent] Forge sends `rendered` from inside a frame callback, before the paint** (2026-12-06, found fixing
-  scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
-  fixed in the shell's capture. Closes when both send it after the paint.
-
-- **(P3) [agent] loupe's `canvasPixelSource` reads a frame's `width` for its size** (2026-12-07, found fixing scour 324
-  `labkit.loupe.sources`). labkit's lens sources now take a frame's intrinsic size (`drawCanvasLens`'s `sourceSize`,
-  a per-axis scale in `lensSourceRect`); `@weasel-js/loupe`'s `canvasPixelSource` still reads `frame.width`, so the same
-  wrong-size sampling may apply there. Closes when it reads the intrinsic size, with a test.
-
-- **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
-  `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
-  colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
-  same fault (fixed in be3a4df632). Closes when a checked, focused Checkbox shows a system-color outline under
-  forced colors, with a browser test.
-
-- **(P3) [agent] `ui-input`'s typecheck fails in `selection.pbt.test.ts`** (2026-12-06, found fixing scour 285
-  `ui.components.Slider.hooks`). `npx tsc --noEmit -p packages/ui-input` exits 2 with TS2322 at
-  `packages/ui-input/src/selection.pbt.test.ts:44:95` and `:44:127`; nothing else in the package errors. Closes when
-  that project typechecks clean.
-
-- **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
-  ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
-  only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
-  than the dope sheet draws them, snaps to, and drops a drag at. Replace `offset` with one mapping per row (`toRuler(t)`
-  and `fromRuler(ms)`) built from each parent's `at` and `rate`, a negative rate playing from the nested end; lane
-  drawing, drag conversion, mark labels, `snapTimesOf`, and `row.end` all read it. Done when a key at local 200 ms under
-  `at: 100, rate: 2` draws, snaps, and drags at 200 ms on the ruler. Scour ui.components.Timeline_3 D6 and
-  Timeline_1 D5 (ruled filed 2026-12-06) are the same cause; Timeline_1 D4 widens it: the row's mapping also yields
-  the nested bar's parent-time span, honoring loop count, remap length, and a parent-time window, so a 1,000 ms child
-  at 200 ms with rate 2 draws its bar to 700 ms.
-
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
   `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or
@@ -559,42 +403,12 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
   when every mode with cuts passes an axe check with a focused bar still moving by key.
 
-- **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
-  ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
-  lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
-  optional `direction?()` on `MeasureEnv`, read from computed style by `createDomMeasureEnv`, honored by each measure
-  that returns part rects (Button, ItemList and the rest), which is a cross-component change. Closes when the scour
-  defects' scenarios pass, with tests.
-
-- **(P3) [agent] Stale replay: keep skip state and node identity durable across history save/restore and coalescing**
-  (2026-12-05). Scour core.core.scene.part3_2 D20, D23, D24, ruled filed: Real: `staleReplay`'s skip state lives in a
-  `WeakMap` keyed by payload object, so it is lost when history is serialized and restored, and is missed when
-  coalesced moves carry different base and forward payloads; redo then applies a move whose undo was skipped. Fixing
-  it needs the skip state carried in the history engine's serialized form and restore/walk (packages/history) as well
-  as core's op table, the same redesign D23 and D24 need. One entry for all three. Closes when the scour defects'
-  scenarios pass, with tests.
-
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
   sends nothing, and `openPresses.test.ts` "unwatching drops a sweep its release had queued" holds that on purpose
   (c8c694973d). Scour hud D15 asks the opposite: a long-pressed stepper chip whose release sweep is pending when the
   contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
   HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
-
-- **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
-  `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
-  gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag
-  holds its axis (`PlotEditor.hold`), so `plot.editValue` no longer adds tick labels mid-drag; a resize does: a
-  gantt widened from 300 to 900 adds five ticks with their grid lines and labels (measured), which
-  `plotResizeFollower` cannot preview. Needs a core preview surface for nodes a gesture would add (insert's
-  `insertPreview` overlay works around the same gap), adopted by the ghost layer and the transform preview. Scour
-  defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
-  `plotResize.test.ts`.
-
-- **(P3) [agent] Check whether a `Timeline` graph lane's curve marks draw over its label column** (2026-12-06).
-  Unverified: scour fix 234 (`ui.components.Timeline_2` D13) widened the track's clip margin so edge keys and focus
-  rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
-  column. Closes with a browser test in `Timeline.browser.test.tsx` that either shows they don't, or a fix.
 
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
@@ -612,30 +426,11 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
   can declare one shared history and a cross-trial edit undoes in one step.
 
-- **(P3) [agent] A mark target's `positionDependsOn` names config paths only.** A target whose picture moves with
-  the instrument's state (a box in the guide's step 34 dragged straight up, which moves no lever) cannot say so, so a mark there never goes stale
-  (`annotations/types.ts`). Wants a state-path or a function form beside the config keys. Closes when a target can
-  make its marks stale on a state change.
-
-- **(P3) [agent] A `canvas` instrument cannot offer its canvas as a mark target or as an export's `base()`.** The
-  guide's step 34 draws an element of its own over the canvas for marks and redraws its layers by hand for `base()`
-  (`steps/34-lab-pages/routeMarks.tsx`). Wants a public target for an instrument's own canvas stack and a base that
-  composites its layers. Closes when that step's `routeMarks.tsx` drops its own element and its redraw.
-
 - **(P3) [maintainer] Trials in one labkit workspace have no way to share params.** Each trial owns its own
   settings, so two trials meant to show one setting from different angles each get their own copy, and editing it
   in one leaves the other behind. Wants a way for trials to declare that a param is shared, and a decision on where
   the shared value lives, how undo records an edit to it, and which panel shows it (2026-11-16). Closes when two
   trials in one workspace can declare a shared param and an edit in either reaches both.
-
-- **(P3) [agent] A lab reloads under you on every edit vite can't hot-swap.** An edit to an instrument file
-  (which exports more than components, so React can't refresh it) makes vite send `full-reload`, and the trial's
-  clock and view reset mid-look. Wanted: a `@weasel-js/labkit/vite` plugin that wraps the client environment's
-  `hot.send` to turn `full-reload` into a custom `lab:stale` event, leaving CSS and component hot updates alone,
-  and `<Lab>` in dev showing one sticky toast (fixed `id`) reading "New version available" with a **Reload**
-  button. `ToastOptions` has no action today, so it needs a public `action: { label, onPress }`. A server restart
-  still reloads: vite's client calls `location.reload()` after reconnecting, with no hook to stop it (2026-12-01).
-  Closes when an edit to an instrument file in a lab shows the toast and the page stays put until Reload.
 
 - **(P2) [maintainer] labkit's `DragDropCapability.pickUp` is declared and never called.** Its doc promises
   dragging an existing item back out of the canvas, but nothing in labkit reads it, and its `HitResult` argument
@@ -647,18 +442,10 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   instrument declares it (round 74). Closes
   when a declared `pickUp` starts a drag from the canvas, or the option and `HitResult` are gone.
 
-- **(P3) [agent] A guide placed on a `<TrialSceneCanvas>` cuts the scene's saved undo at reload.** The rulers commit
-  `createAddGuideOp` and its siblings onto the scene's history, and those ops have no `name`, so `History.serialize`
-  keeps only the entries after the last of them (`packages/history/src/serialized.ts`, `snapshot`); labkit saves that
-  history with the trial. A labkit `canvas` names its guide steps `TRIAL_GUIDES_OP` and leaves them out instead. Needs
-  either a history notion of an op a snapshot skips rather than cuts at, or named guide ops a scene rebuilds as no-ops
-  (filed 2026-11-22). Closes when a reload after placing a guide keeps the scene's earlier undo steps.
-
 - **(P3) [maintainer] A labkit tile drag shows its node's UUID as the ghost.** `<Workspace reorderable>` mounts
   windease's `DragProvider` with its default overlay, which labels the chip with the node's `meta.title` and falls
   back to its id; labkit sets no title, so dragging a trial by its title bar shows a UUID in an unthemed blue chip
   (seen 2026-11-11). Closes when the ghost shows the trial's title, or labkit draws its own.
-
 
 - **(P3) [maintainer] Shift+F10 / the ContextMenu key may open the menu twice in Chrome on Windows/Linux.**
   The `menu.context` key binding opens it at the selection, and those platforms also send a
@@ -749,14 +536,6 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   clock reopens its mix (the entries 'How should a clock learn that its mix changed?' and 'ClockFrames over a clock
   that is not seekable replays the run from 0'). Closes when that replay starts at 0.
 
-- **(P3) [agent] A HeldClock held at a pass boundary shows the next pass's start on a clock that is not seekable**
-  (2026-12-06). Scour labkit.clock_1 D17, ruled filed. A seekable clock is placed with `seek(at, 'end')` and shows
-  pass 0 at phase 1; a non-seekable one runs there with `runTo` and lands at pass 1, phase 0, because only `seek`,
-  `placeIn`, and `reset` set `run.edge` (packages/clock/src/clock.ts, run.ts). Deferred because it needs a published
-  clock API for a run that stops on a pass's end (a `line` argument to a stepped stop, or a paused clock's edge), not
-  a labkit change. Closes when `ClockFrames` shows the same frame at each pass boundary for a seekable and a
-  forward-only clock.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing
@@ -768,6 +547,9 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   (2026-12-02). Each frame's `HeldClock` (`packages/labkit/src/clock/HeldClock.tsx`) opens its own clock and runs it
   to its time (`runTo.ts`), so N frames cost O(N²) steps (scour labkit.clock_1 D1). One run carried forward across the
   frames needs a way to hand each frame a clock at that moment, and a reopened `ClockPosition` drops a mix's history.
+  Measured 2026-12-16 over a 2,000 ms run in 10 ms steps, 5 frames 500 ms apart: 500 steps, where one pass is 200;
+  with no `mix` it is now 0, since such a clock opens at its time. A mix still costs the 500: blits 1.11.0 has no way to
+  copy a transport with the mixes on it as they stand (`project` only reads one back), which each frame needs.
   Closes when the frames of one run cost one pass over it.
 
 - **(P3) [human] Should a Live lens copy get a document of its own?** (2026-12-02) An unframed root is cloned into the
@@ -791,7 +573,7 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
 
 - **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps pages, title, groups,
   names and locks under the kit's `wzs:` namespace (`packages/svg/src/sceneMeta.ts`), but no layer list and
-  no layer id on a shape, and `exportDocumentSvg` (`packages/svg/src/documentSvg.ts`) leaves out everything on
+  no layer id on a shape, which it reports where shapes are on more than one, and `exportDocumentSvg` (`packages/svg/src/documentSvg.ts`) leaves out everything on
   an annotation layer as it leaves out a hidden one. Draw keeps its measurements on the `annotations` layer (`drawDocument.ts`), so a drawing saved and
   opened again has none, though a reload keeps them. Closes when the maintainer rules whether a saved file
   carries its measurements (and so the layer each shape is on), and Save and Open do what was ruled.
@@ -837,19 +619,6 @@ Four approved designs, each in stages that merge alone. Each spec says how it or
   chrome colors a host hands a canvas (and a 3D host its own), with the repaint on change. Closes when the kit's
   chrome reads that record, a mode switch repaints it, and Stoat's step drops its `WeakMap`.
 
-- **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
-- **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
-- **(P3) [agent] An instrument's per-trial registry cannot tell two mounted Labs of one stored lab apart.** `calibrationInstrument` keys its picture refs by trial id (`packages/labkit/src/annotations/calibration/trialPictures.ts`), and `annotations.targets` is handed no mount identity, so two Labs over the same stored lab share each trial's ref and the first to unmount releases it for both (scour labkit.annotations.calibration D13, 2026-12-06). Wants a per-Lab scope an instrument can key mounted state by, handed to both `render` and `targets`. Closes when two Labs of one stored lab each score against their own picture and unmounting one leaves the other's intact.
-
-- **(P3) [agent] `SidebarPanel` cannot ease its fold.** Folding unmounts the body at once
-  (`packages/ui/src/components/SidebarPanel/SidebarPanel.tsx`, `{!collapsed && …}`), with no seam for an animator
-  to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
-  (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
-
-- **(P3) [agent] The kit's `Timeline` has no accessible name.** Its root carries no role or label
-  (`packages/ui/src/components/Timeline/Timeline.tsx`; only its graph switch is labeled), so the guide's Chapter 43
-  wraps it in `<section aria-label="Timeline">` (2026-12-13). Closes when the component takes a label and gives its
-  root a role, with a test that finds it by role and name.
 
 ## forge
 
@@ -969,15 +738,6 @@ only story runner in the repo.
   Closes when such a line is recorded here with its server, file, and `fseventsd` state, or on 2026-12-31
   with none, delete it.
 
-- **(P3) [agent] `npm pack` dies with SIGABRT and no output on the fleet's postbuild.** A
-  `test:fleet:postbuild` run of d9f7bb7ba's predecessor 570d272b7 on 2026-10-24 failed
-  `test:smoke:consumer` at `scripts/smoke-consumer-bundle.mjs:271` with `signal: 'SIGABRT'` and empty
-  stdout and stderr; a rerun of the same commit passed every step. Seen again 2026-12-03 in
-  `check:manifests` (`scripts/check-publish-manifests.mjs:50`, `npm pack --dry-run --json`) on node 24.22.3 at
-  `batch/2026-12-03-scour169`, step 13 of 17 though step 6 had run it clean; the gate on the same tree passed
-  next. Two steps that both shell out to `npm pack` is the lead: find what aborts it (concurrent packs sharing npm's
-  cache, a node 24 abort), or retry it once with the signal named.
-
 ---
 
 ## Text & fonts
@@ -994,23 +754,6 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] A variable font's named instance kerns and embeds as its default instance.** The default outline
-  parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
-  outlines through opentype.js's `gvar`/`CFF2` support and its advances through `HVAR`. Three parts stay at the
-  default instance: GPOS kerning (`gposPairKerning` reads no variation store), advances in a font with no `HVAR`
-  (opentype.js reads no phantom points), and the vertical metrics (`MVAR`). The face offers no `embedding`, so a PDF
-  draws an instance's text as outlines; embedding it needs the font instanced to its coordinates first.
-  `packages/font/src/outline/opentypeParser.ts`. Four parts, each its own pass, in this order (2026-12-15):
-  1. Kerning: read GPOS pair deltas through GDEF's item variation store at the instance's normalized coordinates
-     (`fvar` then `avar`). Closes when a named instance's pair kerning matches the font instanced at its
-     coordinates, with a test on a variable font in the repo's fixtures.
-  2. Advances in a font with no `HVAR`: from `gvar`'s phantom points. Closes when such a font's instance advances
-     match its instanced copy, with a test.
-  3. Vertical metrics from `MVAR`. Closes when ascender, descender and line gap of an instance match its
-     instanced copy, with a test.
-  4. Embedding: instance the font to static tables and offer it as the face's `embedding`. Closes when a PDF
-     embeds a named instance's text as that instance, with a test reading the embedded font's coordinates back.
-
 ## Scale
 
 Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's wall, which pans a
@@ -1018,22 +761,6 @@ Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's
 pyramids and streaming on 2026-11-21 (`docs/concepts.md`, "Visibility index" and the sections after it);
 these entries are what is left of them.
 
-- **(P3) [agent] Level of detail past `kit:text` and the point pick.** The rung choice, `node.lod`,
-  `collapseBelowPx`, `kit:text`'s rungs and the point pick landed on 2026-11-21 (`docs/concepts.md`, "Level
-  of detail"). Left: diagram containers' ladder (`none 0`, `box 4`, `header 24` reusing the `collapsed: true`
-  painter without writing it, `full 80`); the plot root's `aggregate` rung, binning marks in its scales'
-  frame at a power-of-two bin size, its cache bounded per view; kernel3d's `pixelsPerUnitAt` (focal length
-  over the box's nearest depth, the camera's scale when orthographic) and a 3D consumer; a `fadeMs`
-  crossfade between rungs; the marquee, lasso and snapping reading the asking view's `LodState` (it reaches
-  only the point pick today: a region query takes no view state); `<SceneViewCanvas>` and the worker view
-  holding a `LodState` of their own (both pick statelessly now), the worker posting the ids whose rung
-  enters or leaves a skipping one. Closes when each of those has shipped with a test.
-- **(P3) [agent] Tiled layers in detached and worker views.** Tile pyramids landed on 2026-11-21
-  (`docs/concepts.md`, "Tiled layers"): `<SceneCanvas tiles>`, `RenderLayer.tiles` and the page-painted
-  layers of a worker canvas. Left: `<SceneViewCanvas tiles>` (it paints through `sceneViewFrame`, not
-  `drawLayers`); the render worker's scene layers, which bake there through the worker's renderer; a
-  parallax layer tiled through its plane's view; a whole-view crossfade when the shown level changes
-  (each tile fades in on its own now). Closes when each has shipped with a test.
 - **(P3) [human] Does a repeat null from a pyramid's `bake` do work?** `TilePyramid.run` counts every null
   answer against `budget.tiles` (`packages/tiles/src/pyramid.ts`, `run`), so an async baker that answers null
   until its worker finishes bakes only `tiles` keys at a time (scour tiles D7). Core's `tileSplit` baker does
@@ -1080,6 +807,12 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P3) [agent] Move the property tests to fast-check 5** (2026-12-17). 610 files import fast-check, held at 4.11 by the
+  dependency update because in 5 `assert` always returns a promise: an unawaited one lets its test pass before the property
+  has run, and neither the typecheck nor the suite reliably says so. `sample` is async too, the default export is gone,
+  `infiniteStream` is renamed, and `timeout` is no longer an `assert` parameter. Wants a codemod that awaits every `assert` and
+  `sample`, and a check that fails on an unawaited one. Closes when fast-check is on 5 with that check in the gate.
+
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
@@ -1091,14 +824,6 @@ these entries are what is left of them.
   diagram package depends on `@weasel-js/editing`, so a viewer of any document with connectors installs the authoring
   side (CLAUDE.md, "Plan for two consumers"); Chapter 51's viewer file holds no connector for this reason. The same
   split as plot's entry above. Closes when the derive-path registry comes from an entry with no editing dependency.
-
-- **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
-  In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,
-  `packages/clock/src/clock.ts` kept loading the old target's modules until `.vitest-cache` was deleted. A test file
-  created after the move loaded the new target, so the stale entry was the importer's, not blits'. Seen with the
-  link pointing at blits' TypeScript source served through a scratch `package.json`. Closes when re-pointing a linked
-  package makes its importers resolve it afresh (`scripts/vitest-resolve-cache-key.ts`), shown by a test that moves a
-  link between runs.
 
 - **(P3) [maintainer] Consider a check that a player's packages never reach authoring ones** (2026-11-25). CLAUDE.md
   ("What gets its own package") says package lines are drawn so a distributable player installs only runtime

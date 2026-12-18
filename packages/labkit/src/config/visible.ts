@@ -20,6 +20,7 @@ import {
   ROOT_PREF_STATUS,
   resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
+import { withEnableFunctions } from './enableFunctions';
 import { ownAt, schemaNodeAt, setOwn } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
 
@@ -54,9 +55,9 @@ export function conditionReader(
 
 /**
  * Whether the node at a dotted path is shown and enabled, with every group
- * above it counted. The conditions the schema carries as data are core's to
- * answer (`prefStatusAt`); the functions beside the tree are asked here, for
- * the node and for each group on the way to it.
+ * above it counted. The schema's own conditions and the `enableIf` functions
+ * folded into them are `prefStatusAt`'s to answer; the `showIf` functions are
+ * asked here, for the node and for each group on the way to it.
  */
 function statusAt(
   resolved: ResolvedConfig,
@@ -66,27 +67,25 @@ function statusAt(
 ): PrefStatus {
   const over = overGiven ?? resolved.over;
   const targets = aliasTargetsOf(resolved, config, over);
-  const data = prefStatusAt(
-    resolved.group,
-    path,
-    prefJudge(resolved.group, conditionReader(resolved, config, over), undefined, over),
-    { aliasOver: over ?? resolved.group, aliasHolds: targets.holds },
-  );
-  let { shown, enabled } = data;
-  // An alias answers for the leaf it shows as well, as `prefStatusAt` has it for the data conditions. The
-  // functions are keyed by the panel's own paths, so they say nothing of a target in `over`.
   const leaf = prefLeafAt(resolved.group, path);
+  // An alias answers for the leaf it shows as well. The functions are keyed by the panel's own paths, so they say
+  // nothing of a target in `over`.
   const target =
     leaf?.kind === 'alias' && over === undefined ? targets.shown(leaf as PrefAlias) : undefined;
-  for (const asked of target ? [path, target.path] : [path]) {
-    const steps = asked.split('.');
-    for (let i = 1; i <= steps.length; i += 1) {
-      const at = steps.slice(0, i).join('.');
-      shown &&= resolved.showIf.get(at)?.(config) ?? true;
-      enabled &&= resolved.enableIf?.get(at)?.(config) ?? true;
-    }
+  const asked = target ? [path, target.path] : [path];
+  const judge = prefJudge(resolved.group, conditionReader(resolved, config, over), undefined, over);
+  const group = withEnableFunctions(resolved, config, judge, asked);
+  const status = prefStatusAt(group, path, judge, {
+    aliasOver: over ?? group,
+    aliasHolds: targets.holds,
+  });
+  let { shown } = status;
+  for (const at of asked) {
+    const steps = at.split('.');
+    for (let i = 1; shown && i <= steps.length; i += 1)
+      shown = resolved.showIf.get(steps.slice(0, i).join('.'))?.(config) ?? true;
   }
-  return { shown, enabled };
+  return { shown, enabled: status.enabled };
 }
 
 /**

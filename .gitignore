@@ -57,3 +57,4 @@ apps/devtools-extension/safari/
 .bench/
 measure/out/
 .alpo.local.json
+.ab

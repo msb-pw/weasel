@@ -1,60 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { DiagramData, Row } from '@weasel-js/diagram';
-import { Warnings, type Coverage } from '@weasel-js/registry';
-import { sweepCoverage, sweepVocabulary, type Samples, type Swept } from '@weasel-js/registry/testing/sweepCoverage';
-import type { GraphPage } from '../document';
-import {
-  BASE_CLUSTER, BASE_CONTAINER, BASE_EDGE, BASE_LANE, BASE_NODE, CLUSTER_SAMPLES, CONTAINER_SAMPLES, EDGE_SAMPLES, EDGE_STYLE_SAMPLES, LANE_SAMPLES,
-  NODE_COLOR_SAMPLES, NODE_SAMPLES, PAGE_SAMPLES, ROW_SAMPLES, samplePage,
-} from '../testing/graphSamples';
+import { Warnings } from '@weasel-js/registry';
+import { sweepVocabulary, type Swept } from '@weasel-js/registry/testing/sweepCoverage';
+import { sweepGraph } from '../testing/sweepGraph';
 import { DOT_COVERAGE } from './coverage';
 import { readDot } from './read';
 import { attrsOf, CLUSTER_KEYS, EDGE_KEYS, NODE_KEYS, PLAIN_KEYS, ROOT_KEYS, str } from './vocabulary';
 import { writeDot } from './write';
 
-const writePage = (page: GraphPage): Swept => {
-  const { text, warnings } = writeDot({ pages: [page], theme: 'paper' });
-  return { out: text, warnings };
-};
-const write = (data: Partial<DiagramData>): Swept => writePage(samplePage(data));
-const [, B, C] = samplePage().data.nodes;
-
-describe('the DOT writer does what its tables say with', () => {
-  it('a page', () => {
-    const { kind, ...base } = samplePage();
-    expect(sweepCoverage({ base, table: DOT_COVERAGE.page, samples: PAGE_SAMPLES, write: (page) => writePage({ kind, ...page }) })).toEqual([]);
-  });
-
-  it('a node and its colors', () => {
-    expect(sweepCoverage({ base: BASE_NODE, table: DOT_COVERAGE.node, samples: NODE_SAMPLES, write: (n) => write({ nodes: [n, B!, C!] }) })).toEqual([]);
-    expect(sweepCoverage({
-      base: {}, table: DOT_COVERAGE.nodeColors, samples: NODE_COLOR_SAMPLES,
-      write: (colors) => write({ nodes: [{ ...BASE_NODE, rows: [{ kind: 'header', text: 'H' }], colors }, B!, C!] }),
-    })).toEqual([]);
-  });
-
-  it.each(Object.keys(ROW_SAMPLES) as Row['kind'][])('a %s row', (kind) => {
-    const { base, samples } = ROW_SAMPLES[kind] as { base: object; samples: Samples<object> };
-    expect(sweepCoverage({
-      base, samples, table: DOT_COVERAGE.rows[kind] as Coverage<object>,
-      write: (row) => write({ nodes: [{ ...BASE_NODE, rows: [{ kind, ...row } as Row] }, B!, C!] }),
-    })).toEqual([]);
-  });
-
-  it('an edge and its style', () => {
-    expect(sweepCoverage({ base: BASE_EDGE, table: DOT_COVERAGE.edge, samples: EDGE_SAMPLES, write: (e) => write({ edges: [e] }) })).toEqual([]);
-    expect(sweepCoverage({
-      base: { stroke: '#000000' }, table: DOT_COVERAGE.edgeStyle, samples: EDGE_STYLE_SAMPLES, write: (colors) => write({ edges: [{ ...BASE_EDGE, colors }] }),
-    })).toEqual([]);
-  });
-
-  it('a container, a lane, and a group', () => {
-    expect(sweepCoverage({ base: BASE_CONTAINER, table: DOT_COVERAGE.container, samples: CONTAINER_SAMPLES, write: (c) => write({ containers: [c] }) })).toEqual([]);
-    expect(sweepCoverage({
-      base: BASE_LANE, table: DOT_COVERAGE.lane, samples: LANE_SAMPLES, write: (l) => write({ containers: [{ id: 'pool', role: 'pool', lanes: [l] }] }),
-    })).toEqual([]);
-    expect(sweepCoverage({ base: BASE_CLUSTER, table: DOT_COVERAGE.cluster, samples: CLUSTER_SAMPLES, write: (g) => write({ clusters: [g] }) })).toEqual([]);
-  });
+it('the DOT writer does what its tables say', () => {
+  expect(sweepGraph(DOT_COVERAGE, writeDot, {
+    // A container's theme dash is itself one DOT has no pattern for.
+    regionColors: { base: { dash: [] } },
+  })).toEqual([]);
 });
 
 /** Attributes as DOT statements set them. */

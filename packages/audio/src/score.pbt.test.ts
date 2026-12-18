@@ -1,15 +1,15 @@
 /**
  * Stateful test of a generative score through starts at any offset, stops, mood changes, and clock advances of
  * any length, stalls past a whole bar included. Within a run the bars reported count up, the first is the bar its
- * time falls in from the start, and at one tempo throughout so is each; `cueBar` counts the bars since the cue
- * last changed; the mood a bar reports was the one set when it was booked or one set since the bar before it;
+ * time falls in from the start at the tempo it started with, and at one tempo throughout so is each; `cueBar` counts the bars since the cue
+ * last changed, any a stall skipped included, from the one in force at the start; the mood a bar reports was the one set when it was booked or one set since the bar before it;
  * `state()` is the last bar reported; and nothing is reported while stopped.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { createAudioEngine } from './createAudioEngine';
 import { createScore, type ScoreState } from './score';
-import { SCORE_CUES, type ScoreMood } from './scoreMood';
+import { SCORE_CUES, readScoreCue, resolveScoreMood, type ScoreMood } from './scoreMood';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -66,7 +66,7 @@ describe('createScore', () => {
       const bars: { state: ScoreState; when: number; moods: ScoreMood[] }[] = [];
       /** Moods set since the last bar was reported, the one in force first. */
       let moods: ScoreMood[] = [first];
-      let runStart: { at: number; from: number } | null = null;
+      let runStart: { at: number; from: number; mood: ScoreMood } | null = null;
       const score = createScore(h.engine, {
         mood: first,
         onBar: (state, when) => {
@@ -80,7 +80,7 @@ describe('createScore', () => {
         else if (c.kind === 'mood') { score.setMood(c.mood); moods.push(c.mood); }
         else if (c.kind === 'stop') { score.stop(); runStart = null; }
         else if (!score.isPlaying()) {
-          runStart = { at: Math.max(0, h.engine.now() + c.offset), from: bars.length };
+          runStart = { at: Math.max(0, h.engine.now() + c.offset), from: bars.length, mood: moods[moods.length - 1] };
           score.start(runStart.at);
         }
         if (runStart && bars.length > runStart.from) {
@@ -91,14 +91,15 @@ describe('createScore', () => {
         for (let i = 0; i < run.length; i += 1) {
           const { state, when } = run[i];
           const prev = i > 0 ? run[i - 1] : null;
-          // A run's first bar is 0 unless a stall skipped it whole.
-          if (!prev) expect(state.bar).toBe(Math.floor((when - runStart.at) / (240_000 / state.params.tempo) + 1e-9));
+          // A run's first bar is 0 unless a stall skipped it whole, its steps passing at the tempo the run started with.
+          if (!prev) expect(state.bar).toBe(Math.floor((when - runStart.at) / (240_000 / resolveScoreMood(runStart.mood).tempo) + 1e-9));
           else expect(state.bar).toBeGreaterThan(prev.state.bar);
           // At one tempo throughout, the bar a time falls in.
           if (fixed) expect(state.bar).toBe(Math.floor((when - runStart.at) / (240_000 / state.params.tempo) + 1e-9));
           if (prev) expect(when).toBeGreaterThan(prev.when);
-          if (prev && prev.state.cue.name === state.cue.name) expect(state.cueBar).toBe(prev.state.cueBar + state.bar - prev.state.bar);
-          if (!prev || prev.state.cue.name !== state.cue.name) expect(state.cueBar).toBe(0);
+          // The bar before, or bar 0 as the start wrote it, which a stall may have skipped unreported.
+          const before = prev ? { cue: prev.state.cue.name, cueBar: prev.state.cueBar, bar: prev.state.bar } : { cue: readScoreCue(runStart.mood).name, cueBar: 0, bar: 0 };
+          expect(state.cueBar).toBe(before.cue === state.cue.name ? before.cueBar + state.bar - before.bar : 0);
           expect(run[i].moods).toContainEqual(state.mood);
           seen.count(prev && state.bar - prev.state.bar > 1 ? 'skipped bars' : 'next bar');
         }

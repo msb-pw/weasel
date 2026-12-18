@@ -6,6 +6,7 @@ import { stopOrder, useStopSelection } from './useStopSelection';
 import s from './GradientStops.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
 import { useControlEdits } from '../../useControlEdits';
+import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
 import { stopTrack } from './stopTrack';
 import { stopPart } from './stopParts';
@@ -91,8 +92,18 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     try { handleEls()[index]?.focus(); } finally { landing.current = false; }
   });
 
-  const track = useTrackEdit(edits, stops);
-  const color = edits.nested<string | null>('color', () => edits.begin(stopPart(stops, selected, 'color')));
+  // A press on the track or on the opacity has the gradient from the moment it lands, before its drag has moved anything.
+  // A typed position is left out: the press that takes its focus is what commits it.
+  const pressed = (): Element | null => pressedRangeIn(rootRef.current);
+  const onTrack = (range: Element): boolean => trackRef.current?.contains(range) ?? false;
+  const track = useTrackEdit(edits, stops, () => {
+    const range = pressed();
+    return range !== null && !onTrack(range);
+  });
+  const color = edits.nested<string | null>('color', () => {
+    const range = pressed();
+    return range !== null && onTrack(range) ? null : edits.begin(stopPart(stops, selected, 'color'));
+  });
 
   const removable = !props.disabled && !props.readOnly && stops.length > MIN_STOPS;
   // Handles are keyed by index, so focus left on the track would stay on whatever stop shifts into its place.
@@ -103,7 +114,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     focusNext.request(next, stops.length - 1, { focus, report: lost });
   };
   const remove = (index: number, refocus: boolean): void => {
-    if (!removable || edits.active) return;
+    if (!removable || edits.active || pressed()) return;
     removed(index, refocus);
     edits.step(null, stopPart(stops, index, 'offset'));
   };
@@ -143,7 +154,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
             track.onCancel();
           }}
           onAddThumb={(at) => {
-            if (edits.active) return null;
+            if (edits.active || pressed()) return null;
             focusNext.request(stops.length, stops.length + 1, { focus: true, report: false });
             return { value: at, stop: -1, color: sampleGradientStops(stops, at, space) };
           }}

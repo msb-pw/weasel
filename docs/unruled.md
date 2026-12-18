@@ -1535,12 +1535,19 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
-- 2026-12-15 (my call, format coverage stage 1): writing DOT reports a container's own box and a lane's size, so a
-  scene with any container not fitted to its members warns on every export: a cluster is fit to what it holds, and the
-  size is gone. Excusing it is one `unless` in `textGraphCoverage.ts`, which stage 2 gives Mermaid too.
-- 2026-12-15 (my call, format coverage stage 1): writing DOT reports every label placement but the default one, a
-  `near` point included. `layered` writes `near` on labels itself, so a laid-out scene can warn though nobody moved a
-  label; a label someone dragged is stored the same way, and the two cannot be told apart.
+- 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
+  Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays
+  quiet while it keeps that size. Where the box stands is never reported: an empty one dragged elsewhere says nothing.
+- 2026-12-16 (my call, format coverage stage 2): a label point a layout chose is marked `laidOut: true` inside its `at`,
+  so whoever writes a new `at` drops the mark. A point with no mark is the author's, so a chart saved before this with
+  laid-out labels warns on export until its layout runs again. Guessing from the value would silence a point read from
+  a draw.io file. A dragged label was never stored as a point: it is a fraction of the route with `dodge: false`.
+- 2026-12-16 (my call, format coverage stage 2): a shape with text whose least size is 36 or under says nothing of it when
+  written as Mermaid, since any line of text outgrows that. The DOT reader gives every circle of no set size that one.
+- 2026-12-16 (my call, format coverage stage 2): a draw.io box behind text goes unreported where it is the color of the
+  shape it is on, a shape naming no fill counting as white.
+- 2026-12-16 (my call, format coverage stage 2): a draw.io label keeps "nothing moves it" as `weaselDodge=0`, a style key
+  draw apps ignore, as `weaselRole` is.
 - 2026-12-15 (my call, format coverage stage 1): a DOT attribute set as a default (`node [xlabel=x]`) that no shape or
   connector takes is no longer reported, nor is any attribute set to `""`, Graphviz's default.
 
@@ -5816,3 +5823,430 @@ Calls the lanes made without a ruling:
   owner has written something else since.
 - 2026-12-15 (the builder's call): `ColorField` still composes its color and its opacity itself, on its own drafts, over a
   chip and a range that are both edits. One edit over both would refuse the opacity slider while a picker window is open.
+## Ownership tokens, stages 3 and 5 (2026-12-16)
+
+- 2026-12-16 (my call): `useClaim` takes `null` for its `claims`, not its `value`, where the spec's comment reads "`null`
+  claims nothing": a slot may hold `null` as a value, as the field label's target does.
+- 2026-12-16 (my call): when a claim is made or changed over a value an app wrote while the attribute was claimed, the last
+  release gives back the app's value, not the one from before the first claim. Ruling 1 covers only a release.
+
+## One edit session, stage 3 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `Timeline` refuses its keys from the press on a key or an easing handle, and no
+  longer from a press on an empty part of a lane or a segment, which starts no edit. The 2026-11-20 call said any press
+  on the lanes.
+- 2026-12-16 (my call): a `Timeline` lane is drawn under its row's fold, not its index, so a drag carries on in its own
+  lane when a track before it is removed. One whose track is given another label mid-drag is canceled.
+- 2026-12-16 (my call): an owner that copies the tracks it is sent, or rebuilds them mid-drag, keeps its drag: the key is the one at the same place,
+  while its track keeps its kind, label and key count, and the list around it its length.
+- 2026-12-16 (the builder's call): `CurveEditor` still draws the pointer rather than `value` while an anchor is held, and
+  commits what the caller last wrote back, as it did. The edit under it is of the one point that moved.
+- 2026-12-16 (the builder's call): pressing an anchor or a key previews it as active through a built-in curve layer's
+  `onInput`, so a canceled press there still calls `onCancel`. `CurveEditor` and `Timeline` report none, having sent none.
+
+## Own elements, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `Bar` is a nested instance only while it reorders. One with no `onReorder` inside a
+  reorderable bar is still moved with the unit holding it, as before; one with it takes the drags and Alt+arrows on its own
+  units, and the outer bar's shortcuts are not named on its controls.
+- 2026-12-16 (the builder's call): an editor's keys pressed in a `BandEditor` nested in another, in its label or a band,
+  are the inner one's alone.
+
+## Pointers and documents, stage 6 (2026-12-16)
+
+- 2026-12-16 (my call): the ambient-input lint rule also lists mouse, touch, wheel and click events and a window's `blur`,
+  past the pointer, key, focus, selection, scroll and context-menu events the spec names. `resize` stays unlisted.
+- 2026-12-16 (my call): a context menu closing returns focus to the innermost focused element, inside an open shadow
+  root too, where it returned it to the shadow host.
+- 2026-12-16 (my call): a dev HUD follows the pointer of its canvas's document alone, so one in a popout no longer
+  moves with the opener's pointer.
+## One edit session, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): `useControlDrags` calls every drag's `begin` at the press, one that opens on travel
+  included, and ends that one with `'cancel'` when the press was a click. Asking past the threshold instead would leave
+  a timeline's keys live under a held key and let a later drag in the list take the press first.
+- 2026-12-16 (the builder's call): a root of `useControlDrags` is not a dispatcher surface. A press in it that no drag
+  takes goes to the dispatcher around it, and a press there activates the canvas around it, as though it ran none.
+- 2026-12-16 (the builder's call): a control drag hears no move until the pointer first leaves the press's point, so
+  Shift pressed over a held thumb that has not moved does not snap it to its step.
+- 2026-12-16 (the builder's call): an action bound to `pointerDown` ignores `dragThresholdPx`, its own and its binding's.
+- 2026-12-16 (the builder's call): a resting pointer shows the cursor of an ongoing `pointerDown` action ahead of the
+  drag's, since the press would go to it.
+- 2026-12-16 (the builder's call): a `sweep` function is asked at the press, so a click on a segment asks it too.
+
+## The drawn walk, stage 5 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a pick learns what a container paints over its children from the view's record
+  (`LodState.paintedOver`), since a scene source has no painter to ask. A pick with no record, as in a `<CanvasView>`,
+  ranks by tree order there. Where a worker paints, the page takes it to be the kit's own label.
+- 2026-12-16 (the builder's call): that paint only moves a container the query already hits. A label reaching past its
+  group's box is not a hit there, and it is tested by its box, not its glyphs.
+- 2026-12-16 (the builder's call): `topmostOf` still prefers a child to its own container, so a plain click on a group's
+  label over a child still resolves to the child; only `pickEvery`'s order changed.
+- 2026-12-16 (the builder's call): a marquee's and a lasso's hits come in paint order too, not tree order.
+- 2026-12-16 (the builder's call): a region select in a `<CanvasView>`, and a shift range, still ignore level of detail.
+## What is drawn, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): an SVG export writes the children of a hidden container on a layer not exported, each
+  marked hidden, so the file keeps them.
+- 2026-12-16 (the builder's call): a page on a hidden layer is exported as its content inside the page's clip, without the
+  mark that makes it a page again on reopening. It used to lose the content.
+- 2026-12-16 (the builder's call): a region SVG asks whether the one box over a node and all its copies meets the region,
+  as the spec says, so a node can be written whose copies lie on either side of the region and none in it.
+- 2026-12-16 (the builder's call): the reach of a symmetry group's knob leaves out the operands of a node that consumes
+  them, which it used to count.
+## What is drawn, stage 3 (2026-12-16)
+
+- 2026-12-16 (the builder's call): the painter paints what a container's copies hold once and places it under each copy,
+  where it painted it again per copy. The commands nest one group deeper under a copying container; what they draw, and
+  in what order, is the same.
+- 2026-12-16 (the builder's call): `RemovedNode` gained `data` and `alpha` beside `node`, which still holds the stored
+  data, since a listener may be saving it.
+- 2026-12-16 (the builder's call): nodes leaving at different fades carry their fade on each node, so they are one walk.
+  Nodes leaving together still fade as one group.
+- 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
+  a boolean group above it are.
+
+## Format coverage, stages 6 and 7 (2026-12-16)
+
+- 2026-12-16 (the builder's call): `writeLottie` writes a stroke's dashes, where the spec kept them among its losses, since
+  Lottie holds them and the reader already read them. Lottie starts a dash where a trim does, not where the path does, so a
+  dashed stroke trimmed at its start warns.
+- 2026-12-16 (the builder's call): Lottie's markers are a clip's `ranges`, both ways. A marker with no length is a range of
+  no length, so it comes back as it was.
+- 2026-12-16 (the builder's call): `writeLottie` says in one sentence that what nodes hold in other XML namespaces was
+  dropped, though it draws nothing, as DOT says of pins.
+- 2026-12-16 (the builder's call): a hidden or null Lottie layer, and one of a type the import skips, has none of its fields
+  reported, since nothing of it is drawn.
+- 2026-12-16 (the builder's call): an effect is still reported whatever its kind, though a slider or other control, which only
+  an expression reads, draws nothing.
+
+## Format coverage, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a chart page's width and height are not reported when it is written as Mermaid, though it reads back
+  at its kind's own size. The text has no size; whatever draws it picks one, as for a graph page.
+- 2026-12-16 (the builder's call): `async` on a message whose head is not open is reported as lost in Mermaid, though nothing draws it, as
+  pins are.
+- 2026-12-16 (the builder's call): a box's or region's border width and dash go unreported, since a sequence draws both thin and solid
+  whatever they say.
+- 2026-12-16 (the builder's call): `autonumber` that starts, stops or restarts partway still numbers every message or none, as the last
+  one says, and now warns.
+- 2026-12-16 (the builder's call): a Mermaid gantt's excluded day holding a space or comma is left out with a warning, where it was written
+  and read back as several.
+
+## Format coverage, stage 5: SVG (2026-12-16)
+
+- 2026-12-16 (the builder's call): a text's caret and selection colors are reported as lost when a text setting them is written,
+  following the ruling that settings only editing reads do warn. A scene that sets none, the default, says nothing.
+- 2026-12-16 (the builder's call): `parseSvg` names CSS properties and SVG attributes no table lists, but not ones whose value is
+  `none`, `normal`, `auto` or a CSS-wide keyword, since those are the default of nearly every property.
+- 2026-12-16 (the builder's call): CSS that lays out a page's boxes (`margin`, `position`, `flex`, …) goes unreported on any element, and
+  the root's `background` is reported, since a browser paints it.
+- 2026-12-16 (the builder's call): `shape-rendering` and `text-rendering` are called inert, as hints. `image-rendering` is reported at
+  `pixelated` and `optimizeSpeed`, where the picture looks different.
+- 2026-12-16 (the builder's call): a nested `<svg>`'s `clip-path` is taken in the space its content is drawn in, after its `x` and `y`.
+  SVG 2 can be read either way; Chromium draws it so (`nestedClip.browser.test.ts`).
+- 2026-12-16 (the builder's call): a `pathLength` is not read where its dash is animated, which is reported, since a clip's samples
+  would not be scaled with it.
+- 2026-12-16 (the builder's call): an unused `<filter>` or `<mask>` is no longer reported; each element that uses one is.
+
+## What is drawn, ruling 1 (2026-12-16)
+
+- 2026-12-16 (the builder's call): each child is cut to a clip by itself rather than the box around all of them, so a
+  child out of the clip widens nothing and a fit matches `svgBoundsOf`. Past 4,096 places the copies under a clip are cut
+  as one box.
+- 2026-12-16 (the builder's call): copies still compose up to the nearest clip above rather than one container at a time,
+  since boxing each level widens nested turned copies that no clip touches.
+- 2026-12-16 (the builder's call): a group that clips and has a label keeps its box in a fit. A group under another
+  `drawOne` is asked of that `drawOne`; under a render worker, or a scene slot that is one layer, it keeps its box.
+- 2026-12-16 (the builder's call): a box whose edge is all that touches a clip adds nothing. `svgBoundsOf` still counts it.
+- 2026-12-16 (the builder's call): a fit of a document with pages still frames every page, through the page run's own box,
+  and no longer what hangs over a page's edge.
+- 2026-12-16 (the controller's call, not Mike's): a container's own paint is boxed apart from what its children cover
+  (`ownBoxOf`), and only the children's part is cut by its clip; its own paint takes only the clips above it, as the
+  painter clips.
+- 2026-12-16 (the controller's call, not Mike's): a clipping container that paints nothing itself counts as what its clip
+  leaves of its children, not as its pose box. One that does not clip keeps its pose box.
+- 2026-12-16 (the controller's call, not Mike's): clips apply from the bottom up, each before its own container's copies:
+  the innermost clip cuts first, the cut boxes are then carried through that container's copies, and the next clip up
+  cuts those.
+- 2026-12-16 (the builder's call): a saved document reports a function that keeps working only in the scene (copies, a derived path or pose,
+  a shape's own clip) though its picture is written, since the reopened node no longer follows. One that reopens as itself, such as a path
+  effect or a boolean group, is not reported.
+- 2026-12-16 (the builder's call): which layer a node is on is reported, not written, where the document uses more than one, since the TODO
+  entry on draw's measurements leaves what a file says of layers to the maintainer.
+- 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
+  registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
+- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+  `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
+  needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.
+
+## One edit session, stage 5 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `'press'` control drag begun on something inside its root never captures the
+  pointer, so that element keeps its own click and cursor; one begun on the root itself captures at once.
+- 2026-12-16 (the builder's call): a timeline key's drag captures the pointer once past the threshold, where it captured
+  nothing before. A band's and a key's drag show their cursor on the captured root through CSS.
+- 2026-12-16 (the builder's call): a curve layer's gesture still gets its pointer's own `PointerEvent` on each move and
+  at the release, heard on the window ahead of the drag, rather than `ControlDragRun` gaining an event, which would
+  have added to `routing`'s API in a stage the spec gives none.
+- 2026-12-16 (the builder's call): a slider's readouts below their thumbs restagger the frame after one of them resizes,
+  not inside the observer, whose write to the row's height is a ResizeObserver loop. A render still staggers at once.
+
+## One edit session, stage 7 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a HUD window, a lens's zoom or its pin goes back where it was the moment it is hidden or
+  removed during a drag, and tells its owner so. A hidden one used to go back only at the release, and a removed one stayed.
+- 2026-12-16 (the builder's call): a press on the thumb of a lens's HUD zoom, at a factor between two stops, changes
+  nothing, as `Slider` does. It used to set the stop the thumb was drawn on.
+- 2026-12-16 (the builder's call): a pin dropped where its last move put it is pinned there again, so it lands under the
+  pointer even where the camera moved during the drag. Windows and the zoom place a release only where the pointer moved.
+- 2026-12-16 (the builder's call): a canceled drag of labkit's lens zoom takes back its own undo entry rather than running in a
+  history journal, which would also take back whatever else was recorded on the lenses during it. An entry undone before the drag can no
+  longer be redone, as before.
+- 2026-12-16 (the builder's call): labkit's lens zoom hears its press end through `openPointerSession`, since a press that
+  moved nothing still has to hand the keys back and the slider tells nothing of one. Focus now goes back as soon as the drag's
+  undo entry is made, not after every other listener of that release.
+## One edit session, stage 6 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a control drag that opens on travel and whose release the page never saw, short of the
+  threshold, is canceled rather than committed where the pointer comes back. The spec's endings table says so for an
+  edit with nothing input; this holds it for every such drag.
+- 2026-12-16 (the builder's call): Escape over a pressed dock handle or palette tool that has not moved yet ends the press and goes no
+  further, as it does for every control drag. It used to pass on to the page and leave the press able to become a drag.
+- 2026-12-16 (the builder's call): `useDockHandle()`'s props no longer hold an `onPointerDown`. The dock hears the press on its root
+  and knows a handle by the `data-dock-handle` the same props carry, so a handle drawn by spreading them works as before.
+- 2026-12-16 (the builder's call): a palette press that never became a drag tells its owner nothing however it ends; an interrupted one
+  used to send `onDrag(null)`. A drag's opening move is sent once, where it was sent twice.
+- 2026-12-16 (the builder's call): `SpanStrip` captures the pointer itself from the press, as it did, since a control drag begun on something
+  inside its root does not.
+- 2026-12-16 (the builder's call): `ToolPalette/useToolCarry.tsx` stays off the driver, since `startCarry` owns its pointer and its only session
+  watches for the release after an Escape. `Properties/sliderStops.ts` stays too: it watches a native range and starts nothing.
+- 2026-12-16 (the builder's call): drags the driver cannot express are left as they were rather than watched by listeners of their own
+  beside it, as the curve layers and the segmented sweep do for their one missing fact each.
+## One edit session, protocol runs (2026-12-16)
+
+- 2026-12-16 (the builder's call): text typed into a slider row's readout and still held when the row unmounts commits, as a
+  `UnitField`'s does. A field given its own `readOnly` mid-typing draws a plain readout instead, which is an unmount, so it commits
+  too; held by a scope or `disabled`, it cancels.
+- 2026-12-16 (the builder's call): text typed into a control that `useActionEdit` drives is dropped when the two unmount
+  together, since the hook ends its run unkept before the field can settle. Only the field unmounting still commits.
+- 2026-12-16 (the builder's call): `InlineRange` gained a public `unset`, as it could not tell a value from a place to draw its thumb.
+- 2026-12-16 (the builder's call): a native range refuses its stepping keys while a pointer is down on it, and after an Escape until
+  that pointer is let go.
+- 2026-12-16 (the controller's call): a press on a stop's handle or opacity holds a `GradientEditor` from the moment it lands: the other
+  stops' keys, adding and removing, and the kind and blend-space switches do nothing until it is let go. Of two presses the
+  first holds it. A typed position still commits, since the press that takes its focus is what commits it.
+
+## One edit session, the rest of stage 6 (2026-12-16)
+
+- 2026-12-16 (the controller's call): `ControlDragRun.end` takes a third argument, why the drag ended: `'release'`, `'missed'`, `'click'`,
+  `'escape'` or `'lost'`. `'click'` is only a `'travel'` drag released short of its threshold; a `'press'` drag let go in place is a
+  `'release'`, as it was a commit.
+- 2026-12-16 (the controller's call): `useControlDrags` answers `start(press, drags?)`. The drags to offer the press to are the caller's
+  argument (the builder's call), since a list's handler knows which row it was given for and a drag's `begin` hears only the
+  element pressed. A root given no drags of its own adds no listener.
+- 2026-12-16 (the builder's call): a press started from a handler is left to a drag inside the root that already has it, where two
+  pointer sessions used to follow the one press.
+- 2026-12-16 (the controller's call): `phase: 'capture'` on a `ControlDrag`. One that begins there keeps the press from every control
+  drag and dispatcher surface inside the root (the builder's call), or two drags would run on it. The element pressed still hears
+  its `pointerdown`, so a press that becomes no drag clicks it. A pointer session a handler inside opens for itself runs beside it.
+- 2026-12-16 (the builder's call): Escape over a pressed tree row, list row, floating box, bar unit or preview node that has not moved
+  yet ends the press and goes no further, as for every control drag. It used to pass on, and the press could still drag or click.
+- 2026-12-16 (the builder's call): `TimeRuler` seeks, so it runs no `describeEditProtocol`. Pressed on its bare ground it captures the pointer, as
+  a control drag on its own root does; pressed on a tick or the playhead it still does not. A pointer that has not moved no longer
+  seeks again when the window under it has changed; it seeks at its next move.
+- 2026-12-16 (the builder's call): a run scrolls only from a press no control on it has taken for a drag of its own. It hears the press on
+  the way back up, so the two compete, where both used to run.
+- 2026-12-16 (the builder's call): a page strip that cannot reorder takes its press from the tab's click, not a list drag that never
+  starts. A press let go off the tab is then no press, and a scroll begun on the lit tab no longer selects it.
+- 2026-12-16 (the builder's call): a Cmd-press on a control in a `Bar` that has a drag of its own never reaches that drag, even let go short of
+  the threshold, so a Cmd-click on a slider's track there no longer sets it. The press goes to one owner, settled as it lands.
+- 2026-12-16 (the builder's call): a second finger still takes a floating box or a scrolling run over from the first, as before, rather
+  than being ignored as it is for an edit. Neither previews a value.
+- 2026-12-16 (the builder's call): `Bar`'s reorder and a run's scroll place the point of a release the page saw. Both dropped it.
+- 2026-12-16 (the builder's call): `browserReservedChord` reads a Cyrillic letter on the Russian, Ukrainian and Belarusian layouts,
+  not the Serbian or Bulgarian ones. Those put most letters on other keys, so a union over them all would list nearly every Cyrillic
+  letter under Mod as taken.
+- 2026-12-16 (the builder's call): action entries sharing a key that an `actions` leaf's `order` does not name stay where the registry
+  lists them, in a menu, a settings form and the schema editor alike. The form and the editor used to draw them together.
+- 2026-12-16 (the builder's call): `ToolOptionValues.batch` and `ToolOptionPrefsStore.batch` are optional, since hosts implement both
+  interfaces and a required member would break them. Over a store without one, its subscribers hear a paint swap as two sets.
+- 2026-12-16 (the builder's call): a row inside a looping nested track draws its keys in the first pass only, and is shaded past it, while
+  the track's own bar covers every pass. A remap's curve is read as a straight line between its ends, as its events' booking reads it.
+- 2026-12-16 (the builder's call): an arrow key steps a timeline key 10 ms on the ruler, whatever its track's rate, so right is always right.
+- 2026-12-16 (the builder's call): a graph lane draws no key that lies outside the window, where a dope lane still draws the part of one
+  that the track's margin shows.
+- 2026-12-16 (the builder's call): a `Timeline` with no label is named "Timeline", in English, as its Graph switch is.
+- 2026-12-16 (the builder's call): a `SidebarPanel` fold whose animation is stopped part way ends where the fold was going, and one for a
+  reader who asked for less motion never reaches `easeFold`.
+- 2026-12-16 (the builder's call): the test for a containing block is `isContainingBlock` in `@weasel-js/react`, not gestures: gestures stopped
+  reading styles for it on 2026-12-08, and ui, routing, and react each held a copy.
+
+## Labkit targets, clocks and reloads (2026-12-16)
+
+- 2026-12-16 (the builder's call): what a mark target's picture depends on besides config is handed over as values
+  (`positionValues`), not named as paths into the state: `targets` already has the state, and a value can be computed. A value that is
+  `undefined` is not kept, so going from `undefined` to something leaves a mark solid; `null` is compared.
+- 2026-12-16 (the builder's call): `TrialInfo` gained a required `mount`, so code building a `TrialInfo` by hand, as a test of
+  `targets` does, no longer compiles without one. `<AnnotationTargets>` takes a trial without it and stands in its own.
+- 2026-12-16 (the builder's call): an op left out of a saved history says so itself (`sessionOnly`), rather than guide ops taking
+  names a scene rebuilds as no-ops, which would leave an Undo step after a reload that does nothing. Such an entry is not
+  counted in `droppedEntries`.
+- 2026-12-16 (the builder's call): `runTo` is on `ClockHandle`, and works on a seekable clock too. A time the clock has passed pauses it
+  where it stands rather than throwing.
+- 2026-12-16 (the builder's call): an export of a `canvas` target draws the layers the trial shows, its `timed` ones where the
+  clock has them, and not the hidden ones. The guide's step 34 used to leave its moving marker out; it is now in the picture.
+- 2026-12-16 (the builder's call): `labStale` still reloads for an HTML page's edit, and for a page with no lab or a lab held `still`.
+  It does nothing for a page whose HTML never went through vite's `transformIndexHtml`, which then neither reloads nor says so.
+- 2026-12-16 (the builder's call): pressing a toast's action dismisses the toast, and a toast with one still goes after `ttlMs`.
+
+## Near-viewport rechecks, theme prefs aliases and labkit's declarations (2026-12-16)
+
+- 2026-12-16 (the builder's call): while a clip hides an element, `useNearViewport` reads its box once a second on one timer per
+  document, rather than holding observers on it and its clip: six observers a tile took an idle frame of 1,000 tiles from 0.4 to 4.1 ms.
+  Its answer can lag a layout move by a second, on content nobody can see.
+- 2026-12-16 (the builder's call): in `themePrefsSchema`, a token that follows one edited as text is a text leaf itself, though its
+  own value is a number or a color today. The other way was for the form to swap the row's leaf, which left nowhere to store a pinned `calc()`.
+- 2026-12-16 (the builder's call): labkit's declarations are emitted by TypeScript 7, where the rest of the packages' come from 6.0
+  through tsup. Its bundle differs from 6.0's only in quote style and the order of two unions.
+
+## Transform Again in 3D, stale replay, measured direction and interpolator throws (2026-12-16)
+
+- 2026-12-16 (the builder's call): what an op remembers between replays (`Op.replayMemory`) belongs to the op, and `packages/history`
+  carries it unread. The alternative, the engine skipping the return of any op that reported a no-op, would have silenced
+  `onSkip` for a placeholder on the way back.
+- 2026-12-16 (the builder's call): only adds and removals tell a node from a replacement under its id. An edit of one (`kit:setPose`,
+  `kit:setData`) still replays onto whatever holds the id, so an untracked edit that rebuilds a node keeps its older entries.
+- 2026-12-16 (the builder's call): a HUD reads the direction its canvas element computes unless told otherwise, so a HUD already on a
+  right-to-left page changes sides. Its windows, labels and loupe stay as they were.
+- 2026-12-16 (the builder's call): a tween's interpolator is made from where the interrupt will leave the target, and made again only
+  when the target turns out to stand elsewhere, as under a setter that rounds. One that throws only then leaves the key canceled.
+- 2026-12-16 (the builder's call): duplicating a group in a scene that stores world poses (`IDENTITY_POSE_COMPOSITION`) leaves the
+  copied children where the originals are, as dragging the group does.
+
+## Core paths, the P3 pass (2026-12-16)
+
+- 2026-12-16 (the builder's call): `clipRibbon` and `clipWindow` change shape rather than gaining a second form: lengths per
+  subpath, `ranges` for one window, `trim` at three floats. The 2026-12-06 ruling asked for the layout change; that it breaks a
+  shader written against the old one was not raised.
+- 2026-12-16 (the builder's call): `cullDrawCommands` culls text commands, by their laid-out glyphs, on every canvas that culls and
+  not only in a region render. It always kept them before.
+- 2026-12-16 (the builder's call): a marquee or lasso over a text node's overflowing glyphs takes it, as a click there does, and the
+  `centers` lasso still reads the pose box's center. A text node with a background counts the lines past it as its
+  silhouette too, so `clip: 'outline'` on one no longer cuts them.
+- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and half an em
+  for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
+  script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
+- 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
+  `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
+
+## Voice limit on the audio thread (2026-12-16)
+
+- 2026-12-16 (the builder's call): the engine's pool still picks the voice to steal whenever the main thread runs ahead of a start.
+  The voice processor picks only for a start the main thread missed, and the pool then takes its answer. Making the processor the
+  one arbiter would have cost the steals of node voices their sample-exact handoff.
+- 2026-12-16 (the builder's call): in a stall, a worklet note on a bus full of node voices still starts, one past the limit, since
+  nothing on the audio thread can stop a node. The other way was to drop the note.
+## Variable font instances, the P3 pass (2026-12-16)
+
+- 2026-12-16 (the builder's call): `MVAR`'s line metrics change `OS/2`'s fields and not `hhea`'s, as the specification and
+  fontTools have it. A font that varies its line but does not set `USE_TYPO_METRICS` keeps one line height at every weight.
+- 2026-12-16 (the builder's call): an instance with `CFF2` outlines still offers no embedding. A PDF embeds no CFF face at
+  all, so cutting one would serve SVG export and shaping alone.
+- 2026-12-16 (the builder's call): giving an instance an embedding also makes it shaped, since a shaper reads the same
+  bytes. The first layout of such a face cuts the font then: 140 ms for SF Pro's 7.9 MB, measured once.
+- 2026-12-16 (the builder's call): a glyph of the variable font that cannot be read is empty in the cut font, where a
+  static face with one is refused by the PDF writer and drawn as outlines.
+## Nodes a gesture would add (2026-12-16)
+
+- 2026-12-16 (the builder's call): a gesture shows the nodes it would add through a member of its own,
+  `OngoingHandle.previewAdds`, rather than by `previewIds` naming ids the scene lacks, so every reader of `previewIds`
+  can still look each one up.
+- 2026-12-16 (the builder's call): such a node shows in every view that shows the gesture's other changes. The gesture's own view
+  ghosts it; the rest, detached and worker views included, draw it in place from `scene.overrides.proposed()`. A tiled
+  layer in another view leaves it out, and a gesture in a `<CanvasView>`, which publishes nothing, shows it there alone.
+- 2026-12-16 (the builder's call): `insertPreview` stays an overlay. It is an outline drawn as chrome, with an anchor dot, and a 3D
+  host reads its box as a screen rectangle; showing the node instead would change how every drawn shape previews and
+  ask a consumer's node factory for a node on every frame.
+
+## Imported SVG markers (2026-12-16)
+
+- 2026-12-16 (the builder's call): an imported marker is kept in the stroke that uses it (`MarkerRef`'s `drawing`), not in the scene's
+  document values as the TODO entry's design had it. In the document, every reader of a marker would need the scene handed to it
+  (the ribbon's inset, bounds and picking, PDF and SVG export, the render worker), and a paste would have to carry the marker along.
+  The cost is size: a save repeats a marker's data for each stroke end that uses it.
+- 2026-12-16 (the builder's call): an imported marker no longer joins the marker list in the node inspector, so it can't be picked for
+  another stroke there. A stroke that has one shows "Custom", disabled, as a custom dash does.
+
+## Snap reach on screen (2026-12-16)
+
+- 2026-12-16 (the builder's call): `SnapCollect.reachWorld` is gone, replaced by `reachBounds(probe)` and `inReach(probe, target)`. In
+  3D both count only where the gesture's plane or line lets the probe land, so a target drawn within reach but off that plane is not
+  offered. The resolver could never land on one.
+- 2026-12-16 (the builder's call): over ground seen at a grazing angle a 3D move now snaps several units into the view, where a few
+  pixels cover that much. Reach and ranking were already specified in screen px; only the cull had kept it from happening.
+
+## Ports beside a line figure (2026-12-16)
+
+- 2026-12-16 (the builder's call): an actor's or user's east and west ports sit at the sides of its painted box, level with its middle,
+  not on its spine. Rounding used to pick between the two by where the node was; on the spine, both ports land on one point.
+## Tiled layers in other views (2026-12-16)
+
+- 2026-12-16 (the builder's call): a tiled layer in another view now shows a node a gesture would add, drawn live over
+  the spots it paints in, where the section above has it left out. It is still in no tile.
+- 2026-12-16 (the builder's call): every view bakes its own tiles and has its own budget, 256 MiB by default, since a tile
+  is a texture of one renderer. A page of many tiled views lowers each one's `tileBudget.bytes` itself.
+- 2026-12-16 (the builder's call): a change of level keeps the old level on screen until every tile of the next that was on screen
+  is in, then fades the whole view. A costly layer zoomed into therefore stays soft until its last tile lands, where it
+  used to sharpen from the center outward with a seam between the two levels.
+- 2026-12-16 (the builder's call): an unset `fadeMs` is 0 under `prefers-reduced-motion`, for a tile's own fade and the level's
+  alike, as the kit's other default durations are.
+- 2026-12-16 (the builder's call): a layer with a node clipped or copied by a container on another parallax plane draws live
+  rather than baking the cut as one camera saw it.
+
+## Level of detail past text and picking (2026-12-17)
+
+- 2026-12-17 (the builder's call): "diagram containers" covers containers, pools, lanes, and a body whose first row is a header, since
+  that is what `collapsed` folds. A body with no header row always draws in full, and so does a cluster's box, whose members are not
+  its children. A headed body under 80 device pixels on its longest side now shows its header alone, at 100% zoom on a 1x display too.
+- 2026-12-17 (the builder's call): connectors keep their routes and go on drawing when what they join folds, as the 2026-11-19 design
+  had it, so a folded container's inner connectors draw over it.
+- 2026-12-17 (the builder's call): only an xychart draws as a summary. Every other kind's marks each say something of their own. A bin
+  shows least, greatest and mean rather than a count, so a spike stays in sight. Axes and grid lines draw over the summary, where they
+  draw under the marks, so that what a user added to the chart stays on top.
+- 2026-12-17 (the builder's call): a chart with more than about one value per two device pixels is a summary at 100% zoom, which is how
+  it opens. Its drag handles are off there.
+- 2026-12-17 (the builder's call): `registerPlotShape` is opt-in for a host with a canvas of its own, as `registerDiagramShape` is.
+  `PlotView` and WeaselChart call it.
+- 2026-12-17 (the builder's call): a ladder's `fadeMs` defaults to 0, as the design had it, so nothing fades unless asked. The two
+  drawings are laid over each other rather than mixed in a buffer, since a buffer for each fading node costs more than the fade is
+  worth; a translucent node is denser halfway through.
+- 2026-12-17 (the builder's call): in 3D a folded container's own box is no snap target, only its contents' absence is honored.
+
+## The scour optimizations (2026-12-17)
+
+- 2026-12-17 (my call, delegated by Mike): a `number` is finite by contract. NaN and `Infinity` are checked only where outside data enters
+  (`isFiniteNumber`, `finiteOr`), `Infinity` is allowed only where a field's doc says so, and there is no branded type. `docs/conventions.md`
+  has the rule.
+- 2026-12-17 (my call): a labkit group whose function `enableIf` fails keeps its own switch live in the panel, as the rail already did. The panel
+  used to disable it.
+- 2026-12-17 (my call): a hold refuses an edit at its start, and still delivers the cancel that ends an edit already begun, with the preview
+  restoring the old value sent just before it. `FillStrokeSwatch` gained `onCancel(slot)` for this, and a text field held mid-typing now puts its
+  preview back.
+- 2026-12-17 (my call): every mark in a held control shows `not-allowed` while disabled and `default` while read-only. A disabled timeline's
+  ruler and a disabled gradient handle showed `default` before.
+- 2026-12-17 (my call): devtools' `ActionTable` still words its own key specs, since it shows forbidden and optional modifiers that
+  `describeGesture` leaves out.
+
+## The releases page, icon dropdowns, and forge's Globals (2026-12-02)
+
+- Releases page: fixes and internal changes are unlisted behind a switch (`?verbose=1`); a `fix` that is also `api`,
+  `perf`, `behavior`, or `data` counts as a fix, and one that is also `breaking`, `deprecates`, or `new` does not;
+  a `visual` change alone is Changed; a release of only fixes keeps its row.
+- Dropdowns: any `Select` or `ComboBox` list holding one icon is a table, whatever the trigger's alignment; a list
+  without icons is as it was.
+- forge: the subpanels are Appearance and Typography, since labkit lifts a section's first row into a heading of the
+  same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
+- The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
+  as they draw no icon; a ramp is an enum leaf, not a new pref kind.

@@ -40,20 +40,8 @@
   text-align: end;
 }
 
-/* --8<-- [start:motion-drawer] */
-/* The drawer is the panel's width times how far open it stands, the number from 0 to 1 the animator writes as
-   --motion-open. The panel inside keeps its whole width against the drawer's far edge, so it slides in rather than
-   laying itself out again on every frame. */
-.motion-drawer {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  width: calc(var(--motion-open) * var(--motion-panel-width));
-  overflow: hidden;
-}
-/* --8<-- [end:motion-drawer] */
-
-.motion-panel {
+/* The panel's column, as wide open as folded, so the readout beside it never moves. */
+.motion-side {
   flex-shrink: 0;
   box-sizing: border-box;
   width: var(--motion-panel-width);

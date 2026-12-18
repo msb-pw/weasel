@@ -1,4 +1,5 @@
 import type { History, Op } from '@weasel-js/core';
+import { createClaims } from '@weasel-js/registry';
 import {
   createContext,
   createElement,
@@ -7,7 +8,6 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -105,30 +105,16 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
 
 const NO_SUBSCRIBE = () => () => {};
 
-interface Mounted {
-  source: TrialHistorySource;
-}
-
 /**
  * The trial's side of {@link useTrialHistory}: the slot to provide, and the
  * history most recently mounted in it, re-rendering the caller as that
  * history's undo and redo availability changes.
  */
 export function useMountedHistory(): MountedTrialHistory {
-  // One entry per mount, so a consumer unmounting takes its own registration and not another's of the same history.
-  const [mounted, setMounted] = useState<readonly Mounted[]>([]);
-  const live = useRef<readonly Mounted[]>([]);
-  const mount = useCallback<MountTrialHistory>((source) => {
-    const entry = { source };
-    live.current = [...live.current, entry];
-    setMounted(live.current);
-    return () => {
-      live.current = live.current.filter((m) => m !== entry);
-      setMounted(live.current);
-    };
-  }, []);
-  const current = useCallback(() => live.current.at(-1)?.source ?? null, []);
-  const history = mounted.at(-1)?.source ?? null;
+  const [slot] = useState(() => createClaims<TrialHistorySource>());
+  const mount = useCallback<MountTrialHistory>((source) => slot.claim(source).release, [slot]);
+  const current = useCallback(() => slot.current() ?? null, [slot]);
+  const history = useSyncExternalStore(slot.subscribe, current, current);
   const subscribe = useMemo(
     () => (history ? (listener: () => void) => history.subscribe(listener) : NO_SUBSCRIBE),
     [history],

@@ -7,10 +7,10 @@ import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './reta
 import type { RedrawSource } from './redrawSource';
 import type { Dims, LayerDims } from './dims';
 import type { TileHost } from './tileHost';
-import type { TileOptions } from './tiles';
+import type { DrawDims, LayerTiles, TileOptions } from './tiles';
 import { sameList } from '@weasel-js/registry';
 
-export type { Dims, LayerDims, LayerGroup, LayerRetainPolicy };
+export type { Dims, DrawDims, LayerDims, LayerTiles, LayerGroup, LayerRetainPolicy };
 export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
@@ -27,7 +27,6 @@ export interface LayerDrawFailure {
   error: unknown;
 }
 
-/** Default report: name the layer, keep the frame. */
 function reportLayerFailure({ layerId, error }: LayerDrawFailure): void {
   console.error(
     `[weasel] layer "${layerId}" threw while drawing; it painted nothing this frame.`,
@@ -66,7 +65,7 @@ export interface RenderLayer<TData> {
    * Emit a DrawCommand tree, in the coordinates `space` names. A world-space
    * layer must NOT apply the view transform itself.
    */
-  draw: (data: TData, view: View, dims: LayerDims) => DrawCommand[];
+  draw: (data: TData, view: View, dims: DrawDims) => DrawCommand[];
   /**
    * Optional cache key. When present and a `LayerCommandCache` is supplied to
    * `drawLayers`, the layer's previous `DrawCommand[]` is reused as long as
@@ -126,6 +125,9 @@ export interface RenderLayer<TData> {
    * warning; one with `effects` draws live. `deps` must not read the view: their moving stales every tile.
    */
   tiles?: TileOptions;
+  /** This layer draws layers of its own, some of them tiled: its `draw` is handed `dims.tiles` to draw them
+   *  through. Not for one with `deps`, whose kept commands would outlive the tiles they name. */
+  tilesWithin?: boolean;
   /**
    * Optional hit-test for **consumer-attached** layers.
    *
@@ -235,7 +237,9 @@ export function drawLayers<TData>(
 
   for (const layer of paintedLayers(layers, visibility, order)) {
     const t0 = spans ? clockMs() : 0;
-    const cmds = tiledHere(layer) && tiles ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError) : drawLayerOnce(layer, data, v, dims, cache, onLayerError, retain);
+    const cmds = tiledHere(layer) && tiles
+      ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError)
+      : drawLayerOnce(layer, data, v, tiles && layer.tilesWithin && !layer.deps ? { ...dims, tiles: tilesUnder(tiles, layer.id) } : dims, cache, onLayerError, retain);
     const buildMs = spans ? clockMs() - t0 : 0;
     // A layer that painted nothing neither joins a run nor breaks one.
     if (cmds.length === 0) {
@@ -279,15 +283,26 @@ function tiledHere<TData>(layer: RenderLayer<TData>): boolean {
   return false;
 }
 
-/** A tiled layer's frame, from its tiles, wrapped in the view as any world-space layer is. */
+/** `tiles` for the layers `layerId` draws, whose ids are its own to choose. */
+function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
+  return { layerFrame: (id, ...rest) => tiles.layerFrame(`${layerId}\n${id}`, ...rest) };
+}
+
+/** A tiled layer's frame, from its tiles, wrapped in the view its plane is seen through: `view`, for a layer with
+ *  none. The frame's last tiled layer is followed by the host's `endFrame()`, which is the caller's. */
 function drawTiledLayer<TData>(
-  layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: TileHost,
+  layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
   onLayerError: (failure: LayerDrawFailure) => void,
 ): DrawCommand[] {
   try {
-    if (layer.effects && layer.effects.length > 0) return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
-    const cmds = tiles.layerFrame(layer.id, layer.tiles!, view, dims, (v, d) => layer.draw(data, v, d), layer.deps?.(data, view, dims));
-    return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(view), children: cmds }];
+    const plane = layer.tiles!.plane;
+    const inner = plane ? plane(view) : view;
+    if ((layer.effects && layer.effects.length > 0) || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
+      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
+    }
+    const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
+    const cmds = tiles.layerFrame(layer.id, layer.tiles!, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
+    return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
   } catch (error) {
     onLayerError({ layerId: layer.id, error });
     return [];
@@ -301,6 +316,9 @@ function drawTiledLayer<TData>(
  *
  * Anything rendering layers through a view goes through here.
  *
+ * Given `tiles`, a layer that carries `tiles` of its own draws from them: a layer drawing layers of its own
+ * passes the `dims.tiles` it was handed, having asked with `tilesWithin`.
+ *
  * A `draw` that throws yields no commands, and `onLayerError` is told which
  * layer it was. The layer's cache entry goes with it, so the next frame is a
  * real re-attempt.
@@ -312,7 +330,9 @@ export function drawOneLayer<TData>(
   dims: LayerDims,
   cache?: LayerCommandCache,
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
+  tiles?: LayerTiles,
 ): DrawCommand[] {
+  if (tiles && tiledHere(layer)) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError);
   return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false);
 }
 
@@ -320,7 +340,7 @@ function drawLayerOnce<TData>(
   layer: RenderLayer<TData>,
   data: TData,
   view: View,
-  dims: LayerDims,
+  dims: DrawDims,
   cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void,
   retain: LayerRetainPolicy | false,
@@ -356,7 +376,7 @@ function layerCommands<TData>(
   layer: RenderLayer<TData>,
   data: TData,
   view: View,
-  dims: LayerDims,
+  dims: DrawDims,
   cache: LayerCommandCache | undefined,
 ): DrawCommand[] {
   if (!cache || !layer.deps) return layer.draw(data, view, dims);

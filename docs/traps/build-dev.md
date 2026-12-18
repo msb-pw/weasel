@@ -110,6 +110,8 @@ prebundle line printed three times: the server, the re-bundling child, the resta
 `packages/geom/package.json` while it loads reproduces it. An inline
 `server.watch: null` does nothing under a config file holding `devWatch`, since vite's config merge skips a null;
 `unwatched()` (`scripts/vite-watch.ts`) sets it from a config hook that runs last.
+A Playwright suite sets `WEASEL_UNWATCHED=1` for its server instead: on a fleet node the files a sync has just written are
+reported seconds late, and draw e2e lost its server to six restarts in one run (2026-12-17).
 
 **`npm install` builds every workspace, even with `--package-lock-only`.** The root `prepare` script is `npm run
 build`, and npm runs `prepare` on any install, lockfile-only included. To refresh `package-lock.json` after a manifest

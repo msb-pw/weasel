@@ -117,7 +117,7 @@
     "dev:drag": "LABKIT_EXAMPLE=drag-lab vite",
     "dev:weasel": "LABKIT_EXAMPLE=weasel-lab vite",
     "build": "tsup && npm run build:dts && npm run build:css && npm run build:fonts",
-    "build:dts": "NODE_OPTIONS=--max-old-space-size=4096 tsx scripts/build-dts.mts",
+    "build:dts": "tsx scripts/build-dts.mts",
     "prepublishOnly": "npm run build",
     "build:css": "node scripts/build-css.mjs",
     "build:fonts": "mkdir -p dist/fonts && cp ../theme/fonts/*.woff2 dist/fonts/",
@@ -169,22 +169,22 @@
     "@weasel-js/ui": "2.1.0",
     "@weasel-js/ui-canvas": "2.1.0",
     "@weasel-js/ui-input": "2.1.0",
-    "earcut": "3.2.4",
+    "earcut": "3.2.5",
     "polygon-clipping": "^0.15.7",
-    "react-aria-components": "^1.5.0",
+    "react-aria-components": "^1.23.0",
     "windease": "^2.5.0",
-    "zustand": "^5.0.12"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@msb235/blits": "1.11.0",
+    "@biomejs/biome": "^2.6.11",
+    "@msb235/blits": "2.0.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@types/three": "^0.187.0",
     "@weasel-js/animator": "2.1.0",
-    "less": "^4.2.0",
-    "rollup-plugin-dts": "^6.4.1",
+    "less": "^4.9.1",
+    "rollup-plugin-dts": "^6.5.1",
     "three": "^0.187.0",
-    "tsx": "^4.19.0"
+    "tsx": "^4.23.16"
   },
   "publishConfig": {
     "access": "public",

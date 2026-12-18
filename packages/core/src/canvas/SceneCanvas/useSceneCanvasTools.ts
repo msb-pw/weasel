@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useLatest } from '@weasel-js/react';
+import type { Contribution } from '../../tools/overlayBinding';
 import { usePresetBuilds, type PresetBuildSource } from './presetBuild';
 import type { EnabledPresets, FeatureBindingOptions } from './features';
 import { BASELINE_ACTIONS } from './presets/baseline';
@@ -15,6 +17,10 @@ export type SceneCanvasToolProps = Pick<
   | 'tools' | 'defaultTools' | 'toolOptions' | 'viewport' | 'ambient' | 'longPress'
   | 'defaultActiveTool' | 'modes' | 'onToolsCreated' | 'selectTool' | 'actions'
 >;
+
+/** What `entries` bind, as a string to compare: each one's id and its bindings' specs and actions, less any function. */
+const boundBy = (entries: readonly Contribution[]): string =>
+  JSON.stringify(entries.map((e) => [e.id, (e.bindings ?? []).map((b) => [b.actionId, b.spec])]));
 
 /** The canvas's tools, published to its scope for `useScopedTools`, and the contributions and standard actions its
  *  presets bring. */
@@ -40,7 +46,6 @@ export function useSceneCanvasTools(args: {
     pressFeedback: props.longPress?.feedback,
     defaultActiveTool: props.defaultActiveTool,
     modes: props.modes,
-    onToolsCreated: props.onToolsCreated,
     insertBuilds: args.traits.insertBuilds,
     built,
   });
@@ -53,5 +58,10 @@ export function useSceneCanvasTools(args: {
     move: args.move as FeatureBindingOptions['move'],
     rotate: (props.selectTool?.rotate || undefined) as FeatureBindingOptions['rotate'],
   });
+  // Keyed on what the entries bind: they are new objects whenever the host's select options are, which an inline
+  // object is each render, and a callback that sets state would then never settle.
+  const bound = useMemo(() => boundBy(contributions), [contributions]);
+  const report = useLatest(() => props.onToolsCreated?.(tools, contributions));
+  useEffect(() => { report.current(); }, [tools, bound, report]);
   return { tools, internal, takeover, surface, painted, contributions, standardActions, buildCtx: built.ctx };
 }

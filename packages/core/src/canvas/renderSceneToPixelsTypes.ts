@@ -5,6 +5,7 @@ import type { PaintOverrides } from './paintOverrides';
 import type { View } from '../core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import type { SceneViewDrawOne } from './sceneViewRender';
+import type { PaintBoundsFn } from './paintCull';
 
 /** Plain RGBA raster — structurally `ImageData`-compatible ({ width, height,
  *  data }), deliberately free of printer/dpi/physical-unit concepts. */
@@ -46,6 +47,11 @@ export interface RenderSceneToPixelsArgs<TData, TLayer extends string, TPose> ex
    *  `defaultDrawOne(node, pose, view, { ...ctx, resolveImage })` themselves —
    *  dropping the walk's `ctx` drops derived geometry with it. */
   drawOne?: SceneViewDrawOne<TData, TLayer, TPose>;
+  /** Where `drawOne`'s output for a node can reach, as on the scene slot: a node it places outside
+   *  `sourceRect` is not painted. Defaults to `defaultPaintBounds` with no `drawOne`, or
+   *  `defaultDrawOne`. Omit it with any other `drawOne` and every node is painted, then what cannot
+   *  reach `sourceRect` is dropped. */
+  paintBounds?: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>;
   /** Bitmap resolver for image nodes — lets consumers reuse their own decode
    *  caches. `undefined` results paint the deterministic grey placeholder
    *  outline (see `NodePaintCtx.resolveImage`). */
@@ -98,4 +104,17 @@ export interface PixelRenderPlan {
   commands: DrawCommand[];
   /** Screen space → output pixels the commands were made for, at a `pixelRatio` other than 1. */
   screen?: GlMat3;
+}
+
+/** Where a `RasterSession` draws. Pass `gl` or `createCanvas`, or
+ *  neither for the default canvas source. */
+export interface RasterSessionOptions {
+  /** Caller-owned WebGL2 context. The session never disposes it. Its drawing
+   *  buffer must be at least as large as every render the session does. */
+  gl?: WebGL2RenderingContext;
+  /** Canvas factory, called once, at the size of the first render. The
+   *  session grows the canvas when a later render needs more room and never
+   *  shrinks it. Default: `OffscreenCanvas` when available, else a detached
+   *  DOM canvas. */
+  createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
 }

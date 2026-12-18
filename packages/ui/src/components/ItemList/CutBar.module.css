@@ -7,7 +7,8 @@
   flex: none;
   /* ui-logic's CUT_MIN_EXTENT, which measures it. */
   min-height: 9px;
-  padding: 0 var(--wzl-space-4) 0 var(--wzl-space-1);
+  padding-block: 0;
+  padding-inline: var(--wzl-space-1) var(--wzl-space-4);
   color: var(--wzl-cut-color, var(--wzl-fg-subtle));
   border-radius: var(--wzl-radius-sm);
   font-size: var(--wzl-font-size-xs);
@@ -16,7 +17,7 @@
 
 /* Only a cut that drags keeps a touch from scrolling the list. */
 .cut[data-movable] {
-  cursor: row-resize;
+  cursor: var(--_held-cursor, row-resize);
   touch-action: none;
 }
 
@@ -28,7 +29,7 @@
 }
 
 .cut[data-axis='x'][data-movable] {
-  cursor: col-resize;
+  cursor: var(--_held-cursor, col-resize);
 }
 
 .cut:hover,

@@ -9,6 +9,8 @@ import type { PlaneMap } from 'core/viewport/parallax';
 import type { SnapGeometry, SnapMods } from 'interactions/actions/snapDep';
 import type { OriginProjection } from 'interactions/gestures/shared/originProjection';
 import type { Point } from '@weasel-js/geom';
+import type { SnapReach } from './reach';
+import type { RungId } from 'core/scene/nodeLod';
 
 /** The positions a target allows: `at` plus any combination of `dirs`. No
  *  dirs is a point, one a line, two a plane. */
@@ -64,8 +66,20 @@ export interface SnapProbeAt<P = Point> {
   role: ProbeRole;
 }
 
+/** What of the scene the asking view shows at its zoom, which a source offering nodes as targets reads: a node is a
+ *  target only where it is drawn. Apart from reach, which says how far a target counts. */
+export interface SnapDetail {
+  /** The level-of-detail rung the asking view draws `id` at: `'full'` for a node with one rung, `'box'` for one drawn
+   *  as its pose box in place of its own geometry, and `null` for one not drawn, at `'none'` or inside a container
+   *  drawn as one item. Absent in a host with no level of detail. */
+  drawnAs?(id: string): RungId | null;
+  /** Moves whenever an answer of `drawnAs` may have: what a source that keeps its targets between frames keys on
+   *  beside the scene's version. */
+  drawnGeneration?: number;
+}
+
 /** What a session asks a source for, once per frame. */
-export interface SnapCollect<P = Point> {
+export interface SnapCollect<P = Point> extends SnapReach<P>, SnapDetail {
   gesture: SnapGesture;
   /** The probes this source matches, where the unsnapped gesture puts them. */
   probes: readonly SnapProbeAt<P>[];
@@ -97,11 +111,6 @@ export interface SnapCollect<P = Point> {
    *  are measured from it. */
   origin?: P;
   also?: SnapGeometry;
-  /** `px` screen pixels as world units: a radius to cull targets by. */
-  reachWorld(px: number): number;
-  /** The reach, in screen px, the session applies to this source: its own
-   *  `reachPx`, else the canvas's. Candidates past it are dropped anyway. */
-  reachPx: number;
   /** Absent in a host with no 2D scene. */
   scene?: Scene<unknown, string, unknown>;
   /** `id`'s own frame: the coordinates its box is laid out in, from its
@@ -117,7 +126,7 @@ export interface SnapCollect<P = Point> {
 
 /** What a rotate or handle drag asks a source for, once per frame. Angles
  *  are radians about `pivot`, in the frame `rotationOf` reads. */
-export interface AngleCollect {
+export interface AngleCollect extends SnapDetail {
   pivot: WorldPoint;
   /** Where the gesture was pressed: its distance from `pivot` is the radius
    *  the default marks are drawn at. */

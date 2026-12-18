@@ -16,6 +16,7 @@ import type { ChromeCaps } from 'domains/chrome-caps/useChromeCaps';
 import type { PickView } from './SceneCanvas/useScenePickers';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { SelectionChrome } from './selectionChrome';
+import type { RungId } from 'core/scene/nodeLod';
 
 export type { ViewRuleInputs } from 'domains/chrome-caps/useChromeCaps';
 
@@ -47,6 +48,8 @@ export interface SurfaceViewInputs
   kindOfNode?: (id: string) => string | undefined;
   /** The node a double-click on a hit names (`doubleClickTarget`). */
   doubleClickNames?: ((hitId: string) => string) | undefined;
+  /** How the view `viewId` names draws each node now: `CanvasProps.drawnNow`. */
+  drawnNow?: (viewId: string | null) => (id: string) => RungId | null;
   /** The surface's chrome-caps rule table, evaluated against a view's own
    *  context. */
   chromeCaps?: ChromeCaps;

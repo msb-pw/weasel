@@ -162,7 +162,7 @@ describe('createSession2d', () => {
       id: 'within', roles: ['pointer'],
       *collect(q) {
         for (const p of q.probes) {
-          if (Math.hypot(p.at.x - target.x, p.at.y - target.y) <= q.reachWorld(q.reachPx)) {
+          if (q.inReach(p, target)) {
             yield { probe: p.id, locus: { at: target, dirs: [] } };
           }
         }

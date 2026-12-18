@@ -3,6 +3,7 @@ import type { ClaimableGesture, LayerDims, View } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import type { ColorSource } from '@weasel-js/paint';
 import type { ResolvedTheme } from '@weasel-js/theme';
+import type { InlineDirection } from '@weasel-js/ui-logic';
 
 /** A widget's rectangle, in screen-space CSS pixels relative to the canvas. */
 export type WidgetBounds = Rect;
@@ -22,6 +23,9 @@ export interface HudDrawCtx {
   /** A color source as a hex, resolved against the theme, tint list, and
    *  palette the hud was attached with; `undefined` for one nothing answers. */
   color(source: ColorSource): string | undefined;
+  /** Which way the HUD reads: the first part of a button, a row, or a menu line sits at the right under `'rtl'`.
+   *  Absent means `'ltr'`. */
+  direction?: InlineDirection;
   /** Whether the HUD shows its focused widget's focus, as `:focus-visible` does: true after Tab, false after a
    *  press. A widget that draws its own focus (`focusRing: false`) reads it. Absent means false. */
   focusVisible?: boolean;
@@ -41,6 +45,8 @@ export interface HudContentCtx {
    *  commands are in absolute canvas coordinates — a painter that treats the
    *  rect's origin as (0,0) silently draws nothing. */
   rect: WidgetBounds;
+  /** As {@link HudDrawCtx.direction}. */
+  direction?: InlineDirection;
   defaultFont: string;
   tokens: ResolvedTheme;
   color(source: ColorSource): string | undefined;

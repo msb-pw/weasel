@@ -1,11 +1,14 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
+import { useId, useState, type ReactElement, type ReactNode } from 'react';
+import { useLatest } from '@weasel-js/react';
+import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { decimal, normalizeBands, type Band, type Display, type Quantity, type RangeEdge, type Retagged } from '@weasel-js/quantity';
 import s from './BandEditor.module.css';
 import { QuantityText } from '../QuantityText';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
 import { useBandAxis } from './useBandAxis';
 import { maxTagged, retagBands, untag } from './retag';
-import { RangeEdgeHandle } from './RangeEdgeHandle';
+import { edgeRescale, RANGE_EDGE_ATTR, RangeEdgeHandle } from './RangeEdgeHandle';
 import { DraftGhost } from './DraftGhost';
 import { BandRuler, rulerDisplay, type BandTick } from './BandRuler';
 import { BandStrip } from './BandStrip';
@@ -13,7 +16,7 @@ import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { drawn as drawsNode } from '../MotifFrame/root';
 import { useBandEdits } from './useBandEdits';
-import { createBandCommands, useBandFocus } from './bandCommands';
+import { BAND_EDITOR, createBandCommands, useBandFocus } from './bandCommands';
 import { useBandSelection } from './useBandSelection';
 
 export type { Band, RangeEdge, BandTick };
@@ -112,11 +115,12 @@ function keepData<T>(_at: number, from: T): T {
  * | click a band | select it |
  * | `←` `→` on a focused seam | move it by one step; `shift` for ten |
  */
-export function BandEditor<T, F extends Quantity = number>(props: BandEditorProps<T, F>): ReactElement {
+export function BandEditor<T, F extends Quantity = number>(given: BandEditorProps<T, F>): ReactElement {
+  // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
+  const hold = useControlHold(given, { readonlyRole: false });
+  const props = hold.callbacks(given, { looks: ['onSelectionChange'] });
   const { value: tagged, display = SEAM_DISPLAY, min, max, limits, scale, ticks, renderBand, bandLabel, label, className } = props;
   const { selectedIndex, onSelectionChange } = useBandSelection(props);
-  // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
-  const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
 
@@ -127,7 +131,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
   const focus = useBandFocus(committed.length);
-  const { drag, drawn, editing, seamInput, seamCommit, seamCancel, rangeDrag, rangeStep } = useBandEdits<T>({
+  const { drag, drawn, editing, seamInput, seamCommit, seamCancel, rangeRun, rangeStep } = useBandEdits<T>({
     committed, min, max, refuses: hold.refuses, onChange, ...previewsRetagged(props, retagged),
   });
   // Every edit reads `committed`, whatever is drawn.
@@ -145,21 +149,34 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const maxShown = maxTagged(shown, hi);
 
   const edgeProps = {
-    committed, min, max, limits, scale: sc, display, toUnit, pointerUnit, hold, onStep: rangeStep,
+    committed, min, max, limits, scale: sc, display, toUnit, hold, onStep: rangeStep,
   };
+  // On the editor rather than each end, which can stop being drawn mid-drag. The strip's own drags have already had
+  // their say by the time a press comes here.
+  const beginEdge = useLatest((press: ControlPress): ControlDragRun | null => {
+    const mark = press.element.closest(`[${RANGE_EDGE_ATTR}]`);
+    if (!mark || mark.closest(`[${BAND_EDITOR}]`) !== focus.rootRef.current) return null;
+    const edge = mark.getAttribute(RANGE_EDGE_ATTR) as RangeEdge;
+    const { fit } = edgeRescale({ ...edgeProps, edge });
+    return rangeRun(edge, press, (clientX, alt) => fit(pointerUnit(clientX, alt)));
+  });
+  const [drags] = useState((): ControlDrag[] => [
+    { id: 'band.range.move', label: 'Move range end', opens: 'press', begin: (press) => beginEdge.current(press) },
+  ]);
+  useControlDrags(focus.rootRef, drags);
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
       {...edgeProps}
       edge={edge}
       at={edge === 'min' ? lo : hi}
       tagged={edge === 'min' ? shown[0]?.from : maxShown}
-      onDrag={(down, place) => rangeDrag(edge, down, place)}
     />
   );
 
   return hold.wrap(
     <div
       ref={focus.rootRef}
+      {...{ [BAND_EDITOR]: '' }}
       className={[s.root, className].filter(Boolean).join(' ')} role="group"
       aria-label={labeled && typeof label === 'string' ? label : undefined}
       aria-labelledby={labeled && typeof label !== 'string' ? labelId : undefined}

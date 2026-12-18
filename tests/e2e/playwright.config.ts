@@ -26,7 +26,8 @@ export default defineConfig({
     // running copy of this app to take its remembered port. WAKE_EXTRA runs
     // an extra copy on exactly this port instead, leaving a developer's dev
     // server alone.
-    env: { WAKE_EXTRA: String(port) },
+    // WEASEL_UNWATCHED keeps a late file event from restarting the server mid-test.
+    env: { WAKE_EXTRA: String(port), WEASEL_UNWATCHED: '1' },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

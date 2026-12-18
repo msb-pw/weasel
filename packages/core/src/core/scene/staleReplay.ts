@@ -5,12 +5,16 @@
  * so an entry can name a node or layer that edit removed, or add one it already put
  * back. Replaying such an op is skipped rather than refused: a refusal leaves
  * the entry on top of its stack, and every entry beneath it out of reach. The
- * inverse of a skipped op is skipped too, so undo then redo changes nothing.
+ * inverse of a skipped op is skipped too, so undo then redo changes nothing:
+ * each op's `OpMemory` holds that.
  */
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import type { DependentsIndex } from './dependents';
 import type { RemoveSnapshot } from './kitOps';
 import { NODE_FLAG_KINDS } from './nodeFlags';
+import type { NodeLineage } from './nodeLineage';
+import type { OpMemory } from './opMemory';
+import { createRemovalChecks, createTreeChecks } from './treeChecks';
 import { hasChildren } from './treeShape';
 import type { Node, NodeId } from './types';
 
@@ -27,89 +31,33 @@ export class SceneMembershipError extends Error {
 export interface StaleReplay {
   /** Run a step that replays recorded ops. */
   during<T>(step: () => T): T;
-  /** Whether replaying this kit op would address a node that is gone, or
-   *  restore one that is already there. Always false outside `during`. */
-  skips(kind: string, payload: unknown, forward: boolean): boolean;
+  /** Whether replaying the op `memory` is of would address a node that is gone, or another under its id, or restore
+   *  one that is already there. Always false outside `during`. */
+  skips(memory: OpMemory, forward: boolean): boolean;
 }
 
 export function createStaleReplay<TData, TLayer extends string, TPose>(
   nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>,
   layers: ReadonlyMap<TLayer, number>,
   dependents: Pick<DependentsIndex, 'dependentsOf'>,
+  lineage: Pick<NodeLineage, 'differs'>,
 ): StaleReplay {
   let replaying = 0;
-  /** Kit payloads whose last replay was skipped, by the direction it ran in. */
-  const skipped = new WeakMap<object, boolean>();
-  const onLayer = (layer: TLayer): boolean => {
-    for (const n of nodes.values()) if (n.layer === layer) return true;
-    return false;
-  };
-  /** Whether a node on `layer` can sit under `parent`: the parent is there,
-   *  is not `id` or below it, and paints no higher than `layer`. */
-  const fits = (id: NodeId, layer: TLayer, parent: NodeId | null): boolean => {
-    if (parent === null) return true;
-    const p = nodes.get(parent);
-    if (p === undefined || (layers.get(layer) ?? -1) < (layers.get(p.layer) ?? -1)) return false;
-    for (let at: NodeId | null = parent; at !== null; at = nodes.get(at)?.parent ?? null) if (at === id) return false;
-    return true;
-  };
-  /** Whether a live node outside `taken` depends on one inside it: removing them would leave it pointing at none. */
-  const dependedOn = (taken: ReadonlySet<NodeId>): boolean => {
-    for (const n of nodes.values()) {
-      if (!taken.has(n.id) && Array.isArray(n.dependsOn) && n.dependsOn.some((d: NodeId) => taken.has(d))) return true;
-    }
-    return false;
-  };
-  /** Whether a live node besides those in `ahead` names `id` in its `dependsOn`: taking `id` out would leave it
-   *  pointing at none, where the ones in `ahead` named it before it was there. */
-  const newlyDependedOn = (id: NodeId, ahead: readonly NodeId[] | undefined): boolean => {
-    for (const d of dependents.dependentsOf(id)) if (nodes.has(d) && !(ahead?.includes(d) ?? false)) return true;
-    return false;
-  };
-  /** Whether placing `layer` at `index` keeps every child on a layer no lower than its parent's. */
-  const keepsChildrenAbove = (layer: TLayer, index: number): boolean => {
-    const order = [...layers.keys()].sort((a, b) => layers.get(a)! - layers.get(b)!).filter((l) => l !== layer);
-    order.splice(index, 0, layer);
-    const place = new Map(order.map((l, i) => [l, i]));
-    for (const n of nodes.values()) {
-      const parent = n.parent === null ? undefined : nodes.get(n.parent);
-      if (parent && place.get(n.layer)! < place.get(parent.layer)!) return false;
-    }
-    return true;
-  };
-  const childless = (id: NodeId, within?: ReadonlySet<NodeId>): boolean => {
-    const node = nodes.get(id);
-    return node === undefined || !hasChildren(node) || node.children.every((c) => within?.has(c) === true);
-  };
+  const checks = createTreeChecks(nodes, layers, dependents);
+  const { onLayer, fits, newlyDependedOn, keepsChildrenAbove, childless } = checks;
+  const { cannotReturn, cannotTake } = createRemovalChecks(nodes, layers, lineage, checks);
 
-  function stale(kind: string, payload: unknown, forward: boolean): boolean {
+  function stale({ kind, payload, made, taken: noted }: OpMemory, forward: boolean): boolean {
     switch (kind) {
       case 'kit:add': {
         const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
         if (forward) return nodes.has(p.id) || !layers.has(p.layer) || !fits(p.id, p.layer, p.parent);
-        return !nodes.has(p.id) || !childless(p.id) || newlyDependedOn(p.id, p.dependedBy);
+        const live = nodes.get(p.id);
+        return live === undefined || lineage.differs(made, live) || !childless(p.id) || newlyDependedOn(p.id, p.dependedBy);
       }
       case 'kit:remove': {
         const p = payload as RemoveSnapshot<TData, TLayer, TPose>;
-        if (!forward) {
-          if (p.nodes.some((n) => nodes.has(n.id) || !layers.has(n.layer))) return true;
-          const layerOf = new Map(p.nodes.map((n) => [n.id, n.layer]));
-          if (!p.detached.every((d) => fits(d.id, layerOf.get(d.id)!, d.parent))) return true;
-          // The restored subtree's own pairs: an untracked layer move can have put a child's layer under its parent's.
-          return p.nodes.some((n) => {
-            const parentLayer = n.parent === null ? undefined : layerOf.get(n.parent);
-            return parentLayer !== undefined && layers.get(n.layer)! < layers.get(parentLayer)!;
-          });
-        }
-        const taken = new Set(p.nodes.map((n) => n.id));
-        if (dependedOn(taken)) return true;
-        const roots = new Set(p.detached.map((d) => d.id));
-        // Only the detached roots leave a parent's children; an inner node moved out would be left listed there.
-        return !p.nodes.every((n) => {
-          const live = nodes.get(n.id);
-          return live !== undefined && childless(n.id, taken)
-            && (roots.has(n.id) || (live.parent !== null && taken.has(live.parent)));
-        });
+        return forward ? cannotTake(p, noted) : cannotReturn(p);
       }
       case 'kit:move': {
         const p = payload as { id: NodeId; fromParent: NodeId | null; toParent: NodeId | null };
@@ -145,11 +93,14 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
     }
   }
 
-  function skips(kind: string, payload: unknown, forward: boolean): boolean {
-    if (replaying === 0 || typeof payload !== 'object' || payload === null) return false;
-    if (skipped.get(payload) === !forward) return skipped.delete(payload);
-    if (!stale(kind, payload, forward)) return false;
-    skipped.set(payload, forward);
+  function skips(memory: OpMemory, forward: boolean): boolean {
+    if (replaying === 0) return false;
+    if (memory.skipped === !forward) {
+      memory.skipped = undefined;
+      return true;
+    }
+    if (!stale(memory, forward)) return false;
+    memory.skipped = forward;
     return true;
   }
 

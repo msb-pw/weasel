@@ -132,7 +132,8 @@ recognizes to a **sink** as an `InputEvent`, one normalized input keyed by its `
 | Stays down 500 ms, for a touch or pen | `longpress`, and a `contextmenu` at the same point if nothing handled it. |
 | Is joined by a second finger | `multitouch`, and no finger's press goes on to click or start a drag. |
 
-So **a press is dispatched twice**, and one press never fires both a `pointerDown` and a `drag`. The log shows it:
+So **a press is dispatched twice**, and one press never fires both a `pointerDown` and a `drag`. An ongoing action
+bound to `pointerDown` owns the press from there, and nothing else comes of it. The log shows it:
 every click and every drag sits above its own `pointerDown` row. An event's kind is lowercase, like the DOM's
 (`'doubleclick'`), where a spec's is camelCase (`'doubleClick'`).
 

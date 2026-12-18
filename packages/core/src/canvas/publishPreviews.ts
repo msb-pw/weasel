@@ -8,7 +8,7 @@
  * second view of the same scene.
  */
 import { isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
-import type { Dispatcher, OngoingHandle } from '@weasel-js/routing';
+import type { Dispatcher, OngoingHandle, ProposedNode } from '@weasel-js/routing';
 import type { NodeId, Scene, ShownOverride } from 'core/scene/types';
 
 type Fields = Record<string, unknown>;
@@ -22,8 +22,8 @@ interface ShownData<TData> {
 }
 
 /**
- * Publish every in-flight handle's `previewPose` and `previewData` to
- * `scene`'s overrides each time `dispatcher` notifies, through one hold, and
+ * Publish every in-flight handle's `previewPose`, `previewData` and
+ * `previewAdds` to `scene`'s overrides each time `dispatcher` notifies, through one hold, and
  * release them when the handles end. Returns the unsubscribe, which also
  * releases what is still published.
  *
@@ -34,7 +34,7 @@ interface ShownData<TData> {
  * object is shown as it is.
  *
  * A handle with `previewHidesSource: false` previews a copy rather than its
- * source, so it is left out. On an id another writer's override already holds —
+ * source, so its poses and data are left out. On an id another writer's override already holds —
  * a transform's own frame, a live route — the preview is a ply over it, so a
  * field the handle does not propose shows what that writer says. The dispatcher
  * notifies after a handle's `onEnd`, so a commit has landed before its preview
@@ -58,15 +58,18 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
 
   const publish = (): void => {
     const frame = new Map<NodeId, ShownOverride<TPose, TData>>();
+    const proposed: ProposedNode[] = [];
     for (const handle of dispatcher.inFlight().values()) {
+      const adds = handle.previewAdds?.();
+      if (adds) proposed.push(...adds);
       if (handle.previewHidesSource === false) continue;
       collect(handle, frame, (id) => scene.get(id) !== undefined, dataFor);
     }
     for (const id of shownData.keys()) {
       if (frame.get(id)?.data === undefined) shownData.delete(id);
     }
-    if (frame.size === 0) hold.drop();
-    else hold.show(frame);
+    if (frame.size === 0 && proposed.length === 0) hold.drop();
+    else hold.show(frame, proposed);
   };
 
   const unsubscribe = dispatcher.subscribe(publish);

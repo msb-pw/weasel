@@ -69,9 +69,9 @@ transport, for a page that assembles a canvas and inspects what it built.
 
 | View | Shows |
 |---|---|
-| `ToolTable` | each mounted tool: its id, hook, slot and switch key |
+| `ToolTable` | each mounted tool, and each entry a preset brings beside them: its id, hook, slot and switch key |
 | `ActionTable` | each registered action: its bindings, required deps, and whether it is enabled now |
-| `RouteTable` | every route the tools bind, with its owner's slot, modifiers and specificity |
+| `RouteTable` | every route those bind, with its owner's slot, modifiers and specificity |
 | `ConflictTable` | the routes more than one binding claims, as a tie or a hotkey action's shadow |
 | `ResolutionView` | every binding a picked input matches, in dispatch order, the winner marked and each loser's reason |
 

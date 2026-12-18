@@ -28,6 +28,6 @@ describeHold('MeshHandles', (mount, own) => {
         fireEvent.pointerUp(corner(), { clientX: 30, clientY: 30, pointerId: 1 });
       },
     },
-    changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
+    calls: { onChange, onInput },
   };
 }, { readonlyRole: false });

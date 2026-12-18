@@ -1,7 +1,7 @@
 /** What the outermost `<svg>` says about the document and does to the content it holds. */
 
 import type { Matrix, ParseResult, SvgNode } from './types';
-import { ownValue } from './cascade';
+import { ownOf } from './own';
 import { resolveLength } from './lengths';
 import { parseViewBoxAttr } from './viewBox';
 import { clipFor, type ClipTable } from './readClips';
@@ -14,8 +14,8 @@ export function wrapRoot(
 ): SvgNode[] {
   if (nodes.length === 0) return nodes;
   if (hidden) for (const n of nodes) n.hidden = true;
-  const opacity = ownValue(root, 'opacity');
-  const clip = clipFor(root, ctm, clips, onWarn);
+  const opacity = ownOf(root, 'root', 'opacity');
+  const clip = clipFor(root, 'root', ctm, clips, onWarn);
   if (opacity == null && !clip) return nodes;
   return [{ kind: 'group', children: nodes, ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}) }];
 }

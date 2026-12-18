@@ -20,6 +20,8 @@ async function readouts(values: number[]) {
     </div>,
   );
   await document.fonts.ready;
+  // A readout the font resized is restaggered the frame after its observer hears it.
+  await new Promise((r) => requestAnimationFrame(r));
   await new Promise((r) => requestAnimationFrame(r));
   return [...container.querySelectorAll('[data-readout="below"]')].map((e) => e.getBoundingClientRect());
 }

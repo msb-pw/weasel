@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
-import type { RenderLayer } from 'core/layers/render';
+import { type RedrawSource, type RenderLayer } from 'core/layers/render';
 import type { PaintOverrides } from '../paintOverrides';
 import type { Dispatcher } from '@weasel-js/routing';
 import type { Affordance } from 'affordances/types';
@@ -75,6 +75,8 @@ interface SceneCanvasLayersArgs<TData, TLayer extends string, TPose> {
   lodState?: LodState;
   /** `<SceneCanvas tiles>`. */
   tiles?: Readonly<Record<string, TileOptions>>;
+  /** `<SceneCanvas redrawOn>`, where what `alphaFor` consults changes. */
+  redrawOn?: readonly RedrawSource[];
 }
 
 /**
@@ -123,6 +125,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     previewIds: args.previewIds,
     ...(args.lodState ? { lodState: args.lodState } : {}),
     ...(args.tiles ? { tiles: args.tiles } : {}),
+    ...(args.redrawOn ? { redrawOn: args.redrawOn } : {}),
   });
   // Takes the scene-wired slot, so a ghosted derived node still resolves its path.
   const previewLayer = usePreviewGhostLayer<TData, TLayer, TPose>({ scene, sceneSlot, dispatcher });

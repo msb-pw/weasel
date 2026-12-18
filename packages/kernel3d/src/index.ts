@@ -30,6 +30,7 @@ export {
 } from './deps';
 export { createInsert3dDep, type Footprint, type InsertNode3d, type InsertOptions, type InsertSelection } from './insert';
 export { projectPoint } from './project';
+export { drawnNodes3d, pixelsPerUnitAt, pixelsPerUnitThrough, type Drawn3d, type DrawnNodes3dOptions } from './lod';
 export {
   aimOf3d, aimSpace3d, cameraOfAim3d, type Aim3d, type Aim3dOptions, type Frustum3d,
 } from './aim';

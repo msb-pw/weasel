@@ -24,7 +24,7 @@ export type { TrimmedPath, TrimmedRun, TrimmedRunsOptions } from './trim/trimmed
 export { CLIP_CUT, CLIP_OPEN, CLIP_WHOLE, clipRibbon } from './trim/clipRibbon';
 export type { ClipRibbon, ClipRibbonOptions, ClipSubpath } from './trim/clipRibbon';
 export { clipWindow } from './trim/clipWindow';
-export type { ClipWindow } from './trim/clipWindow';
+export type { ClipRange, ClipWindow } from './trim/clipWindow';
 export type { InsetLength, MeasuredLength } from './tessellate/insets';
 export {
   screenSpaceKey, strokeMetricOf, metricKey, polylineIntoMetric, polylineOutOfMetric, sameMetric,
@@ -32,8 +32,9 @@ export {
 } from './tessellate/metric';
 export type { StrokeMetric, ScreenSpace, StrokeSpaces } from './tessellate/metric';
 
-export { markerRegistry, markerGeneration, registerMarker, getMarker, listMarkers } from './strokeMarkers';
-export type { MarkerCtx, MarkerEntry, MarkerPaint } from './strokeMarkers';
+export { markerRegistry, markerGeneration, registerMarker, getMarker, listMarkers, markerFromDrawing, markerOf } from './strokeMarkers';
+export type { MarkerCtx, MarkerEntry } from './strokeMarkers';
+export type { MarkerPaint } from '@weasel-js/paint';
 export { BUILTIN_MARKERS } from './strokeMarkerShapes';
 export { markerInset, markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 export { strokeAtScale } from './strokeAtScale';

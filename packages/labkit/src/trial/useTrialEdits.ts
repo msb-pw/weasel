@@ -1,4 +1,5 @@
 import { useStore } from 'zustand/react';
+import type { TargetCanvas } from '../annotations/canvasTarget';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';
@@ -13,6 +14,10 @@ import { useTrialWrites } from './useTrialWrites';
 export interface TrialEditSources {
   store: LabStore;
   record: TrialRecord;
+  /** As `TrialInfo.mount`. */
+  mount: object;
+  /** The trial's canvas, for annotations that name it as a target. */
+  canvas: TargetCanvas | null;
   instrument: Instrument;
   schema: ResolvedConfig;
   /** The config as the trial ran it, reports laid over (`useTrialConfig`'s `marked`). */
@@ -33,6 +38,8 @@ export interface TrialEditSources {
 export function useTrialEdits({
   store,
   record,
+  mount,
+  canvas,
   instrument,
   schema,
   config,
@@ -45,6 +52,8 @@ export function useTrialEdits({
   const { annotations, provided, moves, targetsChanged } = useTrialMarks({
     lab: store,
     record,
+    mount,
+    canvas,
     config,
     asRun,
     capability: instrument.annotations,

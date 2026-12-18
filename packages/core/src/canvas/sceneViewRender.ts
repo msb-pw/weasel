@@ -12,7 +12,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from '../core/viewport/view';
 import type { Node, NodeId, Scene } from '../core/scene/types';
 import { wrapNodeOutput } from './wrapNodeOutput';
-import { createLodWalk, type LodOptions } from './lod/lodWalk';
+import { createLodWalk, type LodClock, type LodOptions } from './lod/lodWalk';
 import type { LodState } from './lod/lodState';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { scenePickIds } from './scenePickIds';
@@ -26,11 +26,13 @@ import { withPaintOverrides, type PaintOverrides } from './paintOverrides';
 import type { SceneViewDrawOne } from './NodeShape';
 import { paintedSceneLayers } from './sceneLayerPaint';
 import { cullDrawCommands } from '@weasel-js/renderer';
-import { sceneSubtreeCull } from './reach/sceneVisibility';
-import { paintMissesView, type PaintBoundsFn } from './paintCull';
+import { noteOnceWalk, sceneSubtreeCull } from './reach/sceneVisibility';
+import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull';
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
 import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { proposedWalkOf, withProposedLookup } from './proposedWalk';
+import type { TiledViewLayers } from './sceneViewTiles';
 
 export type { SceneViewDrawOne } from './NodeShape';
 
@@ -54,6 +56,9 @@ export interface SceneViewCull<TData, TLayer extends string, TPose> {
   height: number;
   dpr: number;
   paintBounds?: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>;
+  /** These commands are drawn once, as an export's are, so no visibility index is built for the scene's
+   *  first such draw, nor for this zoom where a coarser one's serves. */
+  once?: boolean;
 }
 
 /** What to draw into an existing canvas: the scene, the view, and the same
@@ -136,7 +141,9 @@ function sceneAsHierarchy<TData, TLayer extends string, TPose>(
  * twice; emit unrotated geometry and let the pose drive it.
  *
  * Output is one group per **visible** layer, in scene-layer order (or
- * `layers.layerOrder`), each holding one group per node on that layer.
+ * `layers.layerOrder`), each holding one group per node on that layer, all in
+ * one group under the view. `tiled` layers are drawn from their tiles in their
+ * places instead, each parting the rest into one such group below it and one above.
  */
 export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -159,62 +166,89 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
    *  draws every layer at its world pose. */
   camera: View | null = view,
   /** Level of detail for the groups, and the record of what this view drew last frame for its
-   *  hysteresis. Without a record each node takes the rung its size reaches. */
-  lod?: { options?: LodOptions; state?: LodState },
+   *  hysteresis. Without a record each node takes the rung its size reaches. A `clock` lets a change of rung fade over
+   *  frames, for a view that draws another while its record is `fading`. */
+  lod?: { options?: LodOptions; state?: LodState; clock?: LodClock },
+  /** The layers this view draws from tiles, at `size` CSS pixels. */
+  tiled?: { layers: TiledViewLayers; size: { width: number; height: number } },
 ): DrawCommand[] {
-  const shown = shownLookup(scene);
+  const shown = withProposedLookup(scene, shownLookup(scene));
   const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)));
   const derived = withPaintOverrides(overrides, derivedOnly);
   const derivedPathAt = sceneDerivedPathOf(scene);
   const drawnAt = drawnPoseOf(scene);
   const derivedPathOf = (node: Node<TData, TLayer, TPose>, pose: TPose) => derivedPathAt(nodeAsShown(scene.overrides, node), pose);
+  // Nodes painted, and those of them standing wholly in the cull rect.
+  let painted = 0;
+  const tally: CullTally = { inside: 0 };
   const wrappedDrawOne = (
     node: Node<TData, TLayer, TPose>,
     pose: TPose,
     v: View,
     rung?: string,
   ): DrawCommand[] => {
+    painted++;
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
-      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung }),
+      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: lod.state } : {}) }),
       pose,
       (alphaFor ? alphaFor(node.id) : 1) * overrideAlpha,
     );
   };
 
-  const hierarchy = sceneAsHierarchy(scene, layers);
+  const stored = sceneAsHierarchy(scene, layers);
+  const proposed = proposedWalkOf(scene);
+  const hierarchy = proposed ? proposed.over(stored) : stored;
 
   const cullRect = cull ? { x: 0, y: 0, width: cull.width, height: cull.height } : undefined;
   const culled = cullRect && cull?.paintBounds
-    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect)
+    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect, tally)
     : undefined;
+  const prune = cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect, undefined, { once: cull.once }) : undefined;
   const tree: DrawCommand[] = buildSceneTree(
     hierarchy as Parameters<typeof buildSceneTree>[0],
     wrappedDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
-    undefined,
-    derivedPathOf as unknown as Parameters<typeof buildSceneTree>[4],
-    culled as Parameters<typeof buildSceneTree>[5],
-    drawnAt
-      ? ((node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose)) as Parameters<typeof buildSceneTree>[6]
-      : undefined,
-    camera,
-    nodeShapesOf(scene),
-    cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect) as Parameters<typeof buildSceneTree>[9] : undefined,
-    createLodWalk({
-      shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}),
-    }) as Parameters<typeof buildSceneTree>[10],
+    {
+      derivedPathOf,
+      culled,
+      drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
+      camera,
+      ...(tiled ? { leave: tiled.layers.ids } : {}),
+      shapes: nodeShapesOf(scene),
+      prune: proposed ? proposed.keeping(prune) : prune,
+      lod: createLodWalk({
+        shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}), ...(lod?.clock ? { clock: lod.clock } : {}),
+      }),
+    } as unknown as Parameters<typeof buildSceneTree>[3],
   );
-  const children = cull && cullRect ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
+  if (cull?.once && cull.paintBounds) noteOnceWalk(scene, cull.paintBounds, painted);
+  // With every node painted standing in the rect, there is nothing off it to drop.
+  const seen = (cmds: DrawCommand[]): DrawCommand[] =>
+    (cull && cullRect && painted > tally.inside ? cullDrawCommands(cmds, viewToMat3(view), cullRect, cull.dpr) : cmds);
+  const inView = (cmds: DrawCommand[]): DrawCommand => ({ kind: 'group', transform: viewToMat3(view), children: cmds });
+  const out: DrawCommand[] = [];
+  let run = tree;
+  if (tiled) {
+    run = [];
+    // The walk answers a group a visible layer, in this order.
+    stored.getLayers().filter((l) => l.visible).forEach((l, i) => {
+      if (!tiled.layers.ids.has(l.id)) {
+        run.push(tree[i]!);
+        return;
+      }
+      if (run.length > 0) out.push(inView(seen(run)));
+      run = [];
+      out.push(...tiled.layers.draw(l.id, view, { ...tiled.size, dpr }));
+    });
+  }
+  const children = seen(run);
   if (extraCommands && extraCommands.length > 0) {
     for (const cmd of extraCommands) children.push(cmd);
   }
-  return [{
-    kind: 'group',
-    transform: viewToMat3(view),
-    children,
-  }];
+  if (!tiled || children.length > 0) out.push(inView(children));
+  return out;
 }
 
 /**
@@ -225,7 +259,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
  */
 export function sceneViewFrame<TData, TLayer extends string, TPose>(
   args: Omit<RenderSceneToCanvasArgs<TData, TLayer, TPose>, 'canvas' | keyof PaintOverrides>
-    & { overrides?: PaintOverrides; camera?: View | null },
+    & { overrides?: PaintOverrides; camera?: View | null; tiled?: TiledViewLayers; lod?: { options?: LodOptions; state?: LodState; clock?: LodClock } },
 ): DrawCommand[] {
   const {
     scene, view, width, height, drawOne, extraCommands, alphaFor, layerVisibility, layerOrder,
@@ -237,6 +271,8 @@ export function sceneViewFrame<TData, TLayer extends string, TPose>(
     cull ? { width, height, dpr: density, paintBounds: args.paintBounds ?? paintBoundsFor(drawOne) } : undefined,
     density,
     args.camera === undefined ? view : args.camera,
+    args.lod,
+    args.tiled ? { layers: args.tiled, size: { width, height } } : undefined,
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useIdleSettle } from './useIdleSettle';
 
@@ -7,9 +7,9 @@ export interface TextDraftTarget {
   value: string;
   /** The committed text, only when it changed: on `settle`, and once typing rests where it settles when idle. */
   onChange: (next: string) => void;
-  /** Each keystroke, and on Escape the value it last committed. */
+  /** Each keystroke, and as a draft is canceled the value it last committed. */
   onInput?: (next: string) => void;
-  /** Escape dropped a draft. */
+  /** A draft was dropped, by Escape or by a hold. */
   onCancel?: () => void;
   /** Overrides the `typing.settleWhenIdle` kit setting. */
   settleWhenIdle?: boolean;
@@ -21,7 +21,7 @@ export interface TextDraftTarget {
  * The text a field shows and how an edit to it lands: the draft shows while it
  * differs from `value`, `onInput` gets each keystroke, and the draft settles
  * through `onChange` on blur or Enter, and once typing rests where it settles when
- * idle. Escape cancels it: `onInput` gets back the value it last committed, then `onCancel` runs.
+ * idle. Escape cancels it, as does a hold that begins while it is open: `onInput` gets back the value it last committed, then `onCancel` runs.
  * `drop` discards the draft for a caller that has written it some other way.
  */
 export function useTextDraft(p: TextDraftTarget) {
@@ -45,8 +45,16 @@ export function useTextDraft(p: TextDraftTarget) {
     from.current = null;
     setDraft(null);
   };
-  const release = useLatest(drop);
-  useEffect(() => {
+  const cancel = (): void => {
+    const began = from.current;
+    drop();
+    if (began === null) return;
+    p.onInput?.(began);
+    p.onCancel?.();
+  };
+  const release = useLatest(cancel);
+  // Before the browser blurs a field this hold disables, whose settling would drop the draft unreported.
+  useLayoutEffect(() => {
     if (held) release.current();
   }, [held, release]);
   return {
@@ -72,12 +80,7 @@ export function useTextDraft(p: TextDraftTarget) {
     keyDown: (e: { key: string; target: EventTarget }) => {
       if (e.key !== 'Escape') return;
       canceled.current = true;
-      const began = from.current ?? value;
-      drop();
-      if (draft !== null) {
-        p.onInput?.(began);
-        p.onCancel?.();
-      }
+      cancel();
       (e.target as HTMLElement).blur();
     },
   };

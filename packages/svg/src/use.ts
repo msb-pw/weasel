@@ -1,10 +1,14 @@
 /** `<use>`: drawing the element it references in its place. */
 
 import type { Matrix, SvgNode } from './types';
-import { multiply, parseTransform } from './transform';
+import { multiply } from './transform';
+import { transformOf } from './cssGeometry';
+import { noteDropped } from './dropped';
+import { ownOf } from './own';
+import { clipFor, type ClipTable } from './readClips';
 import { readLength } from './lengths';
 import { imageHref } from './readImage';
-import { deriveStyle, ownValue, type StyleContext } from './cascade';
+import { deriveStyle, type StyleContext } from './cascade';
 import { fontSizeOf } from './fontSize';
 import { tagOf } from './svgTag';
 import { conditionsHold } from './conditional';
@@ -28,7 +32,7 @@ const budgets = new WeakMap<Document, number>();
 function ownSpaceOfUse(el: Element, style: StyleContext, onWarn: (m: string) => void): Matrix {
   const em = fontSizeOf(deriveStyle(style, el));
   const at: Matrix = [1, 0, 0, 1, readLength(el, 'x', 'x', 0, onWarn, em), readLength(el, 'y', 'y', 0, onWarn, em)];
-  return multiply(parseTransform(el.getAttribute('transform'), onWarn), at);
+  return multiply(transformOf(el, onWarn), at);
 }
 
 /** The user space `el` draws its target in: its transform, then its `x` and `y`. */
@@ -40,13 +44,14 @@ export function spaceOfUse(el: Element, ctm: Matrix, style: StyleContext, onWarn
 export interface UseContext {
   from: GroupPaintFrom;
   gradients: GradientTable;
+  clips: ClipTable;
   keepHidden: boolean;
 }
 
 /**
  * What `el` draws: its target under `el`'s transform, moved by its `x` and `y`,
  * inheriting from `el` rather than from where the target sits. A `<symbol>`
- * draws its children through its own transform and opacity, when its conditions hold, hidden ones only under
+ * draws its children through its own transform, clip, and opacity, when its conditions hold, hidden ones only under
  * `keepHidden`. `draw` lowers one element.
  */
 export function parseUse(
@@ -69,13 +74,13 @@ export function parseUse(
   // `draw` drops or keeps a hidden or failing target as it would any element; a symbol's children are drawn without it, so here.
   const symbol = tagOf(target) === 'symbol';
   if (symbol && !conditionsHold(target)) return null;
-  const hiddenSymbol = symbol && ownValue(target, 'display') === 'none';
+  const hiddenSymbol = symbol && ownOf(target, 'symbol', 'display') === 'none';
   if (hiddenSymbol && !at.keepHidden) return null;
   if (!spend(el.ownerDocument, target, onWarn)) return null;
   enterUse(el, target);
   try {
     if (!symbol) return draw(target, m, inner, from);
-    const drawn = drawSymbol(target, m, inner, from, at.gradients, draw, onWarn);
+    const drawn = drawSymbol(target, m, inner, from, at, draw, onWarn);
     if (hiddenSymbol) for (const n of drawn) n.hidden = true;
     return drawn;
   } finally {
@@ -83,19 +88,21 @@ export function parseUse(
   }
 }
 
-/** A `<symbol>`'s children, through its own transform and under its own paint and opacity. */
+/** A `<symbol>`'s children, through its own transform and under its own paint, clip, and opacity. */
 function drawSymbol(
-  symbol: Element, ctm: Matrix, style: StyleContext, from: GroupPaintFrom, gradients: GradientTable, draw: Draw,
+  symbol: Element, ctm: Matrix, style: StyleContext, from: GroupPaintFrom, { gradients, clips }: Pick<UseContext, 'gradients' | 'clips'>, draw: Draw,
   onWarn: (m: string) => void,
 ): SvgNode[] {
   if (symbol.hasAttribute('viewBox')) onWarn('<symbol> viewBox is not modeled; its children are not rescaled');
-  const own = parseTransform(symbol.getAttribute('transform'), onWarn);
+  const own = transformOf(symbol, onWarn);
   const symbolStyle = deriveStyle(style, symbol);
+  noteDropped(symbol, 'symbol', symbolStyle);
   const childFrom = contentPaintFrom(symbol, from, symbolStyle, own, gradients);
   const m = multiply(ctm, own);
   const drawn = Array.from(symbol.children).flatMap((c) => draw(c, m, symbolStyle, childFrom) ?? []);
-  const opacity = ownValue(symbol, 'opacity');
-  return opacity == null ? drawn : [{ kind: 'group', children: drawn, opacity }];
+  const opacity = ownOf(symbol, 'symbol', 'opacity');
+  const clip = clipFor(symbol, 'symbol', m, clips, onWarn);
+  return opacity == null && !clip ? drawn : [{ kind: 'group', children: drawn, ...(clip ? { clip } : {}), ...(opacity != null ? { opacity } : {}) }];
 }
 
 /**

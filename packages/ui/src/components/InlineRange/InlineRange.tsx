@@ -2,7 +2,7 @@ import { type CSSProperties, forwardRef, type InputHTMLAttributes, type Keyboard
 import { mergeRefs } from 'react-aria';
 import s from './InlineRange.module.css';
 import { thumbValue } from './thumbValue';
-import { useRangeEdit, type RangeEditProps } from './useRangeEdit';
+import { useRangeEdit, VALUE_KEYS, type RangeEditProps } from './useRangeEdit';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
@@ -15,6 +15,9 @@ export type InlineRangeProps = Omit<
   value: number;
   min?: number;
   max?: number;
+  /** `value` is only where to draw the thumb, for a field that holds none: an edit that lands on it is still a change, and
+   *  a canceled one calls `onValueCancel` alone, with no value to put back. */
+  unset?: boolean;
   /** Paint the track up to the thumb in the accent. Default true; `false` leaves the plain track. */
   fill?: boolean;
   /** Where to draw a 1px mark on the track, each a 0..1 fraction of it, under the thumb's center at that fraction. */
@@ -40,8 +43,6 @@ function marksStyle(marks: readonly number[]): Record<string, string> {
 
 /** The fill's edge, under the thumb's center as {@link marksStyle} places a mark: `t/2 + f·(W − t)` of the content box. */
 const fillAt = (f: number) => `calc(${f * 100}% + ${0.5 - f} * var(--wzl-slider-thumb-size))`;
-
-const VALUE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
 const NOOP = () => {};
 
@@ -83,13 +84,13 @@ export const InlineRange = forwardRef(function InlineRange(
   ref: Ref<HTMLInputElement>,
 ) {
   const {
-    value: given, min = 0, max = 100, fill = true, marks, className, style, disabled, disabledReason, readOnly, readOnlyReason,
+    value: given, min = 0, max = 100, unset = false, fill = true, marks, className, style, disabled, disabledReason, readOnly, readOnlyReason,
     onValueInput, onValueChange, onValueCancel, ...own
   } = props;
   const field = useFieldControl({ id: own.id, 'aria-label': own['aria-label'], 'aria-labelledby': own['aria-labelledby'], 'aria-describedby': own['aria-describedby'] });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
   const thumb = (v: number) => thumbValue(v, min, max, own.step);
-  const edit = useRangeEdit(given, { onValueInput, onValueChange, onValueCancel }, hold.refuses, thumb);
+  const edit = useRangeEdit(given, hold.callbacks({ onValueInput, onValueChange, onValueCancel }), hold.refuses, thumb, unset);
   const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
   const value = edit.shown;
   const named = { ...own, onChange: own.onChange ?? NOOP, ...field };

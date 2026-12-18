@@ -9,10 +9,11 @@
 import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
-import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, type PoseDescriptor, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, finiteFrame, quantizedPreview } from '@weasel-js/core';
+import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
-import { beginDragSnap, snappedDelta } from '../move/dragSnap';
+import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
+import { beginDragSnap, snapLanding, snappedDelta, type DragSnap } from '../move/dragSnap';
 import { createEmitter } from '@weasel-js/registry';
 import { selectPressedBody } from '../move/selectPressedBody';
 import * as coreOps from '@weasel-js/core/ops';
@@ -33,6 +34,10 @@ interface CloneScratch {
   originPoses: Map<NodeId, unknown>;
   /** The view the invocation started with, read for `planeOf`. */
   view: unknown;
+  /** The drag's snapping, whose landing the first copy takes exactly. */
+  snap: DragSnap;
+  /** The first copy's change for the last delta asked about, which leads the rest. */
+  led: { readonly dx: number; readonly dy: number; readonly landing: unknown; readonly lead: TranslateLead<unknown> } | null;
   /** Running drag delta — updated each onMove, applied once at commit. */
   currentDelta: { dx: number; dy: number };
   /** Preview poses keyed by the original's id: the copies have no ids yet. */
@@ -42,14 +47,33 @@ interface CloneScratch {
   applyOps?: (ops: Op[], label: string) => void;
 }
 
+/** How a drag of `(dx, dy)` moves the first copy, in the edited plane: what every other copy is moved by, as in a move. */
+function leadOf(scratch: CloneScratch, dx: number, dy: number): TranslateLead<unknown> | undefined {
+  const landing = snapLanding(scratch.snap, dx, dy);
+  const last = scratch.led;
+  if (last && last.dx === dx && last.dy === dy && last.landing === landing) return last.lead;
+  const first = scratch.ids.find((id) => scratch.originPoses.has(id));
+  if (first === undefined) return undefined;
+  const from = scratch.originPoses.get(first);
+  const lead = { from, to: translatePoseViaDescriptor(from, dx, dy, scratch.descriptorOf(first), undefined, landing) };
+  scratch.led = { dx, dy, landing, lead };
+  return lead;
+}
+
+/** Where the copy of `id` lands for a drag of `(dx, dy)`, in the edited plane. */
+function landedInPlane(scratch: CloneScratch, id: NodeId, dx: number, dy: number): unknown {
+  const origin = scratch.originPoses.get(id);
+  return origin === undefined
+    ? undefined
+    : translatePoseViaDescriptor(origin, dx, dy, scratch.descriptorOf(id), leadOf(scratch, dx, dy));
+}
+
 /** Where the copy of `id` lands for a drag of `(dx, dy)`, in world. */
 function landedWorld(scratch: CloneScratch, id: NodeId, dx: number, dy: number): unknown {
-  const origin = scratch.originPoses.get(id);
+  const moved = landedInPlane(scratch, id, dx, dy);
   const node = scratch.scene.get(id);
-  if (origin === undefined || !node) return undefined;
-  const d = scratch.descriptorOf(id);
-  const moved = translatePoseViaDescriptor(origin, dx, dy, d);
-  return carryPose(d, moved, planeOf(scratch.view, node.layer));
+  if (moved === undefined || !node) return undefined;
+  return carryPose(scratch.descriptorOf(id), moved, planeOf(scratch.view, node.layer));
 }
 
 /** Where the copy of `id` lands for a drag of `(dx, dy)`, as stored: `null` in a singular frame. */
@@ -68,17 +92,24 @@ function rootOf(scratch: CloneScratch, id: NodeId): NodeId {
 
 type Placement = Parameters<CloneEnd['copyOps']>[0];
 
+/** How far copies land from their sources, and the world change of the one that leads. */
+interface CopyRepeat {
+  readonly dx: number;
+  readonly dy: number;
+  readonly lead?: TranslateLead<unknown>;
+}
+
 /** How far a placement moves the copy of `root` from where the drag alone leaves it, in world. */
 function placementShift(
   scratch: CloneScratch, root: NodeId, placement: Placement, dx: number, dy: number,
-): { dx: number; dy: number } {
+): CopyRepeat {
   const placed = placement.poses.get(root);
   if (placed === undefined) return { dx: 0, dy: 0 };
   const d = scratch.descriptorOf(root);
   const dragged = landedWorld(scratch, root, dx, dy) ?? translatePoseViaDescriptor(scratch.frame.world(root), dx, dy, d);
   const to = d.getBounds(placed);
   const from = d.getBounds(dragged);
-  return { dx: to.x - from.x, dy: to.y - from.y };
+  return { dx: to.x - from.x, dy: to.y - from.y, lead: { from: dragged, to: placed } };
 }
 
 /** The ops making the copies where the drag left them and selecting them;
@@ -111,7 +142,7 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
       const world = landedWorld(scratch, id, dx, dy);
       if (world === undefined) return node.pose;
       const shift = placementShift(scratch, rootOf(scratch, id), placement, dx, dy);
-      return kept(scratch.frame.localUnder(parent ?? null, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id))), node.pose);
+      return kept(scratch.frame.localUnder(parent ?? null, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
     },
     'Clone',
     parent,
@@ -122,16 +153,19 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
 }
 
 /** How far the copies a `placement` lands sit from their sources, when every root moved alike; else null. */
-function placedOffset(scratch: CloneScratch, placement: Placement | undefined): { dx: number; dy: number } | null {
+function placedOffset(scratch: CloneScratch, placement: Placement | undefined): CopyRepeat | null {
   const { dx, dy } = scratch.currentDelta;
-  if (placement === undefined) return { dx, dy };
+  const first = scratch.ids.find((id) => scratch.originPoses.has(id));
+  const to = first && (placement?.poses.get(first) ?? landedWorld(scratch, first, dx, dy));
+  const led = first === undefined || to === undefined ? {} : { lead: { from: scratch.frame.world(first), to } };
+  if (placement === undefined) return { dx, dy, ...led };
   let offset: { dx: number; dy: number } | null = null;
   for (const root of scratch.ids) {
     const shift = placementShift(scratch, root, placement, dx, dy);
     if (offset === null) offset = { dx: dx + shift.dx, dy: dy + shift.dy };
     else if (offset.dx !== dx + shift.dx || offset.dy !== dy + shift.dy) return null;
   }
-  return offset;
+  return offset && { ...offset, ...led };
 }
 
 /** Commit the drag: a behavior's ops when one claims it, else the copies,
@@ -140,7 +174,7 @@ function placedOffset(scratch: CloneScratch, placement: Placement | undefined): 
  *  moved by one offset. */
 function commitClone(
   scratch: CloneScratch, behaviors: CloneBehaviors, selection: OperandsDep,
-): { committed: boolean; repeat: { dx: number; dy: number } | null } {
+): { committed: boolean; repeat: CopyRepeat | null } {
   // False when a container refused the copies: the scene reverted them.
   const apply = (ops: Op[]): boolean => {
     if (!scratch.applyOps) return scratch.scene.applyBatch(ops, 'Clone', defaultCommitAdapter(scratch.scene, operandMethods(selection)));
@@ -207,23 +241,26 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
 
       if (originPoses.size === 0) { restore(); return {}; }
 
+      const roots = rootsAmong(scene, ids);
+      // The source stays put, so it is something the copy can line up with.
+      const snap = beginDragSnap(ctx, roots, []);
       const scratch: CloneScratch = {
-        ids: rootsAmong(scene, ids),
+        ids: roots,
         scene,
         descriptorOf,
         frame,
         originPoses,
         view: ctx.deps.view,
+        snap,
+        led: null,
         currentDelta: { dx: 0, dy: 0 },
         previews: new Map<NodeId, unknown>(),
         applyOps,
       };
-      const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, descriptorOf);
-      // The source stays put, so it is something the copy can line up with.
-      const snap = beginDragSnap(ctx, scratch.ids, []);
+      const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
 
       const show = (moveCtx: InvocationCtx): void => {
-        const next = finiteFrame({ delta: scratch.currentDelta, previews: scratch.previews }, moveCtx, () => {
+        const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, behaviors.gctx, moveCtx, () => {
           const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
           const previews = new Map<NodeId, unknown>();
           if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
@@ -261,12 +298,14 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         subscribe: (changed) => shown.subscribe(changed),
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
+          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+          let told = false;
           try {
-            // A release past the last move gets a frame of its own, so the copies land where it let go.
-            if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== lastMove?.world.x || endCtx.world.y !== lastMove?.world.y)) {
+            if (reason === 'commit' && endCtx.drag && releaseMoved(lastMove ?? ctx, endCtx, lastMove !== null)) {
               lastMove = endCtx;
               show(endCtx);
             }
+            told = true;
             const { dx, dy } = scratch.currentDelta;
             // A zero-delta drag makes no clone, so its behaviors are canceled.
             if (reason === 'commit' && (dx !== 0 || dy !== 0)) {
@@ -275,11 +314,18 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
               if (commit.repeat) recordTransform(scene, { kind: 'duplicate', ...commit.repeat }, selection.get());
               else if (committed) forgetTransform(scene);
             } else runBehaviorCancel(behaviors.list, behaviors.gctx);
+          } catch (err) {
+            // A release whose last frame threw cancels the behaviors, so what they started ends with the gesture.
+            if (!told) cancelQuietly(behaviors.list, behaviors.gctx);
+            throw err;
           } finally {
             behaviors.gctx.refresh = undefined;
-            snap.snap?.end();
-            scratch.previews.clear();
-            runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
+            try {
+              snap.snap?.end();
+            } finally {
+              scratch.previews.clear();
+              runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
+            }
           }
         },
         previewIds: () => scratch.previews.keys(),

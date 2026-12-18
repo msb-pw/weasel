@@ -1,7 +1,7 @@
 /** What a headless render or an export draws short of what it was asked for, and why. */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { getProgramSource, imageStatus, isPaintKindKnown } from '@weasel-js/renderer';
-import { getMarker, markerKeyOf } from '@weasel-js/stroke';
+import { markerKeyOf, markerOf } from '@weasel-js/stroke';
 import { renderNeeds } from './renderNeeds';
 
 /**
@@ -51,19 +51,17 @@ export function reportCommandLosses(commands: readonly DrawCommand[], images: re
       report({ kind: 'shader', subject: id, message: `the shader program "${id}" has no GLSL source; what it draws is left out` });
     }
   }
-  for (const key of markerKeys(commands)) {
-    if (getMarker(key) === undefined) {
-      report({ kind: 'marker', subject: key, message: `no marker "${key}" is registered; the heads it names are left out` });
-    }
+  for (const key of unknownMarkerKeys(commands)) {
+    report({ kind: 'marker', subject: key, message: `no marker "${key}" is registered; the heads it names are left out` });
   }
 }
 
-function markerKeys(commands: readonly DrawCommand[], out = new Set<string>()): Set<string> {
+function unknownMarkerKeys(commands: readonly DrawCommand[], out = new Set<string>()): Set<string> {
   for (const c of commands) {
-    if (c.kind === 'group') markerKeys(c.children, out);
+    if (c.kind === 'group') unknownMarkerKeys(c.children, out);
     else if (c.kind === 'path' && c.stroke) {
       for (const ref of [c.stroke.markerStart, c.stroke.markerMid, c.stroke.markerEnd]) {
-        if (ref !== undefined) out.add(markerKeyOf(ref));
+        if (ref !== undefined && markerOf(ref) === undefined) out.add(markerKeyOf(ref));
       }
     }
   }

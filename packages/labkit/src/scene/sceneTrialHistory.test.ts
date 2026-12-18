@@ -156,6 +156,7 @@ describe('sceneTrialHistory', () => {
     scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
     const guides: Op = {
       name: TRIAL_GUIDES_OP,
+      sessionOnly: true,
       label: 'guides.change',
       apply: () => {},
       invert: () => guides,

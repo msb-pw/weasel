@@ -90,7 +90,7 @@ describe('buildSceneTree', () => {
     fc.assert(fc.property(sceneSpec, fc.constantFrom(...LAYERS), (spec, layer) => {
       const adapter = sceneToAdapter(buildScene(spec)) as never;
       const full = buildSceneTree(adapter, draw as never, VIEW);
-      const one = buildSceneTree(adapter, draw as never, VIEW, layer);
+      const one = buildSceneTree(adapter, draw as never, VIEW, { forLayer: layer });
       const shown = LAYERS.filter((l) => layerOf(spec, l).visible);
       expect(one).toEqual(shown.includes(layer) ? [full[shown.indexOf(layer)]] : []);
       if (flatten(one).length > 0) some++;
@@ -106,7 +106,7 @@ describe('buildSceneTree', () => {
       const calls: string[] = [];
       const counted = (node: { id: string }, pose: Rect) => { calls.push(node.id); return draw(node, pose); };
       const full = flatten(buildSceneTree(adapter, draw as never, VIEW));
-      const kept = flatten(buildSceneTree(adapter, counted as never, VIEW, undefined, undefined, culled as never));
+      const kept = flatten(buildSceneTree(adapter, counted as never, VIEW, { culled: culled as never }));
       expect(kept).toEqual(full.filter((p) => !culled(p)));
       expect([...calls].sort()).toEqual(kept.map((p) => p.id).sort());
       if (kept.length < full.length && kept.length > 0) culledSome++;

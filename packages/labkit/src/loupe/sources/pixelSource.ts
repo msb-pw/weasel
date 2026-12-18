@@ -3,6 +3,7 @@ import {
   type CanvasSource,
   canvasPixelSource,
   createSampler,
+  imageSizeOf,
   type LoupePoint,
   sourceRegion,
 } from '@weasel-js/loupe';
@@ -10,7 +11,6 @@ import { contentBoxOf } from '@weasel-js/routing';
 import {
   drawSourceLens,
   hasArea,
-  imageSizeOf,
   type LoupeSource,
   resolveLoupeSource,
   sourceBoxIn,

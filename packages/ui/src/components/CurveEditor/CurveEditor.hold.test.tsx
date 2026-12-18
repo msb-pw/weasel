@@ -39,7 +39,7 @@ describeHold('CurveEditor', (mount, own) => {
     targets: () => [svg(), ...anchors()],
     described: () => [svg()],
     paths: curvePaths,
-    changed: () => onInput.mock.calls.length + onChange.mock.calls.length > 0,
+    calls: { onInput, onChange },
   };
 }, { ariaHeld: false });
 
@@ -55,7 +55,7 @@ describeHold('LayeredCurveEditor', (mount, own) => {
     targets: () => [svg(), ...anchors()],
     described: () => [svg()],
     paths: curvePaths,
-    changed: () => onChange.mock.calls.length > 0,
+    calls: { onChange },
   };
 }, { ariaHeld: false });
 
@@ -98,8 +98,10 @@ it('cancels a drag in flight when the editor is held', () => {
     <CurveEditor value={POINTS} onInput={onInput} onChange={onChange} onCancel={onCancel} readOnly={readOnly} width={200} height={100} />
   );
   const { rerender } = render(editor(false));
-  fireEvent.pointerDown(document.querySelectorAll('[data-anchor-index]')[1]!, { clientX: 100, clientY: 50, pointerId: 1 });
+  fireEvent.pointerDown(document.querySelectorAll('[data-anchor-index]')[1]!, { clientX: 100, clientY: 50, pointerId: 1, buttons: 1 });
+  fireEvent.pointerMove(document, { clientX: 110, clientY: 40, pointerId: 1, buttons: 1 });
   rerender(editor(true));
+  expect(onInput.mock.calls.at(-1)![0]).toEqual(POINTS);
   expect(onCancel).toHaveBeenCalledTimes(1);
   onInput.mockClear();
   fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1, buttons: 1 });

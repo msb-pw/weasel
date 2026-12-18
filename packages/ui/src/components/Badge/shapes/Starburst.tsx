@@ -1,5 +1,6 @@
 import type { ShapeModule } from '../types';
-import { clampParam, finiteOr, repeatCount, withDefaults } from './params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam, repeatCount, withDefaults } from './params';
 import { DEG_TO_RAD, lerp, trimNumber } from '@weasel-js/geom';
 
 /** What `shapeParams` takes on a `starburst` badge. */

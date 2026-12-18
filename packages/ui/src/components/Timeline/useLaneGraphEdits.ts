@@ -2,74 +2,110 @@ import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'r
 import { useLatest } from '@weasel-js/react';
 import { type Keyframe } from '@weasel-js/animator';
 import { deepEqual } from '@weasel-js/registry';
-import { applyKeyframeDrag, type KeyframeLayerState } from '../CurveEditor/createKeyframeLayer';
+import type { Edit } from '@weasel-js/ui-input';
+import { applyKeyframeDrag, type KeyframeDrag, type KeyframeLayerState } from '../CurveEditor/createKeyframeLayer';
+import type { KeyPatch } from './keyPart';
 import type { LaneGraphProps } from './LaneGraph';
+import type { RulerMap } from './rulerMap';
+import { useDrawn } from './useTrackEdits';
+
+/** A press that took a key or a handle, until the layer reports how it ended. */
+interface GraphDrag {
+  /** Null where the timeline takes no edit. */
+  edit: Edit<KeyPatch> | null;
+  /** It began while another key was held, so nothing it sends is heard. */
+  ignored: boolean;
+  moved: boolean;
+  /** Where the keys sat on the ruler at the press. */
+  map: RulerMap;
+}
+
+/** The key an edit of the plot changed: its index before, and what it changed to. */
+function changedKey(before: readonly Keyframe<number>[], after: readonly Keyframe<number>[]): { index: number; to: Keyframe<number> } | null {
+  const [was, now] = [new Set(before), new Set(after)];
+  const to = after.find((k) => !was.has(k));
+  const index = before.findIndex((k) => !now.has(k));
+  return to && index !== -1 ? { index, to } : null;
+}
+
+const patchOf = (drag: KeyframeDrag): KeyPatch =>
+  (drag.kind === 'key' ? { t: drag.t, value: drag.value } : { easing: { bezier: drag.bezier } });
 
 /**
- * A graph lane's keyframe layer state and its edit protocol: what the layer's input, commit, and cancel report to the
- * lane, and the state the layer draws, held apart from `keys` while a gesture is in flight. `host` goes on the element
- * around the plot: a double-click whose presses took a key or handle, by the layer's own hit test, which reaches past
+ * A graph lane's keyframe layer state, and what the layer's input, commit and cancel make of the timeline's edit. The
+ * layer edits the lane's whole key list; the timeline's edit is of the one key that changed. The layer draws the keys
+ * as they were at the press while a drag runs, placed on the ruler by `map`. `host` goes on the element around the plot: a double-click whose presses took a key or handle, by the layer's own hit test, which reaches past
  * the mark's element, goes no further, so it inserts no key beside it.
  */
 export function useLaneGraphEdits(props: LaneGraphProps) {
-  const { keys, selection, selectedSegment, onSelect, onSelectSegment, onKeysInput, onKeysChange, onCancel, edits = true, putsBack } = props;
+  const { keys, map, selection, selectedSegment, onSelect, onSelectSegment, laneEdits, onLanded } = props;
   const committed = useMemo<KeyframeLayerState>(
     () => ({ keys, selectedKey: selection, selectedSegment, drag: null }),
     [keys, selection, selectedSegment],
   );
   // Held only while a gesture is in flight, so a consumer echoing live input
   // back through `keys` cannot move the keys out from under the drag.
-  const [live, setLive] = useState<KeyframeLayerState | null>(null);
-  // The keys a previewed drag began from, to put back if it is canceled.
-  const previewed = useRef<readonly Keyframe<number>[] | null>(null);
-  // Whether the gesture in flight has moved a handle, so its cancel is reported; a key drag's preview says so for it.
-  const edited = useRef(false);
-  const state = live ?? committed;
+  const [live, setLive] = useState<{ state: KeyframeLayerState; edit: Edit<KeyPatch>; map: RulerMap } | null>(null);
+  const dragged = live?.edit.open ? live : null;
+  const state = dragged?.state ?? committed;
   const stateRef = useLatest(state);
   const pressedMark = useRef(false);
+  const drag = useRef<GraphDrag | null>(null);
+  const mounted = useDrawn(true);
+
+  const begin = (on: KeyframeDrag): Edit<KeyPatch> | null => {
+    const own = { live: () => mounted.current, landed: onLanded };
+    return on.kind === 'key' ? laneEdits.begin(on.index, ['t', 'value'], own) : laneEdits.begin(on.segment, ['easing'], own);
+  };
 
   const onLayerChange = (next: KeyframeLayerState): void => {
     const prev = stateRef.current;
     if (next.drag) pressedMark.current = true;
-    // A refused drag's release re-sorts keys that never moved, and its selection with them.
-    if (!edits && !deepEqual(next.keys, prev.keys)) { setLive(null); return; }
+    if (!drag.current) {
+      const ignored = laneEdits.active;
+      if (next.drag) drag.current = { edit: ignored ? null : begin(next.drag), ignored, moved: false, map };
+      if (ignored) return;
+    }
+    const now = drag.current;
+    if (now?.ignored) return;
     // An edit's settled keys arrive here ahead of its commit, which reports their selection: an index into them, not
     // into the keys the consumer still holds.
-    if (!next.drag && !deepEqual(next.keys, prev.keys)) { setLive(null); return; }
+    if (!next.drag && !deepEqual(next.keys, prev.keys)) return;
     if (next.selectedKey !== null && next.selectedKey !== prev.selectedKey) onSelect(next.selectedKey);
     if (next.selectedSegment !== null && next.selectedSegment !== prev.selectedSegment) onSelectSegment?.(next.selectedSegment);
-    if (!next.drag || !edits) { setLive(null); return; }
-    setLive(next);
-    const applied = applyKeyframeDrag(next);
-    if (applied.keys === next.keys) return;
+    if (!next.drag || !now?.edit) { setLive(null); return; }
+    setLive({ state: next, edit: now.edit, map: now.map });
+    now.moved ||= applyKeyframeDrag(next).keys !== next.keys;
+    if (!now.moved) return;
     // A handle drag writes a fresh easing spec per move; publishing those
     // would grow the consumer's easing cache by one entry per pixel.
-    if (next.drag.kind !== 'key') { edited.current = true; return; }
-    // With no one taking input, a key drag sends no preview and so has none to cancel.
-    if (!onKeysInput) return;
-    previewed.current ??= prev.keys;
-    onKeysInput(applied.keys, applied.selectedKey ?? undefined);
+    if (next.drag.kind === 'key') now.edit.input(patchOf(next.drag));
+    else now.edit.draft(patchOf(next.drag));
   };
 
-  const onLayerCancel = (): void => {
+  const settle = (): GraphDrag | null => {
+    const now = drag.current;
+    drag.current = null;
     setLive(null);
-    const from = previewed.current;
-    const was = edited.current;
-    previewed.current = null;
-    edited.current = false;
-    if (putsBack && !putsBack()) return;
-    if (from) onKeysInput?.(from);
-    if (was || from) onCancel?.();
+    return now;
   };
-
-  // A gesture that changed only the selection leaves its keys as they were, so a preview it sent is put back.
+  const onLayerCancel = (): void => {
+    const now = settle();
+    // A lane on its way out leaves it to the timeline, which knows what the render that dropped it brought.
+    if (mounted.current) now?.edit?.cancel();
+  };
+  // A gesture that changed only the selection leaves its keys as they were, which puts back a preview it sent.
   const onLayerCommit = (next: KeyframeLayerState, prev: KeyframeLayerState): void => {
-    if (edits && !deepEqual(next.keys, prev.keys)) {
-      setLive(null);
-      previewed.current = null;
-      edited.current = false;
-      onKeysChange(next.keys, next.selectedKey);
-    } else onLayerCancel();
+    const now = settle();
+    const changed = changedKey(prev.keys, next.keys);
+    if (now) {
+      if (now.edit) now.edit.commit(changed ? pick(changed.to, now.edit.from) : now.edit.from);
+      return;
+    }
+    if (!changed) return;
+    const { t, value, easing } = changed.to;
+    const eased = prev.keys[changed.index]!.easing !== easing;
+    laneEdits.step(changed.index, eased ? { easing } : { t, value }, onLanded);
   };
 
   const host = {
@@ -77,5 +113,9 @@ export function useLaneGraphEdits(props: LaneGraphProps) {
     onDoubleClick: (e: ReactMouseEvent): void => { if (pressedMark.current) e.stopPropagation(); },
   };
 
-  return { state, host, onLayerChange, onLayerCancel, onLayerCommit };
+  return { state, map: dragged?.map ?? map, host, onLayerChange, onLayerCancel, onLayerCommit };
 }
+
+/** `key`'s values for the fields `patch` names. */
+const pick = (key: Keyframe<number>, patch: KeyPatch): KeyPatch =>
+  Object.fromEntries(Object.keys(patch).map((f) => [f, key[f as keyof KeyPatch]]));

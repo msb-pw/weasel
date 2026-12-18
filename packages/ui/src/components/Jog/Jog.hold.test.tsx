@@ -22,6 +22,6 @@ describeHold('Jog', (mount, own) => {
       'next button': press('Next step'),
       'scrubber key': () => fireEvent.keyDown(scrubber(), { key: 'ArrowRight' }),
     },
-    changed: () => onStep.mock.calls.length + onPlayingChange.mock.calls.length + onSeek.mock.calls.length > 0,
+    calls: { onStep, onPlayingChange, onSeek },
   };
 }, { ariaHeld: false });

@@ -11,6 +11,8 @@
  */
 export { useGestureDispatcher } from './interactions/dispatcher/useGestureDispatcher';
 export { usePageActions } from './interactions/dispatcher/usePageActions';
+export { useControlDrags, type StartControlDrag } from './interactions/controlDrag/useControlDrags';
+export type { ControlDragPress } from './interactions/controlDrag/controlDragInput';
 export type {
   UseGestureDispatcherOptions, DispatcherChannels, HeldPointerFeed,
 } from './interactions/dispatcher/useGestureDispatcher';
@@ -65,5 +67,6 @@ export type { ElementSize, ElementSizeOptions } from './viewport/useElementSize'
 export {
   useCanvasToolOptionValues, useToolOptionParams, useToolOptionTunings, useToolOptionValues,
 } from './tools/useToolOptionValues';
-export { useContributions, useOffhandAction } from './contributions/useContributions';
+export { useContributions } from './contributions/useContributions';
+export { useOffhandAction } from './contributions/useOffhandAction';
 export type { ContributionsApi, UseContributionsOptions } from './contributions/useContributions';

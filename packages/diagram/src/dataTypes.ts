@@ -177,6 +177,9 @@ export interface DataContainer {
   /** Where it stands and how big it is, in world units. A pool's size along
    *  its stack is shared by the lanes that give no `size`. */
   box?: Rect;
+  /** The size layout gave the box, where nobody set one. While `box` has this size, it is layout's and not the
+   *  author's, which an export that cannot hold a size says nothing of. */
+  laidOut?: { width: number; height: number };
   /** Layout leaves its box where it is. */
   pinned?: boolean;
   /** The theme role it is drawn in. Unset, a container takes the theme's
@@ -192,6 +195,8 @@ export interface DataLane {
   label?: string;
   /** Its depth along the pool's stack, in world units. */
   size?: number;
+  /** The `size` layout gave it, where nobody set one, as `DataContainer.laidOut`. */
+  laidOut?: number;
   /** Node ids and container ids, claimed as a container's are. */
   members?: readonly string[];
   /** Colors of its own, as a container's. A lane draws no fill. */
@@ -270,7 +275,7 @@ export interface DiagramSceneData {
   bodyRow?: number;
   /** On a header's `aside` text, which shares its title's `bodyRow`. */
   bodyAside?: true;
-  /** A body's `field` row: the label its `text` starts with, as `"label: value"`. */
+  /** A body's `field` row, or a cluster's: the label its `text` starts with, as `"label: value"`. */
   bodyField?: string;
   /** On a port label of a body: the id of the port it names, which it moves with when the body is resized. */
   bodyPort?: string;

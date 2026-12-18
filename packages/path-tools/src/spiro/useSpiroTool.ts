@@ -60,7 +60,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     if (scratch.points.length === 0) follower.unfollow();
     const at = scratch.points.length > 0 ? follower.pointer()?.get() ?? null : null;
     if (!at) snaps.stop();
-    const p = at ? snaps.trail(followed?.snap, at.world, scratch.points.at(-1)) : null;
+    const p = at ? snaps.trail(followed?.snap, at.world, scratch.points.at(-1), snapMods({ modifiers: follower.held()?.get() ?? NO_KEYS })) : null;
     scratch.cursor = p ? { ...p, kind: 'smooth' } : null;
     scratch.closeHint = p !== null && nearFirst(p.x, p.y);
     host.repaint();
@@ -83,14 +83,14 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
       id: 'spiro.placePoint',
       label: 'Spiro — place point',
       eligible: { capability: 'path.create' },
-      requires: ['view', 'pointer', 'insert', 'operands', 'snap'],
+      requires: ['view', 'pointer', 'heldModifiers', 'insert', 'operands', 'snap'],
       invoker: {
         timing: 'immediate',
         run: (deps, p) => {
           const press = p?.press;
           if (!press) return;
           followed = deps;
-          follower.follow(deps.pointer);
+          follower.follow(deps.pointer, deps.heldModifiers);
           const mods = snapMods({ modifiers: p.mods ?? NO_KEYS });
           const at = snaps.place(deps.snap, press, mods, s().points.at(-1)).point;
           if (nearFirst(at.x, at.y)) return commit(deps, true);

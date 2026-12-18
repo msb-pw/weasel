@@ -1,70 +1,91 @@
-import { useEffect, useRef, type HTMLAttributes } from 'react';
+import { useRef, useState, type HTMLAttributes, type RefObject } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
-import { clientToCanvasRect, contentBoxOf, openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { clientToCanvasRect, contentBoxOf, type ControlDrag, type ControlPress } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import type { Span } from '@weasel-js/ui-input';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import { holdPointer } from '../../holdPointer';
 import { msAtFraction } from './spanLayout';
 
 /** One arrow-key step, as a fraction of the window; shift takes ten. */
 const KEY_STEP = 0.01;
 
-type SeekHandlers = Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown' | 'onPointerDown'>;
+type Seek = (ms: number, held: boolean) => void;
+
+/** A strip as last rendered. */
+interface StripNow {
+  win: Span;
+  at: number;
+  onSeek: Seek | undefined;
+}
+
+/** The moment `win` shows under client `x`, across the strip drawn as `el`. */
+function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number {
+  const box = contentBoxOf(el);
+  const [x] = clientToCanvasRect(box, p.x, p.y);
+  return msAtFraction(win, box.width > 0 ? x / box.width : 0);
+}
+
+/** The strip's one drag: a press holds at that moment and the pointer carries it on. `holding` is set while it lasts. */
+function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, holding: { current: boolean }): ControlDrag {
+  const begin = ({ at: pressed, event: { pointerId } }: ControlPress) => {
+    const el = root.current;
+    const { at: began, onSeek } = now();
+    if (!el || !onSeek || holding.current) return null;
+    holding.current = true;
+    const letGo = holdPointer(el, pointerId);
+    // The release goes to the callback that last heard the hold, even once `onSeek` is gone.
+    let heard = onSeek;
+    const seek: Seek = (ms, held) => {
+      heard = now().onSeek ?? heard;
+      heard(ms, held);
+    };
+    let last = pressed;
+    seek(msAt(el, now().win, pressed), true);
+    return {
+      move: (to: { x: number; y: number }) => {
+        // A modifier pressed over a still pointer sends its place again.
+        if (to.x === last.x && to.y === last.y) return;
+        last = to;
+        seek(msAt(el, now().win, to), true);
+      },
+      end: (_: 'commit' | 'cancel', release?: { at: { x: number; y: number } }) => {
+        holding.current = false;
+        letGo();
+        seek(release ? msAt(el, now().win, release.at) : began, false);
+      },
+      // Without `onSeek` the hold is let go, as it is on unmount.
+      live: () => now().onSeek !== undefined,
+    };
+  };
+  return { id: 'strip.seek', label: 'Seek', opens: 'press', begin };
+}
 
 /**
- * The strip's handlers as a slider: a primary press holds at that moment and a drag of that pointer follows it,
+ * The strip on `root` as a slider: a primary press holds at that moment and a drag of that pointer follows it,
  * both sent with `held`; letting go sends the last moment without it, and a lost pointer or Escape sends back,
- * without it, where the press began. Other pointers, and the keys, are ignored while one holds. The arrows step,
- * Home and End go to either end. None without `onSeek`.
+ * without it, where the press began. Other pointers, and the keys, are ignored while one holds. The handler answered
+ * takes the keys: the arrows step, Home and End go to either end. Neither does anything without `onSeek`.
  */
-export function useSpanSeek(win: Span, at: number, onSeek: ((ms: number, held: boolean) => void) | undefined): SeekHandlers {
-  const session = useRef<PointerSession | null>(null);
-  const latest = useLatest({ win, onSeek });
-  // Without `onSeek` the hold is let go, as it is on unmount.
-  useEffect(() => {
-    if (!onSeek) session.current?.cancel();
-  }, [onSeek]);
-  useEffect(() => () => session.current?.cancel(), []);
+export function useSpanSeek(
+  root: RefObject<HTMLElement | null>, win: Span, at: number, onSeek: Seek | undefined,
+): Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown'> {
+  const latest = useLatest<StripNow>({ win, at, onSeek });
+  const holding = useRef(false);
+  const [drags] = useState(() => [seekDrag(root, () => latest.current, holding)]);
+  useControlDrags(root, drags);
   if (!onSeek) return {};
   const length = win.to - win.from;
   const clamp = (ms: number): number => Math.min(win.to, Math.max(win.from, ms));
   return {
     onKeyDown: (e) => {
-      if (session.current?.active || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (holding.current || e.altKey || e.ctrlKey || e.metaKey) return;
       const move = arrowMove(e.key, e.shiftKey);
       const steps = move ? move.dx - move.dy : 0;
       const to = steps !== 0 ? clamp(at) + steps * KEY_STEP * length : e.key === 'Home' ? win.from : e.key === 'End' ? win.to : null;
       if (to === null) return;
       e.preventDefault();
       onSeek(clamp(to), false);
-    },
-    onPointerDown: (e) => {
-      if (!isPrimaryPress(e) || session.current?.active) return;
-      const el = e.currentTarget;
-      const msAt = (ev: { clientX: number; clientY: number }): number => {
-        const box = contentBoxOf(el);
-        const [x] = clientToCanvasRect(box, ev.clientX, ev.clientY);
-        return msAtFraction(latest.current.win, box.width > 0 ? x / box.width : 0);
-      };
-      const began = at;
-      // The release goes to the callback that last heard the hold, even once `onSeek` is gone.
-      let heard = onSeek;
-      const seek = (ms: number, held: boolean): void => {
-        heard = latest.current.onSeek ?? heard;
-        heard(ms, held);
-      };
-      session.current = openPointerSession(el, e, {
-        onMove: (ev) => { seek(msAt(ev), true); },
-        onEnd: (ev) => {
-          session.current = null;
-          seek(msAt(ev), false);
-        },
-        onCancel: () => {
-          session.current = null;
-          seek(began, false);
-        },
-      });
-      seek(msAt(e), true);
     },
   };
 }

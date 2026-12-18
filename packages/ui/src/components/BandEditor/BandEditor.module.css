@@ -16,11 +16,16 @@
 }
 
 .root[data-dragging='seam'] {
-  cursor: ew-resize;
+  cursor: var(--_held-cursor, ew-resize);
 }
 
 .root[data-dragging='band'] {
-  cursor: grabbing;
+  cursor: var(--_held-cursor, grabbing);
+}
+
+/* A band's drag captures the pointer to the track, whose cursor then shows. */
+.root[data-dragging] [data-slider-track] {
+  cursor: inherit;
 }
 
 .label {
@@ -38,7 +43,7 @@
 .ruler {
   --wzl-ruler-reach: var(--be-gap);
   height: var(--be-ruler-height, 22px);
-  cursor: crosshair;
+  cursor: var(--_held-cursor, crosshair);
 }
 
 /* Taller where a label stacks, so a fraction's numerator stays inside the strip. */
@@ -72,7 +77,7 @@
   background: none;
   border: none;
   box-shadow: none;
-  cursor: default;
+  cursor: var(--_held-cursor, default);
 }
 
 .strip [data-slider-track]::before {
@@ -97,15 +102,15 @@
   font-weight: var(--wzl-font-weight-medium);
   font-size: var(--wzl-font-size-sm);
   line-height: var(--wzl-leading-tight);
-  cursor: grab;
+  cursor: var(--_held-cursor, grab);
 }
 
-.band:hover {
+.band:hover:not(:where([data-held] *)) {
   background: var(--wzl-surface-hover);
 }
 
 .band:active {
-  cursor: grabbing;
+  cursor: var(--_held-cursor, grabbing);
 }
 
 .band:focus-visible {
@@ -116,11 +121,11 @@
 /* First and last bands are pinned to `min` / `max`, so their bodies do not
  * translate — the cursor should not promise otherwise. */
 .pinned {
-  cursor: default;
+  cursor: var(--_held-cursor, default);
 }
 
 .pinned:active {
-  cursor: default;
+  cursor: var(--_held-cursor, default);
 }
 
 /* Accent mixed toward transparent rather than a flat token, so the tint
@@ -186,7 +191,7 @@
   width: 11px;
   margin-left: -5px;
   z-index: 1;
-  cursor: ew-resize;
+  cursor: var(--_held-cursor, ew-resize);
   background: none;
   border: none;
   border-radius: 0;
@@ -215,9 +220,9 @@
   background: var(--wzl-border-strong);
 }
 
-.seam:hover::after,
+.seam:hover:not(:where([data-held] *))::after,
 .seam:focus-visible::after,
-.strip [role='slider']:hover::after,
+.strip [role='slider']:hover:not(:where([data-held] *))::after,
 .strip [role='slider']:focus-visible::after {
   background: var(--wzl-accent);
   width: 2px;
@@ -237,18 +242,12 @@
   left: 4px;
 }
 
-.edge:hover::after,
+.edge:hover:not(:where([data-held] *))::after,
 .edge:focus-visible::after {
   width: 3px;
 }
 
-/* Held: nothing moves, splits, or locks, so no part invites a press. Disabled dims the whole editor once; the
- * strip's own Slider would dim its bands a second time. */
-.root[data-held],
-.root[data-held] * {
-  cursor: default;
-}
-
+/* Disabled dims the whole editor once; the strip's own Slider would dim its bands a second time. */
 .root[data-held='disabled'] {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
@@ -257,9 +256,4 @@
 .root[data-held='disabled'] .strip {
   opacity: 1;
   filter: none;
-}
-
-.root[data-held='disabled'],
-.root[data-held='disabled'] * {
-  cursor: not-allowed;
 }

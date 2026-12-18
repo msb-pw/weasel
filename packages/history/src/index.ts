@@ -20,7 +20,7 @@ export type {
   HistoryStep,
   RecordEntryOptions,
 } from './history';
-export type { Op } from './op';
+export type { Op, ReplayMemory } from './op';
 export { createSwapOp } from './createSwapOp';
 export type { SwapArgs, SwapOpOptions } from './createSwapOp';
 export type { Journal, BeginJournalOptions } from './journal';

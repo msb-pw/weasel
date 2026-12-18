@@ -8,6 +8,7 @@
  * start produces a zero-area drag rect around a trail that swept the page.
  */
 import type { Bounds } from 'core/viewport/fitViewToBounds';
+import { finiteOr } from '@weasel-js/registry';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { boundsOfPath, regularPolygonPath, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
@@ -112,9 +113,9 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
         sides: number; rotation: number; center: Point; radius: number;
       }>;
       const center = pointOr(e.center, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
-      const radius = numberOr(e.radius, Math.min(b.width, b.height) / 2);
+      const radius = finiteOr(e.radius, Math.min(b.width, b.height) / 2);
       const sides = shapeCountFor(e.sides, SHAPE_DEFAULTS.sides);
-      const rotation = numberOr(e.rotation, 0);
+      const rotation = finiteOr(e.rotation, 0);
       return {
         shape: ov.shape,
         bounds: boxOf(regularPolygonPath(center, radius, sides, rotation)),
@@ -127,10 +128,10 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
         center: Point; outerRadius: number;
       }>;
       const center = pointOr(e.center, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
-      const outerRadius = numberOr(e.outerRadius, Math.min(b.width, b.height) / 2);
-      const innerRadius = outerRadius * numberOr(e.innerRadiusRatio, SHAPE_DEFAULTS.innerRadiusRatio);
+      const outerRadius = finiteOr(e.outerRadius, Math.min(b.width, b.height) / 2);
+      const innerRadius = outerRadius * finiteOr(e.innerRadiusRatio, SHAPE_DEFAULTS.innerRadiusRatio);
       const points = shapeCountFor(e.points, SHAPE_DEFAULTS.points);
-      const rotation = numberOr(e.rotation, 0);
+      const rotation = finiteOr(e.rotation, 0);
       return {
         shape: ov.shape,
         bounds: boxOf(starPath(center, outerRadius, points, innerRadius, rotation)),
@@ -151,7 +152,6 @@ function extentOf(ov: InsertPreviewLike): InsertPreviewExtent {
   }
 }
 
-const numberOr = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const isFinitePoint = (p: unknown): p is Point =>
   typeof p === 'object' && p !== null && Number.isFinite((p as Point).x) && Number.isFinite((p as Point).y);
 const pointOr = (p: unknown, fallback: Point): Point => (isFinitePoint(p) ? p : fallback);

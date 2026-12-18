@@ -42,7 +42,7 @@ export function syncGestureCurrent(
   delta: number,
 ): Map<NodeId, unknown> {
   const turned = turnedWorlds(turn, delta);
-  for (const [id, pose] of turned) gctx.current.set(id as string, pose);
+  gctx.current = turned as Map<string, unknown>;
   return turned;
 }
 

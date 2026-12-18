@@ -69,6 +69,7 @@ export const TREE_READERS = [
   'packages/renderer/src/testing/glRecorder.test.ts',
   'packages/theme/src/engine/emit/tokens.test.ts',
   'packages/ui/src/components/Bar/stories.classes.test.ts',
+  'packages/ui/src/components/Disabled/heldStyles.test.ts',
   'packages/ui/src/components/Properties/Properties.styles.test.ts',
   'packages/ui/src/components/Toast/containment.test.ts',
   'packages/ui/src/dlog.test.ts',

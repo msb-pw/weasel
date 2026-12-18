@@ -64,7 +64,7 @@ function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   const ownStyle = styles.length > 1 || (!dashed && dashedDefault(nodeStyleIn(out).dash));
   const page = out.page.height;
   return attrList([
-    `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT', true))}`,
+    `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT'))}`,
     shape !== 'box' ? `shape=${shape}` : null,
     peripheries !== undefined ? `peripheries=${peripheries}` : null,
     ownStyle ? `style="${styles.join(',')}"` : null,
@@ -169,7 +169,7 @@ function titleLines(out: GraphOut, name: string | undefined): string[] {
 
 /** Writes the page `opts.page` names, else the first, as a DOT digraph. */
 export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'DOT', { coverage: DOT_COVERAGE });
+  const out = graphOut(doc, opts, 'DOT', DOT_COVERAGE);
   if (out === null) return { text: 'digraph {\n}\n', warnings: [] };
   const { page } = out;
   const finite = (...ns: (number | undefined)[]) => ns.every((n) => n !== undefined && Number.isFinite(n));

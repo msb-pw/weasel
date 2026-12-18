@@ -1,13 +1,14 @@
 /**
  * A document's pages and background in the scene vocabulary. The root holds one `<wzs:page id name width
- * height meta>` element per page, in page order, `meta` the page's own meta as JSON. A page's background is a leading `<path>` filling the page,
+ * height meta>` element per page, in page order, `meta` the page's own meta as JSON, and `wzs:page-run`, where the
+ * document lays them out other than by default, how, as JSON. A page's background is a leading `<path>` filling the page,
  * marked `wzs:role="background"`, so a reader draws it and weasel reads it back as the document's color
  * rather than as a shape.
  */
-import type { Page } from '@weasel-js/core';
+import { pageLayoutFault, type Page, type PageLayoutOptions } from '@weasel-js/core';
 import { withAlpha01 } from '@weasel-js/paint';
 import type { Rect } from '@weasel-js/geom';
-import { hasSceneRole, SCENE_META_PREFIX, SCENE_ROLES } from './sceneMeta';
+import { hasSceneRole, SCENE_META_PREFIX, SCENE_ROLES, sceneMetaBucketOf } from './sceneMeta';
 import type { NamespacedElement, NamespaceMeta, ParseResult, SvgNode, SvgPathNode } from './types';
 
 /** The `wzs:page` elements listing `pages`. */
@@ -23,9 +24,10 @@ export function pageElements(pages: readonly Page[]): NamespacedElement[] {
   }));
 }
 
-/** The document meta listing `pages`. */
-export function pagesDocumentMeta(pages: readonly Page[]): NamespaceMeta {
-  return { [SCENE_META_PREFIX]: { elements: { page: pageElements(pages) } } };
+/** The document meta listing `pages`, laid out as `run` says where it says anything. */
+export function pagesDocumentMeta(pages: readonly Page[], run: PageLayoutOptions & { pasteboard?: boolean } = {}): NamespaceMeta {
+  const stated = Object.values(run).some((v) => v !== undefined);
+  return { [SCENE_META_PREFIX]: { ...(stated ? { attrs: { 'page-run': JSON.stringify(run) } } : {}), elements: { page: pageElements(pages) } } };
 }
 
 const isPageSide = (n: number): boolean => Number.isFinite(n) && n > 0;
@@ -33,8 +35,7 @@ const isPageSide = (n: number): boolean => Number.isFinite(n) && n > 0;
 /** The pages a parsed document lists, or `undefined` when it lists none, or one it cannot read: a page with
  *  no id, an id twice, or a side that is not finite and positive. */
 export function svgDocumentPages(parsed: Pick<ParseResult, 'documentMeta'>): Page[] | undefined {
-  const meta = parsed.documentMeta;
-  const elements = meta && Object.hasOwn(meta, SCENE_META_PREFIX) ? meta[SCENE_META_PREFIX]!.elements?.page : undefined;
+  const elements = sceneMetaBucketOf(parsed.documentMeta)?.elements?.page;
   if (!elements?.length) return undefined;
   const seen = new Set<string>();
   const pages: Page[] = [];
@@ -48,6 +49,21 @@ export function svgDocumentPages(parsed: Pick<ParseResult, 'documentMeta'>): Pag
     pages.push({ id, ...(attrs.name !== undefined ? { name: attrs.name } : {}), width, height, ...(meta ? { meta } : {}) });
   }
   return pages;
+}
+
+/** How a parsed document lays its pages out, as `createPageRun` takes it beside them: which way, how far apart, from where,
+ *  and whether content may sit outside them. Empty where it says nothing, or nothing that can be read. */
+export function svgDocumentPageLayout(parsed: Pick<ParseResult, 'documentMeta'>): PageLayoutOptions & { pasteboard?: boolean } {
+  const text = sceneMetaBucketOf(parsed.documentMeta)?.attrs?.['page-run'];
+  if (text === undefined) return {};
+  try {
+    const run: unknown = JSON.parse(text);
+    if (pageLayoutFault(run) !== null) return {};
+    const { pasteboard, ...layout } = run as PageLayoutOptions & { pasteboard?: unknown };
+    return typeof pasteboard === 'boolean' ? { ...layout, pasteboard } : layout;
+  } catch {
+    return {};
+  }
 }
 
 /** The page meta a `meta` attribute holds, or `undefined` where it holds none or none that reads as an object. */

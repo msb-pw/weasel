@@ -5,9 +5,11 @@
 import { resolveDpr } from '../canvasRenderer';
 import type { ToWorker } from './protocol';
 import { createSceneDiff } from './sceneDiff';
-import { wireOverrides, wireScroll } from './sceneMirror';
+import { wireOverrides, wireProposed, wireScroll } from './sceneMirror';
 import type { SceneRenderInputs } from './startSceneRenderWorker';
 import type { AnyScene } from 'core/scene/anyScene';
+import { defaultTileFadeMs } from 'core/layers/tiles';
+import { prefersReducedMotion } from '@weasel-js/react';
 
 /** A frame message but for its `id`, which the client gives it as it sends it. */
 export type FrameMessage = Omit<Extract<ToWorker, { type: 'frame' }>, 'id'>;
@@ -25,15 +27,18 @@ export interface FrameWriter {
 /** Each node whose alpha differs from what `sent` holds, updating `sent` to match. */
 function alphaChanges(scene: AnyScene, alphaFor: ((id: string) => number) | undefined, sent: Map<string, number>): [string, number][] {
   const out: [string, number][] = [];
-  for (const id of scene.nodes.keys()) {
+  const proposed = new Set(scene.overrides.proposed().map((p) => p.id));
+  const read = (id: string): void => {
     const a = alphaFor ? alphaFor(id) : 1;
-    if ((sent.get(id) ?? 1) === a) continue;
+    if ((sent.get(id) ?? 1) === a) return;
     out.push([id, a]);
     if (a === 1) sent.delete(id);
     else sent.set(id, a);
-  }
+  };
+  for (const id of scene.nodes.keys()) read(id);
+  for (const id of proposed) read(id);
   for (const id of sent.keys()) {
-    if (scene.nodes.has(id as never)) continue;
+    if (scene.nodes.has(id as never) || proposed.has(id)) continue;
     // The worker's entry outlives the node, and would dim a node put back under its id.
     out.push([id, 1]);
     sent.delete(id);
@@ -41,18 +46,27 @@ function alphaChanges(scene: AnyScene, alphaFor: ((id: string) => number) | unde
   return out;
 }
 
-/** Whether the scene holds any pose override. */
+/** `tiles` with the fade the page's reader wants: a worker cannot ask for `prefers-reduced-motion`. */
+function wireTiles(tiles: NonNullable<SceneRenderInputs<unknown, string, unknown>['tiles']>): NonNullable<FrameMessage['tiles']> {
+  const fadeMs = defaultTileFadeMs();
+  return Object.fromEntries(Object.entries(tiles).flatMap(([id, t]) => (t ? [[id, { ...t, fadeMs: t.fadeMs ?? fadeMs }]] : [])));
+}
+
+/** Whether the scene holds any pose override, or proposes any node. */
 function overridden(scene: AnyScene): boolean {
+  if (scene.overrides.proposed().length > 0) return true;
   for (const _ of scene.overrides.ids()) return true;
   return false;
 }
 
 export function createFrameWriter(): FrameWriter {
-  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'extra' | 'size', unknown>> = {};
+  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
   let scrollAt = -1;
+  /** Whether this worker has been told of reduced motion. */
+  let told = false;
   /** The alpha last sent per node, holding only those `alphaFor` dims. */
   const alphas = new Map<string, number>();
   const changed = (key: keyof typeof sent, value: unknown): boolean => {
@@ -87,7 +101,7 @@ export function createFrameWriter(): FrameWriter {
     },
   };
   function compose(inputs: SceneRenderInputs<unknown, string, unknown>): FrameMessage {
-    const { view, width, height, layerVisibility, layerOrder, cull, lod, extraCommands } = inputs;
+    const { view, width, height, layerVisibility, layerOrder, cull, lod, tiles, tileBudget, extraCommands } = inputs;
     const scene = inputs.scene as AnyScene;
     const msg: FrameMessage = { type: 'frame' };
     const version = scene.getContentVersion();
@@ -105,6 +119,8 @@ export function createFrameWriter(): FrameWriter {
     if (overridesDirty || delta?.reset || (delta && overridden(scene))) {
       overridesDirty = false;
       msg.overrides = wireOverrides(scene);
+      const proposed = wireProposed(scene);
+      if (proposed.length > 0) msg.proposed = proposed;
     }
     if (scene.scroll.getGeneration() !== scrollAt || delta?.reset) {
       scrollAt = scene.scroll.getGeneration();
@@ -120,6 +136,13 @@ export function createFrameWriter(): FrameWriter {
     }
     if (changed('cull', cull === true)) msg.cull = cull === true;
     if (changed('lod', JSON.stringify(lod ?? null))) msg.lod = lod ?? null;
+    const reduced = prefersReducedMotion();
+    // False until told otherwise.
+    if (changed('reducedMotion', reduced) && (reduced || told)) msg.reducedMotion = reduced;
+    told ||= reduced;
+    const tiled = tiles ? wireTiles(tiles) : null;
+    if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
+    if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
     return msg;
   }

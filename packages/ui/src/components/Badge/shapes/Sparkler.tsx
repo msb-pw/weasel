@@ -1,5 +1,6 @@
 import type { ShapeModule } from '../types';
-import { finiteOr, repeatCount, withDefaults } from './params';
+import { finiteOr } from '@weasel-js/registry';
+import { repeatCount, withDefaults } from './params';
 import { DEG_TO_RAD, trimNumber } from '@weasel-js/geom';
 
 /** What `shapeParams` takes on a `sparkler` badge. */

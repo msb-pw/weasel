@@ -7,3 +7,7 @@
   padding: var(--wzl-space-6);
   font-size: var(--wzl-font-size-xs);
 }
+
+.column {
+  height: 320px;
+}

@@ -28,7 +28,7 @@ function palette(wrapRun: (node: ReactElement) => ReactElement): HoldSubject {
         'context menu': () => fireEvent.contextMenu(green()),
         'shift-Enter': () => fireEvent.keyDown(green(), { key: 'Enter', shiftKey: true }),
       },
-      changed: () => onSelect.mock.calls.length + onAltSelect.mock.calls.length > 0,
+      calls: { onSelect, onAltSelect },
     };
   };
 }

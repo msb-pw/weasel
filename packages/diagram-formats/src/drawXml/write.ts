@@ -16,7 +16,6 @@ export function writeDrawXml(doc: DiagramDocument): ExportResult {
   const warn = (message: string): void => { warnings.add(message); };
   const graphs = graphPagesOf(doc, 'Draw-style XML', warn);
   const pages = graphs.map((page, i) => writePage(page, i, theme, warn)).join('');
-  if (graphs.some((page) => (page.embeds ?? []).length > 0)) warn('Charts and sequences drawn among a page\'s shapes were left out: a page\'s cells cannot hold them.');
   if ((doc.crossPageEdges ?? []).length > 0) warn('Connectors between pages were left out: a page\'s cells cannot reach another\'s.');
   return { text: `<mxfile>\n${pages}</mxfile>\n`, warnings: [...warnings] };
 }

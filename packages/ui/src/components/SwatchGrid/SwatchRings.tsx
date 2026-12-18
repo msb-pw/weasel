@@ -9,7 +9,7 @@ import { RunBand, RunEnds, useRunRow, type RunItemPlace } from '../Along/useRunR
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import {
-  heldApply, PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchApply, type SwatchSelect,
+  PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchApply, type SwatchSelect,
   type SwatchValue,
 } from './SwatchButton';
 import type { SwatchGridOption } from './SwatchGrid';
@@ -72,7 +72,7 @@ export function SwatchRings({ shape, align, groups, onSelect, onAltSelect, onHov
   }), []);
   const laid = useMemo(() => shareFoldedRings(rings, spans, align, size + 2 * gap), [rings, spans, align, size, gap]);
   const hold = useControlHold(own, { readonlyRole: false });
-  const apply = heldApply(useSwatchApply(onSelect, onAltSelect), hold);
+  const apply = hold.callbacks(useSwatchApply(onSelect, onAltSelect));
   const firsts = plan.map((_, i) => plan.slice(0, i).reduce((a, b) => a + b, 0));
   return hold.wrap(
     <div ref={root} className={className ? `${s.rings} ${className}` : s.rings} data-held={hold.held}>

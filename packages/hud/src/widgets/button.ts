@@ -7,8 +7,8 @@ import { IDLE_PRESS, isPressKey, pressStep, type PressInput, type PressState } f
 import {
   envPx, exactly, measureButton, type ButtonFace, type ButtonLayout, type ButtonSize, type HeadlessComponent,
 } from '@weasel-js/ui-logic';
-import { hudMeasureEnv } from '../measureEnv';
-import { ellipsize } from '../menu/textWidth';
+import { hudMeasureEnv, startX } from '../measureEnv';
+import { ellipsize, textWidth } from '../menu/textWidth';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 
@@ -102,7 +102,7 @@ export const hudButton: HeadlessComponent<HudButtonState, ButtonLayout, HudButto
       // Held to the label part's width, which the measure trims to what the button leaves it.
       const label = ellipsize(state.label ?? '', rect.width, font.fontSize, font.fontFamily);
       out.push(textCommandFromRuns(
-        b.x + rect.x, b.y,
+        b.x + startX(rect, ctx.direction === 'rtl' ? textWidth(label, font.fontSize, font.fontFamily) : 0, ctx.direction), b.y,
         [{ text: label, fill: solidFill(target.textColor ?? t['--wzl-fg']) }],
         font,
         undefined, b.height, 'center',

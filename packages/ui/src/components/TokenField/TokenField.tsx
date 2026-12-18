@@ -66,7 +66,7 @@ export function TokenField(props: TokenFieldProps): ReactNode;
 export function TokenField<T>(props: ItemTokenFieldProps<T>): ReactNode;
 export function TokenField<T>({
   value,
-  onChange,
+  onChange: report,
   label = String,
   tooltip,
   create = (text) => text as T,
@@ -83,6 +83,7 @@ export function TokenField<T>({
   // Held for a reason, the text field stays focusable, read-only, and described by the reason.
   const hold = useNativeHold(own);
   const disabled = hold.refuses;
+  const { onChange } = hold.callbacks({ onChange: report });
   // Read-only, the chips still take focus so their values can be read.
   const reachable = hold.access.state !== 'disabled';
   const [editing, setEditing] = useState<number | null>(null);

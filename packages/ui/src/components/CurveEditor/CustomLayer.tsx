@@ -1,7 +1,8 @@
-import { useCallback, useContext, useLayoutEffect, useReducer, useRef, type ReactElement } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, type ReactElement } from 'react';
 import { useColorCss, useTints } from '@weasel-js/theme/react';
 import { handleHalf as themeHandleHalf, type HandleSizeToken } from '../../handles';
-import { LayerHostContext, stateOf, type LayerEntry } from './layerHost';
+import { useControlEdits } from '../../useControlEdits';
+import { LayerHostContext, type LayerEntry } from './layerHost';
 import { NO_MODIFIERS } from './layerCtx';
 import type { CurveLayer } from './layerTypes';
 
@@ -31,25 +32,35 @@ export function CustomLayer<S>({ layer, state, onInput, onChange, onCancel }: Cu
   const host = useContext(LayerHostContext);
   if (!host) throw new Error('A curve layer must sit inside a LayeredCurveEditor or a CurveEditor.');
   const group = useRef<SVGGElement>(null);
-  const [, redraw] = useReducer((n: number) => n + 1, 0);
   const entry = useRef<LayerEntry | null>(null);
-  entry.current ??= { layer, state, onInput, onChange, onCancel, redraw, el: null } as LayerEntry;
-  useLayoutEffect(() => {
-    Object.assign(entry.current!, { layer, state, onInput, onChange, onCancel });
-  });
   const { register } = host;
+  // Ahead of the edits, whose unmount would cancel a drag with no word to its gesture: the editor, hearing the layer
+  // leave, asks the gesture what to put back.
   useLayoutEffect(() => {
     const own = entry.current!;
     own.el = group.current;
     return register(own);
   }, [register]);
+  const { shown, edits } = useControlEdits<S>(state, {
+    onInput,
+    onChange: (next) => {
+      const { edit, onCommit } = entry.current!.opened!;
+      onCommit?.();
+      onChange?.(next, edit.from as S);
+    },
+    onCancel,
+  });
+  entry.current ??= { layer, state, edits, el: null } as unknown as LayerEntry;
+  useLayoutEffect(() => {
+    Object.assign(entry.current!, { layer, state });
+  });
 
   const colorCss = useColorCss();
   const { resolved } = useTints();
   const handleHalf = useCallback((token: HandleSizeToken) => themeHandleHalf(token, resolved), [resolved]);
   return (
     <g ref={group} data-layer-id={layer.id}>
-      {layer.render((entry.current!.draft ? stateOf(entry.current!) : state) as S, { ...host.base, modifiers: NO_MODIFIERS, colorCss, handleHalf, active: host.active === entry.current })}
+      {layer.render(shown, { ...host.base, modifiers: NO_MODIFIERS, colorCss, handleHalf, active: host.active === entry.current })}
     </g>
   );
 }

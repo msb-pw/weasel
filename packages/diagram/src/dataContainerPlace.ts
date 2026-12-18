@@ -15,6 +15,7 @@ import { ownNodeStyle } from './dataColors';
 import { dataRegionStyle } from './dataStyles';
 import { grownBy } from './footprint';
 import type { DiagramTheme } from './theme/types';
+import type { DiagramNode } from './types';
 
 /** A data node as placement reads it: where it asked to start, its size, and how far past its box it reaches. */
 export interface PlacedNodeSize {
@@ -139,6 +140,9 @@ export function placeContainers(
   return out;
 }
 
+/** The size `r` was built at: a lane's along its pool's stack, its size across being the pool's. */
+const builtSize = (r: DataRegion, { width, height }: Rect) => (r.role !== 'lane' ? { width, height } : r.axis === 'y' ? { height } : { width });
+
 /** Each region's specs and its title's, outer regions first, as `createScene` needs parents before what they hold.
  *  Titles are set in `fontFamily`, the diagram's face, and a fitted container keeps `pad` round its members. */
 export function containerSpecs(
@@ -156,9 +160,13 @@ export function containerSpecs(
       ...(r.fitted ? { inset: fittedInset(pad) } : {}),
       ...(r.reorder !== undefined ? { reorder: r.reorder } : {}),
     });
-    const marks = { ...(r.pinned ? { pinned: true } : {}), ...ownNodeStyle(r.colors) };
-    if (Object.keys(marks).length === 0) return specs as DiagramSpec[];
     const [region, ...rest] = specs;
-    return [{ ...region!, data: { ...region!.data, diagram: { ...region!.data.diagram, ...marks } as never } }, ...rest] as DiagramSpec[];
+    const trait = region!.data.diagram as DiagramNode;
+    const marks = {
+      ...(r.pinned ? { pinned: true } : {}), ...(r.style !== undefined ? { style: r.style } : {}), ...ownNodeStyle(r.colors),
+      ...(r.unsized && !r.fitted ? { container: { ...trait.container, laidOut: builtSize(r, box) } } : {}),
+    };
+    if (Object.keys(marks).length === 0) return specs as DiagramSpec[];
+    return [{ ...region!, data: { ...region!.data, diagram: { ...trait, ...marks } as never } }, ...rest] as DiagramSpec[];
   });
 }

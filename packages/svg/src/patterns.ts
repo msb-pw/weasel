@@ -24,7 +24,10 @@ import { imageHref } from './readImage';
 import { exportedHref } from './bitmapHref';
 import { applyMatrix, formatMatrix, isIdentity, parseTransform, trimNumber } from './transform';
 import { tagOf } from './svgTag';
-import { deriveStyle, ownValue, visibilityHides } from './cascade';
+import { deriveStyle, visibilityHides } from './cascade';
+import { transformOf } from './cssGeometry';
+import { noteDropped } from './dropped';
+import { ownOf } from './own';
 
 /** Collected pattern definitions, keyed by element id. */
 export type PatternTable = Map<string, Paint>;
@@ -166,20 +169,21 @@ function readImagePattern(el: Element, onWarn?: (m: string) => void): ImagePatte
   if (!near(at('x', 0), 0) || !near(at('y', 0), 0) || !near(at('width', width), width) || !near(at('height', height), height)) {
     return null;
   }
-  if (!isIdentity(parseTransform(img.getAttribute('transform'), onWarn))) return null;
+  if (!isIdentity(transformOf(img, onWarn))) return null;
   // Absent, it is `xMidYMid meet`, which fits rather than stretches a picture of another shape.
   if (img.getAttribute('preserveAspectRatio')?.trim() !== 'none') {
     onWarn?.(`<pattern id="${el.getAttribute('id')}"> <image> preserveAspectRatio is not modeled; the tile is filled stretched`);
   }
+  noteDropped(img, 'patternImage');
   const opacity = pictureOpacity(el, img);
   return { kind: 'image', src, width, height, ...readPlacement(el, onWarn), ...(opacity !== 1 ? { opacity } : {}) };
 }
 
 /** How opaque a pattern's one picture draws: its `opacity`, or 0 where it is not displayed or is hidden. */
 function pictureOpacity(pattern: Element, img: Element): number {
-  if (ownValue(img, 'display') === 'none') return 0;
+  if (ownOf(img, 'patternImage', 'display') === 'none') return 0;
   if (visibilityHides(deriveStyle(deriveStyle({}, pattern), img))) return 0;
-  return ownValue(img, 'opacity') ?? 1;
+  return ownOf(img, 'patternImage', 'opacity') ?? 1;
 }
 
 /** Whether two lengths read from different units name the same extent. */

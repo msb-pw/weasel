@@ -16,6 +16,7 @@ import { pxPerUnit } from './screen';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
 import type { SnapAnchors, SnapGesture, SnapSource } from './types';
 import type { AnyScene } from 'core/scene/anyScene';
+import type { DrawnRungs } from 'core/scene/nodeLod';
 
 /** What a session over a scene runs on: its subject's probes and boxes come
  *  from `scene`, measured through `boxes`. */
@@ -39,6 +40,8 @@ export interface SceneSessionInputs {
   anchors?: SnapAnchors;
   /** Where each frame's candidates are recorded. */
   debug?: DebugSink;
+  /** What the gesture's view draws each node as, read each frame. */
+  lod?: () => DrawnRungs | undefined;
 }
 
 /** A 2D session whose probes are the subject's, read from the scene at press. */
@@ -74,6 +77,7 @@ export function createSceneSession2d(i: SceneSessionInputs): SnapSession {
     frameOf: sceneSnapFrames(i.scene),
     store: i.store,
     ...(i.debug ? { debug: i.debug } : {}),
+    ...(i.lod ? { lod: i.lod } : {}),
   });
 }
 
@@ -130,6 +134,8 @@ export interface SnapSession2dOptions {
   /** How `view`'s world maps into the parallax plane the gesture's points
    *  are in. Default: they are in `view`'s own world. */
   plane?: PlaneMap | null;
+  /** What `view` draws each node as. Default: everything in full. */
+  lod?: DrawnRungs;
 }
 
 /**
@@ -173,5 +179,6 @@ export function createSnapSession2d(opts: SnapSession2dOptions): SnapSession {
     ...(opts.originProjection ? { originProjection: opts.originProjection } : {}),
     ...(opts.poseDescriptor ? { poseDescriptor: opts.poseDescriptor } : {}),
     ...(opts.anchors ? { anchors: opts.anchors } : {}),
+    ...(opts.lod ? { lod: () => opts.lod } : {}),
   });
 }

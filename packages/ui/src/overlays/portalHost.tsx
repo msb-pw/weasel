@@ -124,6 +124,8 @@ export function useOverlayPortal(explicit?: Element | null): {
   provide: (overlay: ReactNode) => ReactNode;
   /** The resolved portal container, for code that portals by itself rather than through React Aria. */
   container: Element | undefined;
+  /** The body of the document `anchor` is drawn in, where code that portals by itself goes with no `container`. */
+  body: HTMLElement | undefined;
   ready: boolean;
 } {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -160,6 +162,7 @@ export function useOverlayPortal(explicit?: Element | null): {
     anchor: <span hidden ref={setAnchorEl} />,
     provide,
     container,
+    body: anchorEl?.ownerDocument.body,
     ready: anchorEl !== null || (assigned !== undefined && assigned !== null),
   };
 }

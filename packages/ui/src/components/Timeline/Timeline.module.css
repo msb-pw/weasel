@@ -2,7 +2,7 @@
   height: var(--wzl-control-h);
   border-bottom: 1px solid var(--wzl-border);
   background: var(--wzl-surface-raised);
-  cursor: ew-resize;
+  cursor: var(--_held-cursor, ew-resize);
   user-select: none;
   overflow: hidden;
   /* A scrub runs across: the page keeps vertical panning, and a horizontal swipe is never taken for one. */
@@ -73,7 +73,7 @@
   height: var(--wzl-handle-size);
   margin-left: calc(var(--wzl-handle-size) / -2);
   background: var(--wzl-fg-muted);
-  cursor: ew-resize;
+  cursor: var(--_held-cursor, ew-resize);
 }
 
 .key { transform: translateY(-50%) rotate(45deg); }
@@ -87,6 +87,9 @@
 /* The key stays drawn where it was committed while its ghost tracks the
    pointer, so the drag reads as a move from somewhere to somewhere. */
 .key[data-dragging='true'], .eventMark[data-dragging='true'] { opacity: 0.4; }
+
+/* A key's drag captures the pointer to the timeline, whose cursor then shows. */
+.root:has(.key[data-dragging='true'], .eventMark[data-dragging='true']) { cursor: var(--_held-cursor, ew-resize); }
 
 /* A nested timeline stops at its declared duration, so what sits past it never plays. */
 .afterEnd {
@@ -218,8 +221,6 @@
 .segment[aria-current='true'] { background: var(--wzl-accent-soft); }
 .segment:focus-visible { outline: 2px solid var(--wzl-focus-ring); outline-offset: -2px; }
 
-/* Held: a key pressed selects at most and the ruler does not scrub, so nothing invites a drag. */
-.root[data-held] :is(.key, .eventMark, .ruler) { cursor: default; }
 .root[data-held='disabled'] .lanes {
   filter: var(--wzl-disabled-filter);
 }

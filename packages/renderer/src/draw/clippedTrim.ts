@@ -27,7 +27,7 @@ import type { StrokedPathCommand } from '../strokeLengths';
 import { canBatchMesh } from './batch';
 import { flushForOwnDraw } from './clip';
 import type { DrawContext } from './drawContext';
-import { drawTriangles } from './drawTriangles';
+import { drawTriangles, type DrawOptions } from './drawTriangles';
 import { flattenToleranceOf } from './mesh';
 import { bindPathFillByKind } from './paintBind';
 import { clipTest, endParityMask, parityPaint, trimMark } from './stencil';
@@ -60,15 +60,15 @@ export function drawClippedTrim(
   const prog = variants.trimmedRibbon();
   const location = prog.attribute('a_trim');
   if (location === undefined) return true;
-  const handle = ctx.meshCache.uploadRecurring(ribbon.mesh, { location, size: 4, data: ribbon.trim });
+  const handle = ctx.meshCache.uploadRecurring(ribbon.mesh, { location, size: 3, data: ribbon.trim });
   const colors = stroke.vertexColors && stroke.vertexColors.length > 0 ? stroke.vertexColors : undefined;
   const paint = stroke.paint;
   if (colors === undefined && (paint.kind === undefined || paint.kind === 'solid') && opaque(ctx, paint)) {
     atMeshOrigin(ctx, ribbon.mesh.origin, () => {
-      clipBy(ctx, prog, window);
+      setProjAndModel(ctx, prog);
       setSolidPaintUniforms(ctx, prog, paint.color, paint.opacity);
       setColorMatrixUniforms(ctx, prog);
-      drawTriangles(ctx, prog, handle.geometry, handle.indexCount, { stencil: clipTest(ctx.clipDepth) });
+      drawRanges(ctx, prog, handle, window, { stencil: clipTest(ctx.clipDepth) });
     });
     if (window.ends) drawEnds(window.ends);
     return true;
@@ -77,9 +77,12 @@ export function drawClippedTrim(
   return true;
 }
 
-function clipBy(ctx: DrawContext, prog: ShaderProgram, window: ClipWindow): void {
-  setProjAndModel(ctx, prog);
-  prog.set2f('u_trim', window.from, window.to);
+/** Draw what `window` shows of the ribbon, each range clipped to its own lengths. */
+function drawRanges(ctx: DrawContext, prog: ShaderProgram, handle: GLMeshHandle, window: ClipWindow, options: DrawOptions): void {
+  for (const { firstIndex, indexCount, from, to } of window.ranges) {
+    prog.set2f('u_trim', from, to);
+    drawTriangles(ctx, prog, handle.geometry, indexCount, { ...options, firstIndex });
+  }
 }
 
 /**
@@ -92,8 +95,8 @@ function markAndCover(
   paint: CommandPaint, colors: number[] | undefined,
 ): void {
   const mark = trimMark(ctx.clipDepth);
-  clipBy(ctx, prog, window);
-  drawTriangles(ctx, prog, handle.geometry, handle.indexCount, { stencil: mark, colorWrite: false });
+  setProjAndModel(ctx, prog);
+  drawRanges(ctx, prog, handle, window, { stencil: mark, colorWrite: false });
   const ends = window.ends ? ctx.meshCache.uploadTransient(window.ends) : null;
   if (ends) {
     setProjAndModel(ctx, ctx.pathFill);

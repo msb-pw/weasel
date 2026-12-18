@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.dts-emit/
 storybook-static/
 dist-examples/
 *.log

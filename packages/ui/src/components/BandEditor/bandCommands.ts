@@ -6,8 +6,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { focusedControlOwnsKey, isContextPress, isEditableTarget, isPrimaryPress } from '@weasel-js/gestures';
+import { focusedControlOwnsKey, instanceRootOf, isContextPress, isEditableTarget, isPrimaryPress, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
+import { activeNear } from '../../focusNear';
 
 /** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
  *  with a modifier held: `x` is a bare letter and Cmd/Ctrl+X is cut, which must not be swallowed. Caps Lock reports
@@ -28,11 +29,19 @@ function isLongPress(e: MouseEvent): boolean {
 /** A primary press that does not open the context menu, as Ctrl with the primary button does on an Apple platform. */
 const isPlainPress = (e: ReactPointerEvent): boolean => isPrimaryPress(e) && !isContextPress(e);
 
-/** The focused element in `root`'s own tree: inside a shadow root the document reports only its host. */
-const activeIn = (root: HTMLElement): Element | null => (root.getRootNode() as Document | ShadowRoot).activeElement;
+/** Marks a band editor's root, so one its label or a band holds keeps its bands to itself. */
+export const BAND_EDITOR = 'data-band-editor';
+const EDITOR = `[${BAND_EDITOR}]`;
 
 const bandSlot = (root: HTMLElement | null, index: number): HTMLElement | null =>
-  root?.querySelector<HTMLElement>(`[data-band-index="${index}"]`) ?? null;
+  (root && ownMatches(root, `[data-band-index="${index}"]`, EDITOR)[0]) ?? null;
+
+/** Whether `e` came from an editor nested in the one it bubbled to, which has answered it itself. */
+function fromNested(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
+  if (e.target === e.currentTarget) return false;
+  const editor = instanceRootOf(e.target as Element, EDITOR);
+  return editor !== null && editor !== e.currentTarget;
+}
 
 /** Where a band editor's focus is, by band, and focus handed to a band once the render that draws it commits. */
 export interface BandFocus {
@@ -55,8 +64,8 @@ export function useBandFocus(bandCount: number): BandFocus {
   });
   const focused = (): number | null => {
     const root = rootRef.current;
-    const slot = root && activeIn(root)?.closest('[data-band-index]');
-    return slot && root?.contains(slot) ? Number(slot.getAttribute('data-band-index')) : null;
+    const slot = root && ownClosest(root, activeNear(root), '[data-band-index]', EDITOR);
+    return slot ? Number(slot.getAttribute('data-band-index')) : null;
   };
   return { rootRef, focused, handOff: (index, count) => { pending.current = { index, count }; } };
 }
@@ -142,17 +151,17 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     if (next === committed) return;
     e.preventDefault();
     const root = e.currentTarget;
-    const merged = root.querySelector(`[data-band-index="${selected}"]`);
-    const absorbing = root.querySelector<HTMLElement>(`[data-band-index="${selected - 1}"]`);
+    const merged = bandSlot(root, selected);
+    const absorbing = bandSlot(root, selected - 1);
     onChange(next);
     // Focusing a band selects it, so a merged band that held focus hands over both at once.
-    if (absorbing && merged?.contains(activeIn(root))) absorbing.focus();
+    if (absorbing && merged?.contains(activeNear(root))) absorbing.focus();
     else onSelectionChange?.(selected - 1);
   };
 
   const onRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     const key = bandKey(e);
-    if (key === null) return;
+    if (key === null || fromNested(e)) return;
     if (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent)) return;
     if (selectedIndex === null || selectedIndex === undefined) return;
     if (inputs.editing()) {

@@ -1,19 +1,19 @@
 // @vitest-environment node
+import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync, type WatchListener, type WatchOptionsWithStringEncoding, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watchGitRefs } from './gitRefs';
 
-// macOS's FSEvents reports writes late under load, and sometimes never; `silenced` stands in for the never.
+// macOS's FSEvents reports writes late under load, and sometimes never; `silenced` stands in for the never. It opens no
+// OS watcher, since closing one can block for seconds on a busy machine.
 const watch = vi.hoisted(() => ({ silenced: false }));
 vi.mock('node:fs', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs')>();
   // The one form gitRefs calls.
   const quiet = (path: string, options: WatchOptionsWithStringEncoding, listener: WatchListener<string>) =>
-    fs.watch(path, options, (event, name) => {
-      if (!watch.silenced) listener(event, name);
-    });
+    watch.silenced ? Object.assign(new EventEmitter(), { close() {} }) : fs.watch(path, options, listener);
   return { ...fs, watch: quiet };
 });
 

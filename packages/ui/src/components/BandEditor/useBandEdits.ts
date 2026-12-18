@@ -1,9 +1,9 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState } from 'react';
 import type { Band, RangeEdge } from '@weasel-js/quantity';
+import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import type { Edit, EditCallbacks, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
-import { useEditDrag } from '../../useEditDrag';
 import { seamGhost } from './seamGhost';
 import type { DraftGhostAt } from './DraftGhost';
 import type { RangeEdit } from './RangeEdgeHandle';
@@ -85,7 +85,6 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     onCancel,
   };
   const { shown, edits } = useControlEdits<BandState<T>>({ bands: committed, min, max }, callbacks, { refuses: inputs.refuses });
-  const pointer = useEditDrag();
   const [began, setBegan] = useState<DrawnDrag | null>(null);
   const drag = began?.edit.open ? began : null;
 
@@ -131,19 +130,19 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     if (edit) ofRange.current = true;
     return edit;
   };
-  /** Follows a press on the range's `edge`, `place` answering the rescale a point asks for. */
-  const rangeDrag = (edge: RangeEdge, down: ReactPointerEvent<HTMLElement>, place: (ev: PointerEvent) => RangeEdit<T> | null): void => {
+  /** Follows a press on the range's `edge`, `place` answering the rescale a client x asks for, with Alt held or not. */
+  const rangeRun = (edge: RangeEdge, press: ControlPress, place: (clientX: number, alt: boolean) => RangeEdit<T> | null): ControlDragRun | null => {
     const edit = beginRange();
-    if (!edit) return;
+    if (!edit) return null;
     let drawn = false;
-    pointer.start(down.currentTarget, down, edit, (ev) => {
+    return editRun(edit, (at, { modifiers }) => {
       if (!drawn) setBegan({ edit: edit as unknown as Edit<unknown>, ghost: { at: edge === 'min' ? min : max }, axis: [min, max] });
       drawn = true;
       // Back at the press is back at the start, however far off the end's own place the press landed.
-      if (ev.clientX === down.clientX) return edit.from;
-      const to = place(ev);
-      return to ? rangeOf(to) : undefined;
-    }, { capture: false });
+      if (at.x === press.at.x) return edit.from;
+      const to = place(at.x, modifiers.alt);
+      return to && rangeOf(to);
+    });
   };
   const rangeStep = (to: RangeEdit<T>): void => beginRange()?.commit(rangeOf(to));
 
@@ -152,5 +151,5 @@ export function useBandEdits<T>(inputs: BandEditInputs<T>) {
     axis: drag?.axis ?? [min, max],
     range: drag?.axis && [shown.min, shown.max],
   };
-  return { drag, drawn, editing: () => edits.active, seamInput, seamCommit, seamCancel, rangeDrag, rangeStep };
+  return { drag, drawn, editing: () => edits.active, seamInput, seamCommit, seamCancel, rangeRun, rangeStep };
 }

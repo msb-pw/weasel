@@ -10,11 +10,11 @@ export type StopThumb = Thumb & { color: string; stop: number };
 /**
  * The callbacks of a gradient's track, driving `edits`. The slider sends whole lists, but each of its edits is of one
  * stop, told by what the first input moved or left out, so the rest of the paint stays the caller's. A longer list adds
- * a stop.
+ * a stop. While `refuses` answers true it begins none.
  */
-export function useTrackEdit(edits: ControlEdits<GradientPaint>, stops: readonly GradStop[]) {
+export function useTrackEdit(edits: ControlEdits<GradientPaint>, stops: readonly GradStop[], refuses: () => boolean) {
   const held = useRef<number | null>(null);
-  const track = edits.nested('track', () => edits.begin(stopPart(stops, held.current!, 'offset')));
+  const track = edits.nested('track', () => (refuses() ? null : edits.begin(stopPart(stops, held.current!, 'offset'))));
   const send = (next: readonly StopThumb[], to: (offset: number | null) => void): void => {
     const gone = next.length < stops.length;
     const at = stops.findIndex((stop, i) => {

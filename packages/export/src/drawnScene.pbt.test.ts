@@ -7,7 +7,7 @@ import fc from 'fast-check';
 import {
   buildDrawnSceneForTests as buildDrawnScene, drawnSpecFromForTests as drawnSpecFrom, isOperandForTests as isOperand, itemsOfForTests as itemsOf,
   nodeIdOfForTests as nodeIdOf, pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor, roundedForTests as rounded,
-  selfAndAboveForTests as selfAndAbove, unionOfItemsForTests as unionOfItems, withoutForTests as without, type DrawnItemForTests as DrawnItem,
+  seenItemsForTests as seenItems, selfAndAboveForTests as selfAndAbove, unionOfItemsForTests as unionOfItems, withoutForTests as without, type DrawnItemForTests as DrawnItem,
   type DrawnSpecForTests as DrawnSpec,
 } from '@weasel-js/core/test-seams';
 import { selectionRegion } from './selectionRegion';
@@ -15,26 +15,16 @@ import { selectionRegion } from './selectionRegion';
 const RUNS = 300;
 const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
-/** `spec` with no copies drawn by what a crop of `ids` starts from: each of them, and in place of one on a layer not
- *  exported, its children. Defect 4: the crop carries such a container's own box through its copies. */
-function plainStarts(spec: DrawnSpec, ids: readonly number[]): DrawnSpec {
-  const starts = new Set(ids);
-  spec.nodes.forEach((n, i) => {
-    if (n.parent !== null && starts.has(n.parent) && !spec.layers.find((l) => l.id === spec.nodes[n.parent!]!.layer)!.visible) starts.add(i);
-  });
-  return { ...spec, nodes: spec.nodes.map((n, i) => (starts.has(i) ? { ...n, copies: [] } : n)) };
-}
-
 describe('the crop of a selection', () => {
-  it('is the union of what is drawn at and under it, in every copy', () => {
+  it('is the union of what is drawn at and under it, in every copy, cut to the clips above it', () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (full, at) => {
-      const ids = [...new Set(at.map((k) => k % full.nodes.length))];
+    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (spec, at) => {
+      const ids = [...new Set(at.map((k) => k % spec.nodes.length))];
       // The document as an export reads it: no overrides, no annotation layers, every node at full detail, off the grid.
-      const read = plainStarts(without(full, 'annotations'), ids);
-      const spec = { ...read, layers: full.layers };
       const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
-      const under = (of: readonly DrawnItem[]) => of.filter((t) => selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
+      // An export paints as the kit does, with nothing over a group's children.
+      const atOrUnder = (of: readonly DrawnItem[]) => of.filter((t) => t.part !== 'over' && selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
+      const under = (of: readonly DrawnItem[]) => seenItems(spec, atOrUnder(of));
       const items = under(itemsOf(buildDrawnScene(doc), doc, { camera: null }));
       const got = selectionRegion(buildDrawnScene(spec) as never, ids.map(nodeIdOf));
       expect(rounded(got)).toBe(rounded(unionOfItems(items)));
@@ -47,10 +37,11 @@ describe('the crop of a selection', () => {
       differs('faded counts', items.filter((t) => !spec.nodes[t.i]!.faded));
       differs('an unpainted group box counts', items.filter((t) => t.part !== 'frame'));
       differs('copies', items.filter((t) => !t.copied));
+      differs('clips', atOrUnder(itemsOf(buildDrawnScene(doc), doc, { camera: null })));
       if (items.length === 0) seen.count('nothing');
       if (ids.some((i) => isOperand(spec, i))) seen.count('operand');
     }), runs(RUNS));
-    for (const w of ['annotations left out', 'overrides ignored', 'detail ignored', 'faded counts', 'an unpainted group box counts', 'copies', 'nothing', 'operand']) {
+    for (const w of ['annotations left out', 'overrides ignored', 'detail ignored', 'faded counts', 'an unpainted group box counts', 'copies', 'clips', 'nothing', 'operand']) {
       expect(seen.get(w), `${w} in ${seen.dump()}`).toBeGreaterThan(0);
     }
   }, timeoutFor(RUNS, 60));

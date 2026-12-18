@@ -1,6 +1,5 @@
 import type { Op, Scene, SerializedSceneHistory } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
-import { withoutSessionSteps } from '../state/savedUndo';
 import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
@@ -77,7 +76,7 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       }
     },
     serialize: (): SavedSceneHistory => ({
-      history: withoutSessionSteps(scene.serializeHistory()),
+      history: scene.serializeHistory(),
       stamps: [...stamps],
     }),
     restore: (data, rebuild) => {

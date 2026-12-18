@@ -51,13 +51,20 @@ function current<TData, TLayer extends string>(world: World3d<TData, TLayer>): B
   return cacheOf(world).read([world.scene.getVersion(), world.bounds], () => build(world));
 }
 
-/** Grows a box by a relative epsilon, so rounding between the tree's tests
- *  and the exact ones only ever adds candidates. */
-export function padQuery(box: number[]): number[] {
-  let m = 0;
-  for (const v of box) if (Number.isFinite(v)) m = Math.max(m, Math.abs(v));
-  const e = 1e-9 * (1 + m);
-  return [box[0]! - e, box[1]! - e, box[2]! - e, box[3]! + e, box[4]! + e, box[5]! + e];
+const excludedSets = createPart((_exclude: readonly string[]): { scene: unknown; version: number; ids: Set<string> } =>
+  ({ scene: null, version: -1, ids: new Set() }));
+
+/** `exclude` and everything under it, kept while the scene stands and a gesture hands the same list each frame: what a
+ *  view drew folded can be most of the scene. */
+function excludedOf<TData, TLayer extends string>(world: World3d<TData, TLayer>, exclude: readonly string[]): ReadonlySet<string> {
+  const held = excludedSets(exclude);
+  const version = world.scene.getVersion();
+  if (held.scene !== world.scene || held.version !== version) {
+    held.scene = world.scene;
+    held.version = version;
+    held.ids = withDescendants(world.scene, exclude);
+  }
+  return held.ids;
 }
 
 /** Whether `box` meets the query box `q` (`[minX, minY, minZ, maxX, maxY, maxZ]`), touching included, as the
@@ -72,7 +79,7 @@ function meets({ min, max }: Aabb, q: BoxN): boolean {
  * Each node's world box, in render order, leaving out `exclude` and
  * everything under it, which a move of `exclude` carries along, and every
  * box that meets none of the boxes in `near`
- * (`[minX, minY, minZ, maxX, maxY, maxZ]`, already padded). A box the index
+ * (`[minX, minY, minZ, maxX, maxY, maxZ]`, rounded outward). A box the index
  * cannot hold (not finite, or inverted) is always kept, and with a NaN in
  * `near`, which no box can be tested against, every box is.
  */
@@ -81,7 +88,7 @@ export function snapBoxes<TData, TLayer extends string>(
   exclude: readonly string[],
   near: readonly BoxN[],
 ): Aabb[] {
-  const excluded = withDescendants(world.scene, exclude);
+  const excluded = excludedOf(world, exclude);
   const testable = near.every((b) => Array.prototype.every.call(b, (v: number) => !Number.isNaN(v)));
   const index = testable ? current(world) : null;
   if (index === null) {

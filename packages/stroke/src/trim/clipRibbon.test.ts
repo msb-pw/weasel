@@ -15,17 +15,20 @@ import { clipWindow } from './clipWindow';
 type Keep = (tri: number, w: [number, number, number]) => boolean;
 
 const CELL = 8;
+/** The first and last cell the samples fall in, where a triangle reaching past them is filed. */
+const [CELL_0, CELL_1] = [-3, 18];
 const cellOf = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
 
 /** A sampler for whether some triangle of `mesh` covers (x, y), and `keep` takes it there. */
 function sampler(mesh: Mesh, keep?: Keep): (x: number, y: number) => boolean {
-  const v = mesh.vertices, ix = mesh.indices;
+  const { x: ox, y: oy } = mesh.origin ?? { x: 0, y: 0 };
+  const v = Float64Array.from(mesh.vertices, (c, i) => c + (i % 2 ? oy : ox)), ix = mesh.indices;
   const cells = new Map<string, number[]>();
   for (let t = 0; t < ix.length; t += 3) {
     const xs = [v[ix[t] * 2], v[ix[t + 1] * 2], v[ix[t + 2] * 2]];
     const ys = [v[ix[t] * 2 + 1], v[ix[t + 1] * 2 + 1], v[ix[t + 2] * 2 + 1]];
-    for (let cx = Math.floor(Math.min(...xs) / CELL); cx <= Math.floor(Math.max(...xs) / CELL); cx++) {
-      for (let cy = Math.floor(Math.min(...ys) / CELL); cy <= Math.floor(Math.max(...ys) / CELL); cy++) {
+    for (let cx = Math.max(Math.floor(Math.min(...xs) / CELL), CELL_0); cx <= Math.min(Math.floor(Math.max(...xs) / CELL), CELL_1); cx++) {
+      for (let cy = Math.max(Math.floor(Math.min(...ys) / CELL), CELL_0); cy <= Math.min(Math.floor(Math.max(...ys) / CELL), CELL_1); cy++) {
         const key = `${cx},${cy}`;
         const list = cells.get(key) ?? [];
         list.push(t);
@@ -62,12 +65,13 @@ function disagreementsAt(
   const win = clipWindow(ribbon, path, trim, seam);
   const a = ribbon.trim, ix = ribbon.mesh.indices;
   const keep: Keep = (t, w) => {
-    if (!win) return false;
+    const range = win?.ranges.find((g) => t >= g.firstIndex && t < g.firstIndex + g.indexCount);
+    if (!range) return false;
     const vs = [ix[t], ix[t + 1], ix[t + 2]];
-    const s = vs.reduce((sum, vi, k) => sum + a[vi * 4] * w[k], 0);
-    const [lo, hi, kind] = [a[vs[2] * 4 + 1], a[vs[2] * 4 + 2], a[vs[2] * 4 + 3]];
-    const inWin = s >= win.from && s <= win.to;
-    const whole = win.from <= lo && hi <= win.to;
+    const s = vs.reduce((sum, vi, k) => sum + a[vi * 3] * w[k], 0);
+    const [length, kind] = [a[vs[2] * 3 + 1], a[vs[2] * 3 + 2]];
+    const inWin = s >= range.from && s <= range.to;
+    const whole = range.from <= 0 && length <= range.to;
     return kind === CLIP_WHOLE ? whole : kind === CLIP_CUT ? inWin && !whole : inWin;
   };
   const theirs = sampler(cpu);
@@ -131,6 +135,19 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     }
   });
 
+  it('on a short subpath 1e8 units along, cut within it', () => {
+    const open = 'M 0 60 L 100 60', closed = 'M 10 40 L 90 40 L 90 100 L 10 100 Z';
+    // A thousand passes of 1e5 units, off to one side.
+    const passes = `M 0 -900 ${Array.from({ length: 1000 }, (_, i) => `L ${i % 2 ? 0 : 1e5} -900`).join(' ')}`;
+    for (const [d, length] of [[open, 100], [closed, 280]] as const) {
+      const path = pathFromD(`${passes} ${d}`);
+      const at = (s: number) => (1e8 + s * length) / (1e8 + length);
+      for (const trim of [{ start: at(0.31), end: at(0.67) }, { start: at(0.4) }, { end: at(0.55) }]) {
+        expect(disagreements(path, { ...BASE, cap: 'round' }, trim), `${d} ${JSON.stringify(trim)}`).toEqual([]);
+      }
+    }
+  });
+
   it('with insets for heads at each run end', () => {
     for (const trim of [{ start: 0.2, end: 0.8 }, { start: 0.6 }, { end: 0.3 }, { start: 0.45, end: 0.55 }]) {
       expect(disagreements(TWO, { ...BASE, cap: 'square' }, trim, { start: 6, end: 9 }), JSON.stringify(trim)).toEqual([]);
@@ -190,7 +207,18 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     const stroke: Stroke = { ...BASE, cap: 'round' };
     const ends = clipWindow(clipRibbon(path, stroke), path, { start: 0.7 }, 2)?.ends;
     expect(ends && sampler(ends)(9.75, 0.25)).toBe(true);
-    for (const seam of [0, 1.5]) expect(disagreementsAt(path, stroke, { start: 0.7 }, { start: 0, end: 0 }, seam)).toEqual([]);
+    for (const cap of ['butt', 'round', 'square'] as const) {
+      for (const trim of [{ start: 0.7 }, { end: 0.7 }, {}]) {
+        expect(disagreements(path, { ...BASE, cap }, trim), `${cap} ${JSON.stringify(trim)}`).toEqual([]);
+      }
+    }
+  });
+
+  it('rebuilds a start whose first chord is shorter than any length it measures', () => {
+    const path = pathFromD('M10 0.0000000001 L10 0 L0 0');
+    for (const cap of ['butt', 'round', 'square'] as const) {
+      expect(disagreements(path, { ...BASE, cap }, { end: 0.3 }), cap).toEqual([]);
+    }
   });
 
   it('ends at a cut on a join with no join', () => {
@@ -220,12 +248,16 @@ describe('clipRibbon on a long path', () => {
     expect(Math.max(...xs) - cut).toBeGreaterThan(0.4e11);
   });
 
-  it('keeps its subpaths apart in the float32 lengths a window is read in', () => {
-    const ribbon = clipRibbon(pathFromD('M0 0 L40000000 0 M0 10 L10 10'), { paint: { kind: 'solid', color: '#000' }, width: 2 });
-    const [a, b] = ribbon.subpaths;
-    const f = Math.fround;
-    expect(f(a.offset + a.length + ribbon.margin / 2)).toBeLessThan(f(b.offset - ribbon.margin / 2));
-    expect(f(a.offset + a.length)).toBeLessThan(f(a.offset + a.length + ribbon.margin / 2));
+  it('draws subpaths a trim covers whole in one range, and each cut one in its own', () => {
+    const path = pathFromD('M0 0 L10 0 M0 10 L10 10 M0 20 L10 20 M0 30 L10 30');
+    const ribbon = clipRibbon(path, { paint: { kind: 'solid', color: '#000' }, width: 2 });
+    const all = ribbon.mesh.indices.length;
+    const spans = (trim: StrokeTrim | undefined) => clipWindow(ribbon, path, trim)!.ranges.map((g) => [g.firstIndex / all * 4, g.indexCount / all * 4]);
+    expect(spans(undefined)).toEqual([[0, 4]]);
+    expect(spans({})).toEqual([[0, 4]]);
+    expect(spans({ start: 0.1, end: 0.9 })).toEqual([[0, 1], [1, 2], [3, 1]]);
+    expect(spans({ start: 0.3, end: 0.45 })).toEqual([[1, 1]]);
+    expect(spans({ end: 0.6 })).toEqual([[0, 2], [2, 1]]);
   });
 });
 
@@ -235,7 +267,7 @@ describe('clipRibbon with a start inset', () => {
       kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
       coords: Float32Array.of(1000000, 0, 1000010, 0, 1000100, 0), fillRule: 'nonzero',
     };
-    const [piece] = clipRibbon(path, { paint: { color: '#000' }, width: 2 }, { startInset: 10 - 1e-5 }).pieces;
+    const [piece] = clipRibbon(path, { paint: { color: '#000' }, width: 2 }, { startInset: 10 - 1e-5 }).subpaths[0].pieces;
     expect(piece.points[0]).toBe(1000010);
     expect(piece.lengths![0]).toBe(10);
     expect(piece.lengths!.at(-1)).toBe(100);

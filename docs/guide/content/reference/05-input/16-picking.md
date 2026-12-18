@@ -69,6 +69,8 @@ A point pick under `'shape'` runs two tests per node.
    `outsetPx` on screen. A derived node, whose pose is a placeholder, is tested against its derived path
    instead. The pre-filter is at least as generous as the refinement, so it never rejects a point the ink would
    take.
+   A node whose painter says its silhouette can run out of the box (`overflowBounds`, as text does) goes on to
+   the ink where the point is in the box that answers.
 2. **The ink.** `shapeCoversPoint` asks the painter's silhouette and `ink`.
 
 `NodeInk` is how a painter inks its silhouette; a painter that declares no `ink` is read as `DEFAULT_INK`,
@@ -115,16 +117,26 @@ It decides, in order:
 ## The walk
 
 Every pick over a scene or an adapter goes through one walk, `pickWalk(src, query)`, which returns every id the
-query hits, **back to front: the topmost is last**. A `PickSource` says what a view shows; a `PickQuery` says what
+query hits, **back to front, as they are painted: the topmost is last**. A `PickSource` says what a view shows; a `PickQuery` says what
 region is asked and what covers it. The walk applies, in order:
 
 1. Groups are skipped when the query excludes them, unless level of detail drew the group as one rung that skips its children.
-2. A node drawn at the rung `'none'` is skipped.
-3. `passesPickGates`: the node is not `pickable: false`, not hidden, on a layer the view paints (an annotation
+2. `passesPickGates`: the node is not `pickable: false`, not hidden, on a layer the view paints (an annotation
    layer never is), painted at alpha above zero, and not locked unless the query takes locked nodes.
-4. The query's own `hits`, in the node's plane and through each copy an ancestor paints.
-5. Every ancestor clip admits the query, and for a query with an extent so does their common part.
-6. A node inside a subtree drawn as one collapsed rung is skipped; the collapsed group answers for it.
+3. The query's own `hits`, in the node's plane and through each copy an ancestor paints. A container drawn as one
+   rung that skips its children is painted in each of its own copies too, so it is hit there.
+4. Every ancestor clip admits the query, and for a query with an extent so does their common part.
+5. A node drawn at the rung `'none'` is skipped, and so is one inside a subtree drawn as one collapsed rung; the
+   collapsed group answers for it.
+
+**The order is paint order,** which tree order is except in two places:
+
+- **Under a container that draws copies.** Its copies are painted after all its children, so where child A's copy
+  covers child B, A ranks above B. A node the query lands on in several copies ranks where the last was painted.
+- **Where a container paints over its children** (`overChildren`, which a group's `data.label` uses). A query that
+  lands on that paint's box ranks the container above them; elsewhere in its box it ranks beneath. This needs a
+  source that can say what was painted there, which a `<SceneCanvas>`'s can. It moves a node the query already
+  hits: paint reaching past the container's own box is not a hit by itself. `topmostOf` still prefers the child.
 
 The rung, the hide, layer, and alpha gates, and the clips all say the renderer did not put this on screen; a pick
 that skips one answers for a node the user cannot see. A locked node is the other case: on screen, and out of
@@ -154,7 +166,8 @@ reach.
 | `shapes?` | The painters every shape test asks. |
 | `planeOf?(layer)` | How the view's world maps into a parallax layer's, or `null`. |
 | `candidates?(broadFor)` | The index's subset of `order()` for these broad boxes, or `null` to walk `order()`. |
-| `lod?` | What the view drew each node as last frame (`rungOf`, `skips`, `collapsedAbove`). |
+| `lod?` | What the view drew each node as last frame (`rungOf`, `skips`, `collapsedAbove`, `paintedOver`). |
+| `overOf?(node)` | The region `node` paints over its children, or `null`. Asked only of a node already hit. |
 
 `scenePickSource(scene, opts?)` builds a source over a scene; `ScenePickSourceOptions` takes `getPose`,
 `alphaOf`, `layerIsPainted` (consulted after the scene's own `visible` flag, never instead of it), `camera`
@@ -271,7 +284,8 @@ The marquee (`areaSelectAction`, the drag on empty canvas under the select tool)
   decides: the painter's silhouette, else a derived path, else the pose rect through its frame.
 - **An unfilled outline is a line.** With `filled` false, `'intersect'` asks only whether the region crosses the
   stroke, and a polygon's open subpaths enclose nothing.
-- **Clips and planes.** The walk is the point walk's, with `intersectClips` set and groups excluded; the region
+- **Clips and planes.** The walk is the point walk's, with `intersectClips` set and groups excluded, but for one
+  drawn as a single box, which is taken as one item (see [below](#level-of-detail-and-picking)); the region
   is carried into each parallax plane and each copy a container paints.
 - **The marquee is always `'intersect'`.** The lasso's mode is the binding's `params.mode`, default `'intersect'`.
 
@@ -281,8 +295,8 @@ hitTestLassoPolygon(scene, polygon: { x, y }[], mode: LassoHitMode, opts?, descr
 ```
 
 `RegionQueryOptions` is `{ includeGroups?: boolean; scale?: number }`: `includeGroups` defaults to `false`, and
-`scale` is read off `opts.camera` when unset. `regionPickOptions(view, alphaOf)` turns a `PickingView` and an
-alpha into the walk's options. The polygon's closing edge is implicit, and either winding works.
+`scale` is read off `opts.camera` when unset. `regionPickOptions(view, alphaOf, lod?)` turns a `PickingView`, an
+alpha, and what the view draws each node as into the walk's options. The polygon's closing edge is implicit, and either winding works.
 
 **The actions.** Each asks its dep (`areaSelect`, `lassoSelect`), takes each hit at the depth a click selects
 (`targetOf`: the outermost group above it that is not entered), and writes the selection with no undo entry. Shift
@@ -335,10 +349,15 @@ empty list opts out: every hit is `kind: 'unknown'`, and no `kind:` target can m
 
 ## Level of detail and picking
 
-A pick on the canvas's own view reads its `LodState`, so a click lands on what was drawn: a node drawn at rung
+A pick reads the `LodState` of the view it is made in, the canvas's own or a `<CanvasView>`'s, so a click lands on what was drawn: a node drawn at rung
 `'none'` cannot be hit, and a group drawn as one rung that skips its children is **one item**, answering for every
-node inside it, even to a query that leaves groups out. A pick asked for another view reads no level of detail,
-and the region selects (`hitTestRect`, `hitTestLassoPolygon`) are handed none. Rungs and `LodState` are
+node inside it, even to a query that leaves groups out. The marquee and the lasso read the same answer, so they take
+such a group as a click does. A pick or region select through a view the canvas does not draw reads no level of detail and
+tests every node in full, as `hitTestRect` and `hitTestLassoPolygon` do when their options carry no `lod`.
+
+Under `<SceneCanvas worker>` the record is the worker's. It tells the page which nodes it drew at a rung that skips
+their children, so a pick agrees with it there; the page works the other rungs out from the camera, the density, and the
+slot's `lod`, and all of them before the worker's first frame. What a container paints over its children is then taken to be the kit's own label. Rungs and `LodState` are
 [§4.12](../04-drawing/12-large-scenes.md#level-of-detail).
 
 ## `PickHud` { .react }
@@ -364,7 +383,7 @@ names in bold. It pins to the canvas's top-right corner, below `CursorCoordsHud`
 `scenePickSource.ts`, `adapterPickSource.ts`, `topmostOf.ts`, `NodeShape.ts`, `nodeShapeTypes.ts`,
 `nodeShapes/pickOutline.ts`, `pixelPick.ts`, `scenePickIds.ts`, `canvasExtension.ts`, `bestHitPicker.ts`,
 `useViewPicking.ts`, `PickHud.tsx`, `sceneAdapter.ts`, `deps/nodeAtPoint.ts`, `deps/hitTestArea.ts`,
-`lod/lodState.ts`, and `pickIndex/` (`scenePickIndex.ts`, `nodeBroadBox.ts`);
+`pickReach.ts`, `paintPlace.ts`, `lod/lodState.ts`, `lod/rungsNow.ts`, and `pickIndex/` (`scenePickIndex.ts`, `nodeBroadBox.ts`);
 `packages/core/src/core/scene/NodeRouting.ts`; `packages/core/src/core/geometry/regionHit.ts`;
 `packages/core/src/core/viewport/screenSlop.ts`; `packages/core/src/core/adapters/types.ts`;
 `packages/core/src/interactions/actions/regionSelectDeps.ts`; `packages/core/src/kitSettingsSchema.ts`;
@@ -375,9 +394,8 @@ names in bold. It pins to the canvas's top-right corner, below `CursorCoordsHud`
 `packages/editing/src/actions/lassoSelect/` (`action.ts`, `options.ts`, `behaviors/selectFromLasso.ts`);
 `packages/editing/src/deps/areaSelect.ts` and `lassoSelect.ts`; `packages/editing/src/tools/select/`
 (`usePickerSelectTool.ts`, `useSelectTool.ts`, `adapterPointQuery.ts`); `packages/editing/src/index.ts`;
-`packages/kernel3d/src/pickIndex.ts`, `deps.ts`, and `index.ts` (2026-12-12).
+`packages/kernel3d/src/pickIndex.ts`, `deps.ts`, and `index.ts` (2026-12-16).
 
-Not yet covered here, and still to be read from the source: `reaches` (`pickReach.ts`), which carries a query
-through planes, clips, and copies; `ownClipOf` and how a container's clip is resolved for a pick; the
+Not yet covered here, and still to be read from the source: `ownClipOf` and how a container's clip is resolved for a pick; the
 `selectRange` dep and `centersBetween`; the select tool's press classification (`select.pick`, `select.deep`,
 deferred clicks); and `classifyTarget`, which turns a pick into the dispatcher's body hit.

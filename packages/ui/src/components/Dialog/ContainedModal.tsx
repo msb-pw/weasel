@@ -5,6 +5,8 @@ import {
 import { createPortal } from 'react-dom';
 import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria';
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
+import { claimAttribute } from '@weasel-js/react';
+import type { Claim } from '@weasel-js/registry';
 
 /** Props for {@link ContainedModal}. */
 export interface ContainedModalProps {
@@ -53,36 +55,22 @@ function useOpenState({ open: controlled, defaultOpen, onOpenChange }: Contained
   return controlled === undefined && defaultOpen === undefined && trigger ? trigger : local;
 }
 
-/** How many holds made each element inert. One modal stacked on another inerts what the first already did, and
- *  the element comes free only when the last of them lets go. */
-const holds = new WeakMap<Element, number>();
-
 /**
  * Makes inert every element under `root` that does not hold `keep`, including one that joins later, until the
- * returned undo. Elements that were inert by some other hand are left as they were, and so are overlays
+ * returned undo. An element another modal, or a lightbox, also holds inert stays so until the last of them lets go.
+ * Elements that were inert by some other hand are left as they were, and so are overlays
  * (`data-weasel-overlay`) that follow `keep`'s branch, which sit above the modal: a popover it opens, or a modal
  * stacked on it, opened later or in the same render. An overlay before it sits beneath the modal and goes inert with
  * the rest.
  */
 export function inertOutside(root: Element, keep: Element): () => void {
-  const made = new Set<Element>();
+  const made = new Map<Element, Claim<string>>();
   const hold = (el: Element) => {
-    if (made.has(el)) return;
-    const n = holds.get(el);
-    if (n === undefined && el.hasAttribute('inert')) return;
-    holds.set(el, (n ?? 0) + 1);
-    if (n === undefined) el.setAttribute('inert', '');
-    made.add(el);
+    if (!made.has(el)) made.set(el, claimAttribute(el, 'inert', ''));
   };
   const release = (el: Element) => {
-    if (!made.delete(el)) return;
-    const n = holds.get(el) ?? 1;
-    if (n > 1) {
-      holds.set(el, n - 1);
-    } else {
-      holds.delete(el);
-      el.removeAttribute('inert');
-    }
+    made.get(el)?.release();
+    made.delete(el);
   };
   const isOverlay = (el: Element) => el.hasAttribute('data-weasel-overlay');
   const parents: Element[] = [];
@@ -109,7 +97,7 @@ export function inertOutside(root: Element, keep: Element): () => void {
   for (const parent of parents) observer.observe(parent, { childList: true });
   return () => {
     observer.disconnect();
-    for (const el of Array.from(made)) release(el);
+    for (const el of Array.from(made.keys())) release(el);
   };
 }
 

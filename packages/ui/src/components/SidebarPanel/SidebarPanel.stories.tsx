@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { SidebarPanel, type SidebarPanelProps } from '@weasel-js/ui/components/SidebarPanel';
+import { useAnimator } from '@weasel-js/animator/react';
+import { SidebarPanel, type FoldMove, type SidebarPanelProps } from '@weasel-js/ui/components/SidebarPanel';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { MenuButton } from '@weasel-js/ui/components/MenuButton';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -75,3 +76,18 @@ export const Interactive: Story = {
   },
   render: (args) => <InteractiveSidebarPanel {...args} />,
 };
+
+/** Each fold run on an animator: pressed again part way, a panel turns back from where it stands. */
+function EasedPanels(args: SidebarPanelProps) {
+  const animator = useAnimator();
+  const ease = (fold: FoldMove) => { animator.tween({ ...fold, ms: 240, easing: 'easeInOutCubic' }); };
+  const spring = (fold: FoldMove) => { animator.spring({ ...fold, preset: 'stiff' }); };
+  return (
+    <Sidebar side="right" aria-label="Demo sidebar" className={s.column}>
+      <SidebarPanel {...args} title="On a tween" defaultCollapsed easeFold={ease} />
+      <SidebarPanel {...args} title="On a spring" defaultCollapsed easeFold={spring} />
+      <SidebarPanel {...args} title="Filling the column" fill defaultCollapsed={false} easeFold={ease} />
+    </Sidebar>
+  );
+}
+export const Eased: Story = { render: (args) => <EasedPanels {...args} /> };

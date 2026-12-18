@@ -125,7 +125,9 @@ export function createOpenPresses(): OpenPresses {
       };
       const unwatch = watchers.hold(win);
       win.addEventListener('pointerdown', onDown, true);
+      // eslint-disable-next-line no-restricted-syntax -- one watch across every press in the window, each matched by its pointer
       win.addEventListener('pointerup', onEnd, true);
+      // eslint-disable-next-line no-restricted-syntax -- as the listener above
       win.addEventListener('pointercancel', onEnd, true);
       win.addEventListener('blur', onBlur);
       return () => {

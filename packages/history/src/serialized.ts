@@ -40,6 +40,9 @@ export interface Entry {
 export interface SerializedOp {
   name: string;
   args: unknown;
+  /** What the op's `replayMemory` saved, which only that reads. Absent for an op with nothing to remember, and in
+   *  snapshots that predate it. */
+  state?: unknown;
 }
 
 /** Wire form of one history entry. `forwardOps` / `baseOps` mirror the
@@ -80,7 +83,8 @@ export interface SerializedHistory {
   floor?: number;
   /** Entries left out: those with an op lacking a `name`, which can't
    *  round-trip through the op-factory registry, and those only reachable
-   *  across one. Always present (zero when nothing was dropped) so callers
+   *  across one. An entry of nothing but `sessionOnly` ops is left out
+   *  without being counted. Always present (zero when nothing was dropped) so callers
    *  can detect loss without parsing the debug log. */
   droppedEntries: number;
 }
@@ -106,10 +110,17 @@ export interface Stacks {
 /** `stacks` as a snapshot: see `History.serialize` for what is left out. */
 export function snapshot(stacks: Stacks, logger: HistoryLogger): SerializedHistory {
   const { undoStack, redoStack, forks, floorId, nextEntryId } = stacks;
+  const stateUnder = skippedStates(stacks);
   let total = 0;
   const project = (entries: readonly Entry[]): (SerializedHistoryEntry | null)[] => {
-    total += entries.length;
-    return entries.map((e) => entryToSerial(e, logger));
+    const saved = entries.filter((e) => !stateUnder.has(e.id));
+    total += saved.length;
+    return saved.map((e) => entryToSerial(e, logger));
+  };
+  /** The state `id` names, by the id of the last entry that a snapshot holds at it. */
+  const savedState = (id: number): number => {
+    for (let under = stateUnder.get(id); under !== undefined; under = stateUnder.get(id)) id = under;
+    return id;
   };
   // Both stacks keep the entries nearest the current state at their end,
   // so what survives a nameless entry is whatever follows the last one.
@@ -121,12 +132,13 @@ export function snapshot(stacks: Stacks, logger: HistoryLogger): SerializedHisto
   const redo = nearest(redoStack);
 
   // Cutting the undo stack raises the snapshot's floor to the last entry cut.
-  const floor = undo.length === undoStack.length ? floorId : undoStack[undoStack.length - undo.length - 1]!.id;
+  const saved = undoStack.filter((e) => !stateUnder.has(e.id));
+  const floor = undo.length === saved.length ? floorId : saved[saved.length - undo.length - 1]!.id;
   const reachable = new Set<number>([floor, ...[...undo, ...redo].map((e) => e.id)]);
   let pending = [...forks].flatMap(([at, kept]) => kept.map((b) => {
     const serial = project(b);
     const cut = serial.indexOf(null);
-    return { at, entries: (cut < 0 ? serial : serial.slice(0, cut)) as SerializedHistoryEntry[] };
+    return { at: savedState(at), entries: (cut < 0 ? serial : serial.slice(0, cut)) as SerializedHistoryEntry[] };
   })).filter((b) => b.entries.length > 0);
   const branches: { at: number; entries: SerializedHistoryEntry[] }[] = [];
   for (let grew = true; grew; ) {
@@ -151,6 +163,29 @@ export function snapshot(stacks: Stacks, logger: HistoryLogger): SerializedHisto
     nextEntryId,
     droppedEntries: total - carried,
   };
+}
+
+/** The entries made only of `sessionOnly` ops, each with the id of the state it was made from: without it, the
+ *  state it leaves is that one. */
+function skippedStates({ undoStack, redoStack, forks, floorId }: Stacks): ReadonlyMap<number, number> {
+  const under = new Map<number, number>();
+  /** Walk `entries`, in time order, from state `at`; answers the state they end at. */
+  const walk = (entries: Iterable<Entry>, at: number): number => {
+    for (const e of entries) {
+      if (isSessionOnly(e)) under.set(e.id, at);
+      at = e.id;
+    }
+    return at;
+  };
+  const now = walk(undoStack, floorId);
+  walk([...redoStack].reverse(), now);
+  for (const [at, kept] of forks) for (const branch of kept) walk(branch, at);
+  return under;
+}
+
+function isSessionOnly({ forwardOps, baseOps }: Entry): boolean {
+  const session = (op: Op): boolean => op.sessionOnly === true;
+  return forwardOps.length > 0 && forwardOps.every(session) && (baseOps === forwardOps || baseOps.every(session));
 }
 
 /** Extract node ids from an op's `args`. Handles the common patterns:
@@ -182,15 +217,17 @@ export function touchedIdsOf(ops: readonly Op[]): ReadonlySet<string> {
  *  missing `name` — the caller drops the containing entry. */
 function opToSerial(op: Op): SerializedOp | null {
   if (typeof op.name !== 'string') return null;
-  return { name: op.name, args: op.args };
+  const state = op.replayMemory?.save();
+  return state === undefined ? { name: op.name, args: op.args } : { name: op.name, args: op.args, state };
 }
 
-/** Project a runtime entry to its serialized form, or `null` if any op in
+/** Project a runtime entry to its serialized form, its `sessionOnly` ops left out, or `null` if any other op in
  *  the entry can't be serialized (we drop the whole entry then — a partially
  *  serializable entry would invert against the wrong baseline on undo). */
 function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry | null {
   const forwardOps: SerializedOp[] = [];
   for (const op of e.forwardOps) {
+    if (op.sessionOnly) continue;
     const s = opToSerial(op);
     if (s === null) {
       logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — forwardOp without name`);
@@ -198,8 +235,10 @@ function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry 
     }
     forwardOps.push(s);
   }
-  const baseOps: SerializedOp[] = [];
-  for (const op of e.baseOps) {
+  // An entry nothing coalesced into holds one list as both halves, and so does its wire form.
+  const baseOps: SerializedOp[] = e.baseOps === e.forwardOps ? forwardOps : [];
+  for (const op of baseOps === forwardOps ? [] : e.baseOps) {
+    if (op.sessionOnly) continue;
     const s = opToSerial(op);
     if (s === null) {
       logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — baseOp without name`);

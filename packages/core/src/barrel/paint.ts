@@ -86,6 +86,7 @@ export type {
   VertexWidthSides,
   Region,
   KitMarkerKey,
+  MarkerDrawing,
   MarkerKey,
   MarkerRef,
   ScreenLength,
@@ -122,7 +123,7 @@ export type {
 export type { ProgramSource } from '@weasel-js/renderer';
 export type { ShaderProgram } from '@weasel-js/renderer';
 
-export { registerMarker, getMarker, listMarkers, markerRegistry } from '@weasel-js/stroke';
+export { registerMarker, getMarker, listMarkers, markerOf, markerRegistry } from '@weasel-js/stroke';
 export type { MarkerEntry, MarkerCtx, MarkerPaint } from '@weasel-js/stroke';
 export { markerInset, markerKeyOf, resolveMarkerSize, strokeInsets } from '@weasel-js/stroke';
 export { markerSites } from '@weasel-js/stroke';

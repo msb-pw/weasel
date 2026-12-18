@@ -5,6 +5,7 @@ import { RunScope, useRun } from '../Run';
 import { Button } from '../Button';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { heldState, ownHold } from '../Disabled/controlHold';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Slider } from '../Slider/Slider';
 import { shows } from '../Field/fieldSemantics';
 import { JogAlong } from './JogAlong';
@@ -58,7 +59,8 @@ export interface JogParts {
 export function Jog(props: JogProps) {
   const { shape, align } = useRun();
   const access = useControlAccess(props);
-  const parts = jogParts(props, access);
+  // The scrubber is a slider held with the Jog, which puts a scrub a hold cuts off back through `onSeek`.
+  const parts = jogParts(useHeldCallbacks(access)(props, { free: ['onSeek'] }), access);
   if (shape !== undefined && shape.kind !== 'line')
     return <JogAlong parts={parts} shape={shape} align={align ?? 'center'} className={props.className} held={heldState(access)} />;
 

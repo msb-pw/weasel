@@ -6,7 +6,7 @@
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { keyRowsOf, readProp, readScalar, readVector, valueAt, type Ease, type Prop } from './keys';
 import type { ReadCtx } from './context';
-import type { RawProp, RawShape } from './json';
+import type { RawBuilt, RawEllipse, RawPath, RawProp, RawRect, RawStar } from './json';
 
 type Pt = [number, number];
 /** A vertex with its in and out control points, all absolute. */
@@ -115,8 +115,11 @@ function starTriples(v: Record<string, number[]>, polygon: boolean): Triple[] {
   return out;
 }
 
+/** The fields of `T` that hold a property, each with its default. */
+type Params<T> = { readonly [K in keyof T as Extract<T[K], RawProp> extends never ? never : K]-?: number[] };
+
 /** The properties each built shape reads, with their defaults. */
-const PARAMS: Record<string, Record<string, number[]>> = {
+const PARAMS: { rc: Params<RawRect>; el: Params<RawEllipse>; sr: Params<RawStar> } = {
   rc: { p: [0, 0], s: [0, 0], r: [0] },
   el: { p: [0, 0], s: [0, 0] },
   sr: { p: [0, 0], r: [0], pt: [5], or: [0], ir: [0], os: [0], is: [0] },
@@ -132,10 +135,10 @@ function builtD(ty: string, v: Record<string, number[]>, { reverse, polygon, rou
 }
 
 /** A rectangle, ellipse or star whose parameters may move: keyed where any of them is. */
-function builtOutline(item: RawShape, names: Record<string, number[]>, ctx: ReadCtx, what: string): Outline {
+function builtOutline(item: RawBuilt, ctx: ReadCtx, what: string): Outline {
   const props: Record<string, Prop<number[]>> = {};
-  for (const [name, fallback] of Object.entries(names)) {
-    const raw = getOwn(item, name) as RawProp;
+  for (const [name, fallback] of Object.entries(PARAMS[item.ty])) {
+    const raw = getOwn(item as object as Readonly<Record<string, unknown>>, name) as RawProp;
     if (name === 'p' || name === 's') {
       setOwn(props, name, readVector(raw, fallback, ctx, `${what}'s ${name}`));
       continue;
@@ -145,7 +148,7 @@ function builtOutline(item: RawShape, names: Record<string, number[]>, ctx: Read
   }
   const entries = Object.entries(props);
   const rest = Object.fromEntries(entries.map(([n, p]) => [n, p.rest]));
-  const build: Build = { reverse: item.d === 3, polygon: item.sy === 2, rounded: false };
+  const build: Build = { reverse: item.d === 3, polygon: item.ty === 'sr' && item.sy === 2, rounded: false };
   const moving = Object.values(props).filter((p) => p.keys);
   if (moving.length === 0) return { rest: builtD(item.ty, rest, build) };
   const timing = (p: Prop<number[]>) => p.keys!.map((k) => [k.t, k.ease]);
@@ -171,17 +174,15 @@ function warnUnmorphable(ds: readonly string[], ctx: ReadCtx, what: string): voi
 }
 
 /** A path (`sh`) item's outline: its bezier, or its keyed beziers. */
-function pathOutline(item: RawShape, ctx: ReadCtx, what: string): Outline | null {
-  const prop = readProp<string>(item.ks as RawProp, '', pathData, ctx, what);
+function pathOutline(item: RawPath, ctx: ReadCtx, what: string): Outline | null {
+  const prop = readProp<string>(item.ks, '', pathData, ctx, what);
   if (!prop.rest) return null;
   if (!prop.keys) return { rest: prop.rest };
   warnUnmorphable(prop.keys.map((k) => k.value), ctx, what);
   return { rest: prop.rest, keys: prop.keys.map((k) => ({ t: k.t, value: k.value, ease: k.ease[0] })) };
 }
 
-/** The outline of shape item `item` (`sh`, `rc`, `el` or `sr`), or null where it has none. */
-export function outlineOf(item: RawShape, ctx: ReadCtx, what: string): Outline | null {
-  if (item.ty === 'sh') return pathOutline(item, ctx, what);
-  const names = getOwn(PARAMS, item.ty);
-  return names ? builtOutline(item, names, ctx, what) : null;
+/** The outline of shape item `item`, or null where it has none. */
+export function outlineOf(item: RawPath | RawBuilt, ctx: ReadCtx, what: string): Outline | null {
+  return item.ty === 'sh' ? pathOutline(item, ctx, what) : builtOutline(item, ctx, what);
 }

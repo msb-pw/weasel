@@ -3,8 +3,8 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built (see Migration). Claims about today's code come from reading it; no test or
-benchmark was run.
+Status: approved, its questions ruled (Mike, 2026-12-15), and all seven stages built (see Migration). "The problem" and "How it works
+today" describe the code before stage 1, from reading it.
 
 ## Verdict
 
@@ -198,14 +198,16 @@ edit on the new owner. `from` is read at the first input, not at `begin`, by rul
 **What the later stages have to mind**, from writing each on paper against this API:
 
 - **Timeline on the driver (stage 5).** Its keys are refused from the press (ruled 2026-11-20), through
-  `edits.active`. An `opens: 'travel'` drag calls `begin` only after the threshold, so between the press and the
-  threshold nothing is active. Either `ControlDrag` gains a hook at the press, or the key drag opens on `'press'` and
-  keeps its own threshold, which costs it the click.
+  `edits.active`. Settled in stage 4: `begin` is called at the press whichever way a drag opens, so the edit is active
+  from there ("The drag", below). A plain `opens: 'travel'` drag does it, with no hook and no threshold of its own.
+- **A timeline row leaving (stage 5).** React runs a removed lane's cleanup before any effect of the render that removed
+  it, so a cancel sent from there puts the key back on the tracks as they were, the removed one included. The timeline
+  holds the pointer drag itself and asks the lane's `live` in a layout effect; `useControlDrags` has to ask it there too.
 - **`editRun` (stage 4).** It must place the release point only if that differs from where the pointer last was, the
   press included. Placing it always would make a plain click on a thumb at 4.2 commit the step at 4.
-- **A pointer drag, until the driver (stages 3 to 5).** `useEditDrag` (`packages/ui/src/useEditDrag.ts`) follows a press
-  with an edit and already keeps `editRun`'s release rule. It takes `released`, for a release that means something a move
-  there does not (a thumb dropped off its track), and the driver needs the same.
+- **What a drag's release and cancel carry (stage 5).** The driver keeps `editRun`'s release rule, and takes `released`,
+  for a release that means something a move there does not (a thumb dropped off its track), and `restore`, for a curve
+  layer whose gesture answers what a cancel puts back.
 - **A control that sends whole lists (stage 3).** A nested slider hands its owner every thumb, so the outer part has to be
   the entries its first input moved. `GradientStops`, `useBandEdits` and `useScaleEdits` each work that out by
   comparing that input with what is drawn; a part over the whole list would put back entries the owner changed.
@@ -269,29 +271,45 @@ export interface ControlPress {
 }
 export interface ControlDragRun {
   move(at: { x: number; y: number }, ctx: InvocationCtx): void;
-  end(how: 'commit' | 'cancel'): void;
+  /** A commit carries where it was released, and whether the pointer moved since the run last heard where it was. */
+  end(how: 'commit' | 'cancel', release: { at: { x: number; y: number }; moved: boolean; ctx: InvocationCtx } | undefined,
+    why: 'release' | 'missed' | 'click' | 'escape' | 'lost'): void;
   /** Asked after each render; false cancels: its row was folded away, its mode changed. */
   live?(): boolean;
 }
 export interface ControlDrag {
   id: string;
   label: string;
-  /** 'press' follows the pointer from the press; 'travel' waits for the drag threshold, leaving a click a click. */
+  /** When the run hears its first move: 'press' at any travel, 'travel' past the drag threshold, leaving a click a
+   *  click. Both begin at the press. */
   opens: 'press' | 'travel';
+  /** Hears the press on its way down, ahead of every drag inside the root, and keeps one it takes from them. */
+  phase?: 'capture';
   /** Null leaves the press to the next binding. */
-  begin(press: ControlPress): ControlDragRun | null;
+  begin(press: ControlPress, ctx: InvocationCtx): ControlDragRun | null;
 }
-export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]): void;
+/** Answers a function that starts a drag from a press some handler heard, wherever it landed. */
+export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]):
+  (press: PointerEvent | { nativeEvent: PointerEvent }, drags?: readonly ControlDrag[]) => boolean;
 
 /** Drives `edit` from `place`, which answers null where there is no place to read (a hidden lane). */
 export function editRun<P>(
   edit: Edit<P>, place: (at: { x: number; y: number }, ctx: InvocationCtx) => P | null,
+  opts?: { pressed?: P; released?(release): P | null; restore?(): P | null; live?(): boolean; over?(): void },
 ): ControlDragRun;
 ```
 
-- `useControlDrags` mounts a pointer-only dispatcher with its own registry and no providers, as `usePageActions` does
-  for keys. It replaces the three-provider wrappers in `cutDrag.tsx` and `segmentSweep.tsx`.
+- `useControlDrags` runs a pointer-only dispatcher over its own actions with no providers, as `usePageActions` does
+  for keys. At rest it is one listener on the root for each phase its drags use, so none for a root with no drags: the dispatcher is built at a press and let go as the drag ends. It replaces the three-provider wrappers in `cutDrag.tsx` and `segmentSweep.tsx`.
 - `editRun` places the release point before it commits, so no control can forget to.
+- **`begin` is called at the press, for `'travel'` too.** It has to be, for three reasons. The edit must refuse the
+  control's keys from the press. "Null leaves the press to the next drag" needs one moment when every drag is asked:
+  asked past the threshold, a `'travel'` drag would lose to a `'press'` one listed after it, which had already taken
+  the press. And a press nobody takes must be let go before the surface around the root hears it. It costs nothing,
+  since an edit sends nothing before its first input. A click ends such a run with `'cancel'`, and the pointer is not
+  captured before the threshold, so the browser's click lands where it was pressed.
+- A press no drag takes is let go within the same event, and the root counts as no surface to a dispatcher around it.
+  A list's reorder still starts from a label inside a row's control.
 - Each drag binds with `ANY_MODS`, since Shift and Alt change a slider drag and a spec without `mods` would refuse them.
 - `routing` is the home because the driver is gestures and DOM, and `routing` already depends on `ui-input`.
 - **2D by choice.** `at` is client pixels because these are DOM controls. `ControlEdits` has no dimension: a kernel3d
@@ -394,11 +412,11 @@ Each stage merges alone, with one changeset per visible change.
 |---|---|---|---|---|
 | 1, landed 2026-12-15 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
 | 2, landed 2026-12-15 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `useLatestHandlers`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
-| 3 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row | large |
-| 4 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing` | medium |
-| 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |
-| 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
-| 7 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
+| 3, landed 2026-12-16 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row; behavior per questions 2 and 3 | large |
+| 4, landed 2026-12-16 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`, `createSweepDrag`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing`, and an optional sink method to `gestures` | medium |
+| 5, landed 2026-12-16 | Every value drag onto the driver | Their `openPointerSession` calls, `useEditDrag` | None | large |
+| 6, landed 2026-12-16 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver, with prefs-editor's palette and preview | Their `startThresholdDrag` and `openPointerSession` calls | Adds to `routing` ("What stage 6 added") | large |
+| 7, landed 2026-12-16 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
 
 Stages 2 and 3 can go in either order. Stage 6 closes the TODO entry "the kit's own drags run outside a dispatcher".
 The exceptions above go into `packages/ui/docs/concepts.md` with it.
@@ -413,6 +431,150 @@ stop's place, color and opacity, a band editor's seam, band and range end, `Unit
 step and factor. It gained an entry, for typing and a color pick, and a drag that a native input runs. It found one live
 bug: a `TokenPanel` held mid-drag swallowed the putback. `MeshEditor` and the number row's slider moved too, since they used
 `useEditDraft`. `ColorField` keeps its own start over the two edits inside it.
+
+Stage 3 as measured: the non-test sources under `ui` gained 672 lines and lost 640. `describeEditProtocol` runs against a
+`Timeline` key, on a lane and on the graph, and its easing handle, and against `CurveEditor` and a custom curve layer. It
+gained `drafts`, for the handle, which tells no `onInput` of its drag. Run on the code before the stage, 57 of the
+timeline's 118 cases failed, and 22 of the curve editor's 74. `CurveEditor` holds an edit of its points over the layer's
+edit of its state, of the one point that moved. A layer's `refuses` stays with the editor, which cancels through the
+gesture, so a custom `onCancel` is still asked. A lane is keyed by its row's fold, which outlives its index, and a key's
+part follows an owner's copies of its tracks by place.
+
+Stage 4 as measured: on teitou, 15 rounds in processes of their own, jsdom, nothing painted
+(`scripts/bench-control-drags.mjs`, raw runs beside it). The panel is 200 controls alike but for what runs their drag.
+
+| Measure | Before, or `useEditDrag` | Same again | After, or `useControlDrags` | Limit |
+|---|---|---|---|---|
+| Script per move, a core canvas drag | 0.1079 ms | 0.1084 ms | 0.1083 ms | noise: passes |
+| Mount and unmount, 200 synthetic controls | 2.09 ms | 2.11 ms | 2.26 ms, +8% | 15%: passes |
+| Mount and unmount, 200 `Slider`s, the driver added beside their own drag | 13.96 ms | 14.08 ms | 14.58 ms, +4% | 15%: passes |
+| Heap per control at rest | 14.65 KB | 14.65 KB | 16.35 KB, +1.7 KB | 8 KB: passes |
+| Heap per control once dragged | 21.08 KB | 21.08 KB | 23.95 KB, +2.9 KB | 8 KB: passes |
+| Script per move, a synthetic control's drag | 0.0229 ms | 0.0228 ms | 0.0274 ms, +0.0046 ms | 0.01 ms more: passes |
+| Script per move, an idle hover over a core canvas | 0.3463 ms | 0.3459 ms | 0.3505 ms, +1% | none set; over noise |
+
+Every row with a limit passes. The driver adds about 5 µs to each move, against 55 µs for a real `Slider` move in a later run of
+the same node (its repeat read 56 µs), so an estimated 9%. That was over the limit as first written, nothing past noise;
+Mike restated it on 2026-12-16 as 0.01 ms a move. The hover's cost is the resolve that asks whether a press there would start an ongoing
+action, whose cursor then shows. A dispatcher kept after a drag held 23 KB a control more (one local run), which is why
+it is let go.
+
+`describeEditProtocol` runs against a control on `useControlDrags` and `editRun`, opening each way. Three existing
+dispatcher tests pinned the refusal of an ongoing `pointerDown` action and were replaced; every other one passes unchanged.
+
+Stage 5 as measured: the slider, the band editor's range ends, `ResizeHandle`, the gradient and mesh handles, the curve
+editor's layers and the timeline's keys run on `useControlDrags`, and `useEditDrag` is gone. The non-test sources under
+`ui` and `routing` gained 692 lines and lost 585. On msb-uai, 5 rounds in processes of their own, the batch the stage
+started from against the branch (`scripts/bench-control-drags.mjs`, raw runs beside it):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, one `Slider` drag | 0.0773 ms | 0.0768 ms | 0.0844 ms, +0.0071 ms | 0.01 ms more: passes |
+| Script per move, a 200-key `Timeline` key drag | 13.54 ms | 13.46 ms | 13.52 ms | 0.01 ms more: within noise, which is 0.08 ms |
+| Script per move, a core canvas drag | 0.1465 ms | 0.1465 ms | 0.1465 ms | noise: passes |
+| Mount and unmount, 200 `Slider`s | 15.98 ms | 16.26 ms | 16.23 ms, +1.6% | 15%: passes |
+| Heap per `Slider` at rest | 79.86 KB | 79.87 KB | 77.37 KB, −2.5 KB | 8 KB more: passes |
+| Heap per `Slider` once dragged | 84.26 KB | 84.27 KB | 81.57 KB, −2.7 KB | 8 KB more: passes |
+
+A timeline's move is its 200 keys rendering again, so the driver's few microseconds there sit under the run's own noise.
+
+The four controls with no run of their own got one on 2026-12-16. `ColorField` (57 cases) and `useActionEdit` (88, run by a
+`Slider`, an `InlineRange`, a `ColorField` and a `UnitField`) passed as they were. The number row failed 14 of its first 82: its readout
+ended typing without a word when held, unmounted or left back at its start; a key step landed on a track pressed but not yet
+moved; an arrow stepped a native range under its drag; and a field with no value was sent its track's start at a cancel.
+`MeshEditor` failed 4 of 50: a corner removed mid-drag wrote its patch back, and the blend space stepped under a pressed track.
+On teitou, a number row's move took 0.2394 ms after the fixes against 0.2400 and 0.2365 before (15 rounds), and a mesh
+editor's 0.6577 ms against 0.6687 and 0.6527 (5 rounds), within the 0.01 ms limit.
+
+Stage 6 as measured, its first part: `ToolbarDock`'s bars, `SpanStrip`'s seek, and prefs-editor's palette and ghost sample run on
+`useControlDrags`. The non-test sources under `ui`, `routing` and `prefs-editor` gained 254 lines and lost 193. It found one live bug in
+the driver: a `'travel'` drag whose release the page never saw, short of the threshold, committed wherever the pointer came back. On
+msb-uai, 15 rounds for the strip and the dock and 5 for the rest, in processes of their own, the batch the stage started
+from against the branch (`scripts/bench-control-drags.mjs`, raw runs beside it):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, one `SpanStrip` seek | 0.0897 ms | 0.0900 ms | 0.0971 ms, +0.0074 ms | 0.01 ms more: passes, over noise |
+| Mount and unmount, 200 `SpanStrip`s | 22.95 ms | 22.88 ms | 23.19 ms, +1.0% | 15%: passes |
+| Heap per `SpanStrip` at rest | 44.29 KB | 44.29 KB | 46.60 KB, +2.3 KB | 8 KB more: passes |
+| Heap per `SpanStrip` once dragged | 64.09 KB | 64.09 KB | 67.60 KB, +3.5 KB | 8 KB more: passes |
+| Script per move, a bar of a 200-bar `ToolbarDock` | 0.0370 ms | 0.0372 ms | 0.0423 ms, +0.0054 ms | 0.01 ms more: passes, over noise |
+| Mount and unmount, that dock | 23.97 ms | 24.12 ms | 23.93 ms | 15%: within noise |
+| Script per move, one `Slider` drag | 0.0894 ms | 0.0893 ms | 0.0889 ms | 0.01 ms more: within noise |
+| Mount and unmount, 200 `Slider`s | 16.43 ms | 16.93 ms | 16.49 ms | 15%: within noise |
+| Script per move, a 200-key `Timeline` key drag | 13.58 ms | 13.52 ms | 13.52 ms | 0.01 ms more: within noise |
+| Script per move, a core canvas drag | 0.1486 ms | 0.1466 ms | 0.1461 ms | noise: passes |
+
+Both moved drags cost more a move than the run's own noise, and less than 0.01 ms, the limit for any control's
+drag (Mike, 2026-12-16).
+
+### What stage 6 added
+
+The other seven drags needed three things `ControlDrag` did not have. The plan's "Public API: none" was wrong. All three only add:
+
+| Added | For |
+|---|---|
+| `end`'s `why`: `'release'`, `'missed'`, `'click'`, `'escape'` or `'lost'` | `Tree`, `useReorderDragList` and `usePreviewDrag`, where a click picks the row. `TimeRuler` and `useRunScroll`, which only Escape puts back. `useFloatingPlacement`, `TimeRuler`, `Bar` and `useRunScroll`, which place no unseen release |
+| `useControlDrags` answers `start(press, drags?)` | `useReorderDragList`'s `rowProps` and `useFloatingPlacement`'s `startDrag`, public handlers a caller puts where it likes. `Tree`'s rows and the preview use it too, so what a row holds can still stop a press from reaching it |
+| `phase: 'capture'` | `Bar`, whose Cmd-drag moves a unit from a control that has a drag of its own |
+
+A drag started from a handler or heard in the capture phase keeps its pointer though something inside opens a session for it, and is
+taken on a nested surface too. A press taken in the capture phase is marked, and every dispatcher inside leaves it.
+
+`useReorderDragList` and `useRunScroll` open on `'press'` and keep a threshold of their own: the list's is its caller's, infinite for a
+locked row, and the run's is travel along the run. `TimeRuler` reports seeks, so it takes the driver alone, as `SpanStrip` does. A page
+strip that cannot reorder used a list drag that never started to hear its presses; it reads the tab's click now, or that drag would
+have taken the press from the run it scrolls.
+
+Each drag's endings were pinned in an `*.endings.test.tsx` that passed on the code before the move. Five things failed there first:
+
+- `Bar`'s reorder dropped its release point, and so did a run's scroll.
+- A Cmd-drag in a `Bar` over a control with a drag of its own moved both.
+- A control dragged inside a list's row, a floating box or a scrolling run moved the row, the box or the run as well.
+- A scroll begun on a page strip's lit tab also counted as a press on it.
+
+Stage 6 as measured, the rest: the non-test sources under `ui`, `routing` and `prefs-editor` gained 665 lines and lost 538. On teitou, 15
+rounds in processes of their own, Node 24, the batch this part started from against the branch (raw runs beside the script):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, a `useReorderDragList` row | 0.0220 ms | 0.0218 ms | 0.0269 ms, +0.0048 ms | 0.01 ms more: passes, over noise |
+| Script per move, a `Bar` reorder | 0.0085 ms | 0.0085 ms | 0.0106 ms, +0.0021 ms | 0.01 ms more: passes, over noise |
+| Script per move, a run scroll | 0.0576 ms | 0.0568 ms | 0.0617 ms, +0.0041 ms | 0.01 ms more: passes, over noise |
+| Mount and unmount, 200 lists of four rows | 2.27 ms | 2.33 ms | 2.37 ms, +4.1% | 15%: passes |
+| Mount and unmount, 200 bars of four cells | 19.90 ms | 19.98 ms | 20.44 ms, +2.7% | 15%: passes |
+| Mount and unmount, 200 scrolling runs | 6.19 ms | 6.19 ms | 6.59 ms, +6.6% | 15%: passes |
+| Heap per list, at rest and once dragged | 14.18, 24.33 KB | 14.18, 24.33 KB | 15.56, 27.17 KB, +1.4 and +2.8 KB | 8 KB more: passes |
+| Heap per bar, at rest and once dragged | 66.19, 77.59 KB | 66.20, 77.64 KB | 68.49, 80.36 KB, +2.3 and +2.8 KB | 8 KB more: passes |
+| Heap per run, at rest and once dragged | 36.51, 51.61 KB | 36.51, 51.61 KB | 40.04, 55.98 KB, +3.5 and +4.4 KB | 8 KB more: passes |
+| Script per move, one `Slider` drag | 0.0592 ms | 0.0596 ms | 0.0594 ms | 0.01 ms more: within noise |
+| Script per move, one `SpanStrip` seek | 0.0726 ms | 0.0728 ms | 0.0730 ms | 0.01 ms more: within noise |
+| Script per move, a bar of a 200-bar `ToolbarDock` | 0.0341 ms | 0.0343 ms | 0.0338 ms | 0.01 ms more: within noise |
+| Mount and unmount, 200 `Slider`s | 13.47 ms | 13.45 ms | 13.66 ms, +1.4% | 15%: within noise |
+| Mount and unmount, 200 `SpanStrip`s | 17.41 ms | 17.32 ms | 17.45 ms | 15%: within noise |
+| Mount and unmount, that dock | 20.20 ms | 20.63 ms | 20.60 ms | 15%: within noise |
+| Heap per `Slider`, and per `SpanStrip`, at rest | 78.90, 46.59 KB | 78.89, 46.58 KB | 79.77, 47.38 KB, +0.9 and +0.8 KB | 8 KB more: passes |
+| Script per move, a core canvas drag | 0.1142 ms | 0.1147 ms | 0.1150 ms | noise: passes |
+
+Stage 7 as measured: a HUD window, a lens's zoom track and its pin each hold an `Edit`, and `LensZoom` ends its undo step at
+`onChange` or `onCancel`. The non-test sources under `hud` and `labkit` gained 282 lines and lost 127. `describeEditProtocol`
+runs against `LensZoom`, its scene's factor and undo history read as the three callbacks: 14 of the 28 cases failed on the code
+before the stage, every cancel leaving an undo step. A HUD drag tells its owner each value and nothing of how it ended, so
+`describeHudEdits` (`packages/hud/src/hudEdits.fixture.tsx`) runs the table's rows through a canvas's dispatcher instead,
+against a window moved and resized, the zoom, and the pin dragged by its dock and by its target: 24 of 70 cases failed before. It
+found one live bug: a zoom drag whose pointer went 32 px past the ring stopped, and went back to its start at the release.
+
+`LensZoom`'s listeners did two jobs, and the plan named one. They also handed the keys back after a press that moved nothing, of
+which the slider tells nothing, so an uncaptured `openPointerSession` hears the press end. `useMarkGesture` and
+`useWriteGestures` needed no change: a settled draft already ends its gesture, and no control that uses the first sends drafts.
+
+On studio, 15 rounds in processes of their own, the batch the stage started from against the branch
+(`scripts/bench-control-drags.mjs`, arm `Hud`, raw runs beside it):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, a HUD window's drag | 0.0976 ms | 0.0978 ms | 0.0982 ms, +0.0006 ms | 0.01 ms more: within noise, quartiles 0.002 ms apart |
+| Script per move, a lens zoom's drag | 0.2370 ms | 0.2369 ms | 0.2373 ms, +0.0003 ms | 0.01 ms more: within noise |
 
 ### Order with the other specs
 
@@ -445,7 +607,7 @@ no click and no `drag`, and survives a second finger. The existing dispatcher an
 |---|---|
 | Mounting and unmounting a panel of 200 sliders | over 15% slower |
 | Memory held per mounted slider | over 8 KB more |
-| Script time per move, one slider drag and one 200-key Timeline drag | slower by more than the run-to-run noise |
+| Script time per move, any control's drag | over 0.01 ms slower (Mike, 2026-12-16; it was the run-to-run noise) |
 | Script time per move, a core canvas drag | slower by more than the run-to-run noise |
 
 The 15% and 8 KB are limits I chose, not measurements. The risk is one dispatcher per control. If mounting fails, the

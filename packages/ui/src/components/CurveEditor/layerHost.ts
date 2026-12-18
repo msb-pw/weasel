@@ -1,39 +1,25 @@
 import { createHolds } from '@weasel-js/registry';
 import { createContext, useCallback, useRef, useState } from 'react';
 import type { CurveLayer, LayerCtx } from './layerTypes';
+import type { ControlEdits, Edit } from '@weasel-js/ui-input';
 
-/** One layer a child of the editor registered: the layer, the state its consumer holds, and where to report changes. */
+/** One layer a child of the editor registered: the layer, the state its consumer holds, and the edits of that state. */
 export interface LayerEntry {
   layer: CurveLayer<unknown>;
   state: unknown;
-  onInput?(next: unknown): void;
-  onChange?(next: unknown, prev: unknown): void;
-  onCancel?(): void;
-  /** What the layer draws while an edit runs for a consumer that passed no `onInput`. */
-  draft?: { state: unknown };
-  /** Draws the layer again, for a new draft. */
-  redraw(): void;
+  edits: ControlEdits<unknown>;
+  /** The edit {@link openLayer} last opened, and what to run as it commits. */
+  opened?: { edit: Edit<unknown>; onCommit?: () => void };
   /** The group the layer draws into, whose place in the plot is its place in the stack. */
   el: SVGGElement | null;
 }
 
-/** The state a layer is at: its draft while it has one, else its consumer's. */
-export function stateOf(entry: LayerEntry): unknown {
-  return entry.draft ? entry.draft.state : entry.state;
-}
-
-/** Report a step of an edit: to the consumer's `onInput`, or into the draft the layer draws without one. */
-export function publishLayer(entry: LayerEntry, next: unknown): void {
-  if (entry.onInput) { entry.onInput(next); return; }
-  entry.draft = { state: next };
-  entry.redraw();
-}
-
-/** End an edit: the draft goes, and the edit is committed if it changed anything. */
-export function settleLayer(entry: LayerEntry, outcome: { commit: unknown; prev: unknown } | 'cancel' | 'unchanged'): void {
-  if (entry.draft) { entry.draft = undefined; entry.redraw(); }
-  if (outcome === 'cancel') entry.onCancel?.();
-  else if (outcome !== 'unchanged') entry.onChange?.(outcome.commit, outcome.prev);
+/** Opens an edit of a layer's state, or null while one is open. `onCommit` runs as it commits, ahead of the layer's
+ *  `onChange`. */
+export function openLayer(entry: LayerEntry, onCommit?: () => void): Edit<unknown> | null {
+  const edit = entry.edits.begin();
+  if (edit) entry.opened = { edit, onCommit };
+  return edit;
 }
 
 /** What the editor hands each layer child: where to register, and what its render sees. */

@@ -14,13 +14,14 @@ import type { ParseResult, SvgAnimatedFrom, SvgGroupNode, SvgNode } from './type
 import { withTransformsBaked } from './bakeTransforms';
 import type { SvgKitLeafData } from './fromKit';
 import { NO_TAKES } from './draftTakes';
-import { getMarker, registerMarker, type BooleanShapeOp, type NodeClip, type Path, type PathEffect } from '@weasel-js/core';
+import type { BooleanShapeOp, NodeClip, Path, PathEffect } from '@weasel-js/core';
 import type { SvgDraftPose } from './draftPose';
 import { createFadeWalk, type DraftFade } from './draftFades';
 import { leafPusher } from './draftLeaf';
 import { visitNode, type DraftWalk } from './draftWalk';
 import { linkEffectSources } from './draftSceneMeta';
 import { isBackgroundNode } from './sceneMetaPages';
+import type { SvgDraftFields } from './sceneMetaFields';
 
 export { fillDataFromSvg, strokeDataFromSvg } from './draftPaint';
 
@@ -46,10 +47,10 @@ export interface SvgDraftEffect {
  * `source` is the id of the element a draft was lowered from, where it has one. A leaf that an
  * opacity animation in the parsed `clip` reaches carries `fade`: what `svgClipBinder` needs to
  * fade it again, and one whose paint an animated element moves carries `animatedFrom`.
- * `locked`, `page`, and `effect` come from the scene vocabulary (`wzs`): a node written locked, a
+ * `locked`, `page`, `effect`, and the fields of {@link SvgDraftFields} come from the scene vocabulary (`wzs`): a node written locked, a
  * root written in a page's group, which names that page's id, and a group written for a live path effect.
  */
-export type SvgSceneDraft<TData = Record<string, unknown>> =
+export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
   | {
     kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
     source?: string; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
@@ -65,7 +66,7 @@ export type SvgSceneDraft<TData = Record<string, unknown>> =
      *  `booleanGroupFields()` and this as `data.boolean`. Its data's `path` is the result as the
      *  file drew it, which the derivation replaces. */
     boolean?: BooleanShapeOp;
-  };
+  });
 
 /** A leaf `SvgNode`: everything but a group. */
 export type SvgLeafNode = Exclude<SvgNode, SvgGroupNode>;
@@ -101,8 +102,8 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * carry kit-painter-native data. Empty groups are dropped unless
  * `options.keepEmpty` keeps them, and so is a group holding only those.
  *
- * Handed a whole `ParseResult`, it also registers the document's markers
- * (`parsed.markers`), without which the strokes naming them draw bare.
+ * A stroke keeps the document's own markers in its data (`MarkerRef`'s
+ * `drawing`), so they last as long as the nodes do and register nothing.
  * Containers carry no opacity, so an element or group `opacity` is multiplied
  * into the paints of every leaf under it. Nor do they carry a transform: a
  * group's `transform` is baked into what it holds, as `parseSvg` bakes one,
@@ -130,11 +131,6 @@ export function svgNodesToKitDrafts<TData = Record<string, unknown>>(
   options: SvgNodesToKitDraftsOptions<TData> = {},
 ): SvgSceneDraft<TData>[] {
   const nodes = withTransformsBaked(isNodeList(input) ? input : input.nodes);
-  // Keyed by what they draw, so one already registered is this same marker
-  // and re-registering it would only churn the paint memo.
-  if (!isNodeList(input)) {
-    for (const m of input.markers ?? []) if (getMarker(m.id) === undefined) registerMarker(m);
-  }
   const drafts: SvgSceneDraft<TData>[] = [];
   const fades = createFadeWalk(isNodeList(input) ? undefined : input.clip);
   const walk: DraftWalk<TData> = { drafts, nextId, options, fades, pushLeaf: leafPusher(drafts, nextId, options, fades) };

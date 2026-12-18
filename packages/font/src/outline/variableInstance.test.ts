@@ -1,0 +1,236 @@
+/**
+ * A named instance of a variable font, held to the static font fontTools' `varLib.instancer` cuts at its coordinates.
+ * `packages/font/scripts/gen-variable-fixture.py` writes both, so no expected value here comes from this package.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import * as opentype from 'opentype.js';
+import { describe, expect, it } from 'vitest';
+import { tablesOf } from '../pbt.fixture';
+import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
+import type { OutlineFace } from './OutlineFace';
+import { postScriptNameOf } from './sfnt';
+import { longMetrics } from './variation/advances';
+import { openInstance } from './variation/fontInstance';
+
+const fixture = (name: string): ArrayBuffer => {
+  const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', name));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+};
+
+const COORDINATES = {
+  Bold: { wght: 700, wdth: 100 },
+  ThinNarrow: { wght: 100, wdth: 75 },
+  BlackCondensed: { wght: 850, wdth: 80 },
+  LightWide: { wght: 250, wdth: 117 },
+};
+const INSTANCES = ['Bold', 'ThinNarrow', 'BlackCondensed', 'LightWide'] as const;
+const code = (c: string): number => c.codePointAt(0)!;
+const numbersOf = (d: string): number[] => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+const CHARS = [...' AVTo.´Á\u1d1b/'];
+
+const instanced = async (style: string): Promise<OutlineFace> => createOpenTypeParser()(fixture(`instance-${style}.ttf`));
+const named = async (style: string, file = 'variable.ttf'): Promise<OutlineFace> =>
+  createOpenTypeParser(`WeaselFixture-${style}`)(fixture(file));
+
+/** What `of` answers for each key, in whole font units. */
+const units = (keys: readonly string[], of: (key: string) => number): Record<string, number> =>
+  Object.fromEntries(keys.map((k) => [k, Math.round(of(k) * 1e6) / 1e3]));
+
+const advancesOf = (face: OutlineFace) => units(CHARS, (c) => face.advanceOf(c.codePointAt(0)!)!);
+
+const PAIRS = CHARS.flatMap((l) => CHARS.map((r) => l + r));
+const kerningOf = (face: OutlineFace) =>
+  units(PAIRS, (pair) => face.kernOf(pair.codePointAt(0)!, pair.codePointAt(pair.length - 1)!));
+
+describe.each(INSTANCES)('the %s instance', (style) => {
+  it('kerns each pair as the font cut at its coordinates does', async () => {
+    const [face, cut, standard] = [await named(style), await instanced(style), await named('Regular')];
+    expect(kerningOf(face)).toEqual(kerningOf(cut));
+    // By glyph, by class, and a pair the default instance does not kern at all.
+    for (const pair of ['AV', 'To', 'AT']) expect(kerningOf(face)[pair]).not.toBe(kerningOf(standard)[pair]);
+  });
+
+  it.each(['variable.ttf', 'variable-no-hvar.ttf'])('advances each glyph of %s as the cut font does', async (file) => {
+    const [face, cut, standard] = [await named(style, file), await instanced(style), await named('Regular', file)];
+    expect(advancesOf(face)).toEqual(advancesOf(cut));
+    for (const c of ['A', ' ', 'Á']) expect(advancesOf(face)[c]).not.toBe(advancesOf(standard)[c]);
+  });
+});
+
+const outlinesOf = (face: OutlineFace) => Object.fromEntries(CHARS.map((c) => [c, face.glyphD(c.codePointAt(0)!)]));
+
+describe.each(INSTANCES)('the %s instance\'s glyphs', (style) => {
+  it('are drawn as the cut font\'s are, composites included', async () => {
+    const [face, cut, standard] = [await named(style), await instanced(style), await named('Regular')];
+    expect(outlinesOf(face)).toEqual(outlinesOf(cut));
+    for (const c of ['A', 'o', 'Á', '/']) expect(outlinesOf(face)[c]).not.toBe(outlinesOf(standard)[c]);
+  });
+});
+
+/** A 16-bit field of a font's table. */
+const field = (bytes: ArrayBuffer, tag: string, at: number): number =>
+  new DataView(bytes).getInt16(tablesOf(bytes).find((t) => t.tag === tag)!.offset + at);
+
+describe.each(INSTANCES)('the %s instance\'s line', (style) => {
+  it('is as tall, and its rules, scripts and letters as high, as the cut font\'s', async () => {
+    const [face, cut, standard] = [await named(style), await instanced(style), await named('Regular')];
+    expect(face.ascender).toBe(cut.ascender);
+    expect(face.faceMetrics).toEqual(cut.faceMetrics);
+    expect(face.ascender).not.toBe(standard.ascender);
+    expect(face.faceMetrics!.descent).not.toBe(standard.faceMetrics!.descent);
+  });
+
+  it('has the cut font\'s line gap', () => {
+    const variable = fixture('variable.ttf');
+    const { wght, wdth } = COORDINATES[style];
+    const gap = openInstance(variable, { wght, wdth }, `WeaselFixture-${style}`).metrics.find((m) => m.name === 'sTypoLineGap')!;
+    expect(gap.delta).not.toBe(0);
+    expect(field(variable, 'OS/2', gap.at) + gap.delta).toBe(field(fixture(`instance-${style}.ttf`), 'OS/2', gap.at));
+  });
+});
+
+/** The first of the fixture's composite glyphs, its last three. */
+const FIRST_COMPOSITE = 8;
+
+/** Each feature of a font's `GSUB` that applies a lookup, with the lookups. */
+function featuresOf(bytes: ArrayBuffer): [string, number[]][] {
+  const { offset, length } = tablesOf(bytes).find((t) => t.tag === 'GSUB')!;
+  const v = new DataView(bytes, offset, length);
+  const list = v.getUint16(6);
+  return Array.from({ length: v.getUint16(list) }, (_, i) => {
+    const at = list + v.getUint16(list + 2 + i * 6 + 4);
+    const tag = String.fromCharCode(...new Uint8Array(bytes, offset + list + 2 + i * 6, 4));
+    return [tag, Array.from({ length: v.getUint16(at + 2) }, (_lookup, k) => v.getUint16(at + 4 + k * 2))] as [string, number[]];
+  }).filter(([, lookups]) => lookups.length > 0);
+}
+
+/** Every table of a font, as hex by tag. */
+const tableHex = (bytes: ArrayBuffer): Record<string, string> => Object.fromEntries(tablesOf(bytes).map((t) =>
+  [t.tag, Array.from(new Uint8Array(bytes, t.offset, t.length), (b) => b.toString(16).padStart(2, '0')).join('')]));
+
+describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
+  const embedded = async (file = 'variable.ttf') => (await named(style, file)).embedding!();
+
+  it.each(['variable.ttf', 'variable-no-hvar.ttf'])('is %s cut to that instance, read back as a static font', async (file) => {
+    const { sfnt } = await embedded(file);
+    const [face, cut] = [await createOpenTypeParser()(sfnt), await instanced(style)];
+    expect(outlinesOf(face)).toEqual(outlinesOf(cut));
+    expect(advancesOf(face)).toEqual(advancesOf(cut));
+    expect(kerningOf(face)).toEqual(kerningOf(cut));
+    expect(face.faceMetrics).toEqual(cut.faceMetrics);
+    expect(postScriptNameOf(sfnt)).toBe(`WeaselFixture-${style}`);
+  });
+
+  it('holds the cut font\'s metrics, control values and line fields, and no variation table', async () => {
+    const { sfnt } = await embedded();
+    const ours = tableHex(sfnt);
+    const theirs = tableHex(fixture(`instance-${style}.ttf`));
+    for (const [tag, header] of [['hmtx', 'hhea'], ['vmtx', 'vhea']] as const) {
+      const [metricOf, cutMetricOf] = [sfnt, fixture(`instance-${style}.ttf`)].map((b) => longMetrics(b, tag, header)!);
+      for (let gid = 0; gid < 11; gid++) {
+        const [metric, cut] = [metricOf!(gid)!, cutMetricOf!(gid)!];
+        expect(metric.advance).toBe(cut.advance);
+        // fontTools takes the box of a composite before it rounds the offsets it writes, so it can be a unit off.
+        expect(Math.abs(metric.bearing - cut.bearing)).toBeLessThanOrEqual(gid < FIRST_COMPOSITE ? 0 : 1);
+      }
+    }
+    for (const tag of ['cmap', 'cvt ', 'post', 'OS/2', 'maxp']) expect([tag, ours[tag]]).toEqual([tag, theirs[tag]]);
+    expect(Object.keys(ours).sort()).toEqual(Object.keys(theirs).filter((tag) => tag !== 'STAT').sort());
+  });
+
+  it('applies the features the cut font does', async () => {
+    const cut = featuresOf(fixture(`instance-${style}.ttf`));
+    expect(featuresOf((await embedded()).sfnt)).toEqual(cut);
+    // The fixture swaps a glyph from halfway up the weight axis on.
+    expect(cut).toEqual(style === 'Bold' || style === 'BlackCondensed' ? [['rvrn', [0]]] : []);
+  });
+
+  it('states the instance\'s own box, heights and advances', async () => {
+    const face = await named(style);
+    const e = face.embedding!();
+    const cut = (await instanced(style)).embedding!();
+    expect(e).toMatchObject({
+      postScriptName: `WeaselFixture-${style}`, outlines: 'truetype', embeddable: true,
+      ascent: cut.ascent, descent: cut.descent, capHeight: cut.capHeight,
+    });
+    e.bbox.forEach((side, i) => expect(Math.abs(side - cut.bbox[i]!)).toBeLessThanOrEqual(1));
+    const gid = e.glyphIndexOf(0xc1)!;
+    expect(e.advanceOfGlyph(gid)).toBe(cut.advanceOfGlyph(gid));
+  });
+});
+
+describe('an instance of a font with CFF2 outlines', () => {
+  const face = (parsed?: Parameters<typeof createOpenTypeParser>[1], style = 'BlackCondensed') =>
+    createOpenTypeParser(`WeaselFixtureCFF-${style}`, parsed)(fixture('variable-cff2.otf'));
+
+  it('is drawn, spaced and kerned as the cut font, and has no embedding', async () => {
+    const ours = await face();
+    const cut = JSON.parse(readFileSync(resolve(import.meta.dirname, '__fixtures__/instance-cff2-BlackCondensed.json'), 'utf8')) as {
+      glyphs: Record<string, { advance: number; points: [number, number][] }>; kernAV: number;
+    };
+    for (const [c, { advance, points }] of Object.entries(cut.glyphs)) {
+      expect(ours.advanceOf(code(c))! * 1000).toBeCloseTo(advance, 6);
+      const drawn = numbersOf(ours.glyphD(code(c))!).map((n, i) => (i % 2 ? -n : n) * 1000);
+      // opentype.js blends a charstring's steps unrounded, where the cut font's are whole.
+      points.flat().forEach((n, i) => expect(Math.abs(drawn[i]! - n)).toBeLessThanOrEqual(2));
+    }
+    expect(ours.kernOf(code('A'), code('V')) * 1000).toBeCloseTo(cut.kernAV, 6);
+    expect(ours.embedding).toBeUndefined();
+  });
+
+  it('leaves no trace on another face of the same parsed font', async () => {
+    const parsed = openTypeModuleOf(opentype).parse(fixture('variable-cff2.otf'));
+    const standard = await face(parsed, 'Regular');
+    const before = standard.advanceOf(code('A'));
+    expect((await face(parsed)).glyphD(code('A'))).toBeTruthy();
+    expect(standard.advanceOf(code('A'))).toBe(before);
+  });
+});
+
+/** The variable font with the bytes of table `tag` edited by `edit`. */
+function damaged(tag: string, edit: (table: DataView) => void, file = 'variable.ttf'): ArrayBuffer {
+  const bytes = fixture(file);
+  const at = tablesOf(bytes).find((t) => t.tag === tag)!;
+  edit(new DataView(bytes, at.offset, at.length));
+  return bytes;
+}
+
+describe('an instance whose variation tables are damaged', () => {
+  const bold = (bytes: ArrayBuffer) => createOpenTypeParser('WeaselFixture-Bold')(bytes);
+
+  it('kerns as the default instance when GDEF\'s variation store lies past the table', async () => {
+    const face = await bold(damaged('GDEF', (t) => t.setUint32(14, 0xffffff00)));
+    expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+  });
+
+  it('sets its line as the default instance when MVAR\'s variation store lies past the table', async () => {
+    const face = await bold(damaged('MVAR', (t) => t.setUint16(10, 0xfff0)));
+    expect(face.faceMetrics).toEqual((await named('Regular')).faceMetrics);
+  });
+
+  it('draws and spaces as the default instance when gvar is cut short and HVAR is gone', async () => {
+    const face = await bold(damaged('gvar', (t) => t.setUint32(16, 0xffffff00), 'variable-no-hvar.ttf'));
+    const standard = await named('Regular');
+    expect(outlinesOf(face)).toEqual(outlinesOf(standard));
+    expect(advancesOf(face)).toEqual(advancesOf(standard));
+  });
+
+  it('spaces by gvar when HVAR cannot be read', async () => {
+    const face = await bold(damaged('HVAR', (t) => t.setUint32(4, 0xffffff00)));
+    expect(advancesOf(face)).toEqual(advancesOf(await named('Bold')));
+  });
+
+  it('loads, its axes unbent, when avar counts the wrong number of them', async () => {
+    const face = await bold(damaged('avar', (t) => t.setUint16(6, 9)));
+    expect(advancesOf(face).A).toBeGreaterThan(advancesOf(await named('Regular')).A!);
+  });
+
+  it('kerns as the default instance when the store states another number of axes', async () => {
+    const face = await bold(damaged('GDEF', (t) => {
+      const store = t.getUint32(14);
+      t.setUint16(store + t.getUint32(store + 2), 3);
+    }));
+    expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+  });
+});

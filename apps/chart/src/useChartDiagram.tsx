@@ -8,6 +8,7 @@ import {
   themeLabelStyle, useAvoidRouting, useFaceRemeasure, useHops, useLabelPlacement, rendererMeasure, useDiagramTools, useOffPageMarkers,
   useStencilInsert, waypointFollower, type DiagramStencil, type DiagramTheme, type DiagramType,
 } from '@weasel-js/diagram';
+import { registerPlotShape } from '@weasel-js/plot';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAutoLayoutCommand } from './autoLayout';
 import type { ChartPose, ChartScene } from './chartDocument';
@@ -55,6 +56,7 @@ export function useChartDiagram(
   scene: ChartScene, selection: SelectionApi, theme: DiagramTheme, type: DiagramType,
 ): ChartDiagram {
   useEffect(() => registerDiagramShape<ChartPose>(), []);
+  useEffect(() => registerPlotShape({ scene }), [scene]);
   useFaceRemeasure(scene, LABEL_PLACEMENT);
   useLabelPlacement<ChartPose>(scene as never, LABEL_PLACEMENT);
   const participants = useMemo(() => sceneParticipants<ChartPose>(scene), [scene]);

@@ -2,6 +2,7 @@
  *  and, given a descriptor, the pick index that narrows the walk. */
 import { nodeShapesOf } from './nodeShapeRegistry';
 import type { Path } from '@weasel-js/geom';
+import { commandsBox, type DrawCommand } from '@weasel-js/renderer';
 import type { DerivedDep, Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { annotationLayerIds } from 'core/scene/annotation';
@@ -13,7 +14,7 @@ import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { derivedFramePose, resolveDerivedPath, scenePaintedPoseOf } from './derivedPath';
 import { effectivePose } from 'core/scene/effectivePose';
-import { indexedCandidates } from './pickIndex/scenePickIndex';
+import { indexedCandidates, indexedCopies } from './pickIndex/scenePickIndex';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
 import { sceneParentsOf, sceneShownPathOf } from './scenePickReads';
 import { nodeAsShown, nodesAsShown } from 'core/scene/nodeAsShown';
@@ -133,14 +134,18 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   // The index boxes nodes at the scene's painted poses; a custom `getPose` must be shown to agree first.
   // A partial stand-in has no versions for it to key on.
   const index = getPose || typeof scene.getVersion !== 'function' ? undefined : opts.index;
+  let copies: boolean | undefined;
   return {
     ...(planeOf ? { planeOf } : {}),
     ...(opts.lod ? { lod: opts.lod } : {}),
+    ...(opts.lod?.paintedOver ? { overOf: (node: PickCandidate<TPose>) => overPathOf(opts.lod!.paintedOver!(node.id)) } : {}),
     ...(index ? {
       candidates: (broadFor: (layer: string | undefined) => PickBroad | null | undefined) => {
         const found = indexedCandidates(scene as never, index.descriptor, broadFor) as readonly PickCandidate<TPose>[] | null;
+        copies = indexedCopies(scene as never, index.descriptor);
         return found === null ? null : allAsShown(found);
       },
+      copies: () => copies,
     } : {}),
     order: () => allAsShown(scene.renderOrderNodes() as unknown as readonly PickCandidate<TPose>[]),
     derivedPathOf,
@@ -158,6 +163,12 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
       }
       : {}),
   };
+}
+
+/** The box `commands` cover, or null for nothing or one nothing bounds. */
+function overPathOf(commands: readonly DrawCommand[] | undefined): Path | null {
+  const box = commands === undefined ? null : commandsBox(commands);
+  return box === null ? null : { kind: 'rect', ...box };
 }
 
 /** Each parallax layer's plane map under `camera`, or null when no layer is a

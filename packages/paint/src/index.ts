@@ -14,6 +14,7 @@ export { strokeTrimKey } from './strokeTrim';
 export { paintKey, strokeKey, fillHasInk, strokeHasInk } from './paintKey';
 export { hasMarker, INHERIT, resolveFill, resolveStroke } from './resolvePaint';
 export type { DrawnStroke, Inherit, PaintedFill, PaintedStroke } from './resolvePaint';
+export type { KitMarkerKey, MarkerDrawing, MarkerKey, MarkerPaint, MarkerRef } from './markerRef';
 export { DEFAULT_MITER_LIMIT } from './paint';
 export type {
   Paint,
@@ -22,9 +23,6 @@ export type {
   GradientPaint,
   GradientKind,
   StrokeAlign,
-  KitMarkerKey,
-  MarkerKey,
-  MarkerRef,
   Fill,
   Stroke,
   StrokeDashStyle,

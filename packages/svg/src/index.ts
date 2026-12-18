@@ -101,4 +101,5 @@ export {
   type SceneMetaAttrs,
 } from './sceneMeta';
 export { generatorAttrs } from './sceneMetaNode';
-export { svgDocumentBackground, svgDocumentPages } from './sceneMetaPages';
+export type { SvgDraftFields } from './sceneMetaFields';
+export { svgDocumentBackground, svgDocumentPageLayout, svgDocumentPages } from './sceneMetaPages';

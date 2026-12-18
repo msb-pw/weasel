@@ -1,3 +1,4 @@
+import { isContainingBlock } from './containingBlock';
 import { watchResize } from './watchResize';
 
 /** Far enough past the viewport that nothing on the page is clipped by the root it widens. */
@@ -12,22 +13,6 @@ function movedTo(box: DOMRectReadOnly, now: DOMRectReadOnly): boolean {
 
 const clips = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
 
-/** Whether a box with `style` is the containing block of a fixed descendant (and so of an absolute one too). */
-function holdsFixed(style: CSSStyleDeclaration): boolean {
-  const set = (value: string | undefined): boolean => Boolean(value) && value !== 'none';
-  return set(style.transform) || set(style.perspective) || set(style.filter) || set(style.backdropFilter)
-    || /paint|layout|strict|content/.test(style.contain ?? '')
-    || /transform|perspective|filter/.test(style.willChange ?? '')
-    || (Boolean(style.containerType) && style.containerType !== 'normal');
-}
-
-/** Whether an ancestor with `style` is the containing block of a box positioned `position` inside it. */
-function contains(position: string, style: CSSStyleDeclaration): boolean {
-  if (position === 'fixed') return holdsFixed(style);
-  if (position === 'absolute') return style.position !== 'static' || holdsFixed(style);
-  return true;
-}
-
 /**
  * The nearest ancestor that clips `element`'s overflow on its containing-block chain, short of the document: the
  * root its moves are framed in. Null for a fixed box with no transformed (or otherwise containing) ancestor, whose
@@ -40,7 +25,7 @@ function clipRootOf(element: Element): Element | null {
   let position = view.getComputedStyle(element).position;
   for (let a = element.parentElement; a && a !== top; a = a.parentElement) {
     const style = view.getComputedStyle(a);
-    if (!contains(position, style)) continue;
+    if (!isContainingBlock(a, position, style)) continue;
     if (clips(style.overflowX) || clips(style.overflowY)) return a;
     position = style.position;
   }

@@ -3,7 +3,6 @@ import {
   type CSSProperties,
   type ReactNode,
   useRef,
-  useState,
 } from 'react';
 import { imeKey } from '@weasel-js/ui-input';
 import { decimal, decimalPlaces, endlessTrack, qty, spinKey, type Display, type UnitTable } from '@weasel-js/quantity';
@@ -22,6 +21,7 @@ import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl, type FieldControlAttrs } from '../Field/fieldSemantics';
 import { trackPlace } from './sliderScale';
 import { isKnown, useSliderEdits, type SliderProps } from './useSliderEdits';
+import { useReadoutText } from './useReadoutText';
 import { keyLanding, useTrackStops } from './sliderStops';
 import { attachesUnit, UnitSuffix } from './unitSuffix';
 import { maxOf } from '@weasel-js/geom';
@@ -151,10 +151,9 @@ function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: 
   // past `max` is still reported as what it is.
   const value = known ? toTrack(p.value as number) : min;
   // The value a drag last drew, so its commit lands where the stops pulled it rather than where the pointer let go.
-  const range = useRef<HTMLInputElement>(null);
   const drawn = useRef<number | null>(null);
   const onValueInput = (raw: number) => {
-    const v = settle(stops.settle(range.current!, value, place.fromInput(raw)));
+    const v = settle(stops.settle(p.track.current!, value, place.fromInput(raw)));
     dlog('property-panel', 'slider', { name: p.name, value: v });
     drawn.current = v;
     live(v);
@@ -162,7 +161,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: 
   return (
     // No fill: the property rows' plain track is the one the kit converges on.
     <InlineRange
-      ref={range}
+      ref={p.track}
       fill={false}
       marks={stops.marks}
       {...named}
@@ -175,6 +174,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: 
       max={place.max}
       step={place.step}
       value={place.toInput(value)}
+      unset={!known}
       // A mixed value is no one value to move, so the track is held.
       disabled={p.mixed || p.disabled}
       disabledReason={p.disabledReason}
@@ -183,7 +183,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: 
         const next = place.keyStep(e.key, value, inlineDirection(e.currentTarget));
         if (next === null) return;
         e.preventDefault();
-        if (!held) p.onStep(settle(next));
+        if (!held && !p.pressed()) p.onStep(settle(next));
       }}
       onValueInput={onValueInput}
       onValueChange={(raw) => {
@@ -222,6 +222,7 @@ function SliderReadout(p: SliderProps) {
       disabled={p.disabled}
       disabledReason={p.disabledReason}
       onChange={p.onStep}
+      pressed={p.pressed}
       onCancel={p.onCancel}
       onClear={p.onClear}
     />
@@ -270,7 +271,10 @@ interface EditableReadoutProps {
   disabled?: boolean;
   disabledReason?: string;
   onChange: (next: number) => void;
-  /** A typed edit was abandoned, by Escape or by text that reads as no number. */
+  /** Whether a key step is refused: a drag holds the track. */
+  pressed: () => boolean;
+  /** A typed edit ended with nothing to keep: in Escape, in text that reads as no number, in the value it began from, or
+   *  as the readout was held. */
   onCancel?: () => void;
   /** The readout was emptied and left by blur or Enter: the value is to be unset. Without it an emptied readout
    *  puts its value back. */
@@ -282,33 +286,23 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, onChange, onCancel, onClear }: EditableReadoutProps) {
-  // Draft is non-null only while the input is focused; the live value mirrors
-  // into the input otherwise.
-  const [draft, setDraft] = useState<string | null>(null);
+function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
+  const { onChange, onCancel, onClear } = hold.callbacks(reports);
   const locale = { locale: useFieldLocale() };
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
   const read = reader(accepts, display, locale.locale);
-  const displayValue = draft !== null ? draft : text(value);
+  const readValue = (typed: string) => {
+    const n = read(typed);
+    return Number.isNaN(n) ? n : settle(n);
+  };
+  const shown = text(value);
+  const typing = useReadoutText({ value, shown, read: readValue, refuses: hold.refuses, onChange, onCancel, onClear });
+  const { draft } = typing;
   // The widest value the range can show, which the stylesheet widens the box to
   // fit: each end of the track, and the stop inside it where the end is infinity's.
   const widest = maxOf([min, min + step, max - step, max], (at) => text(settle(at)).length);
   const fit = { '--wzl-property-readout-fit': `${widest}ch` };
-
-  // Escape and Enter both leave by blurring, and that blur runs the handler of
-  // the last render: a draft cleared in the same keydown is still set there.
-  const canceled = useRef(false);
-  const commit = () => {
-    // A draft still reading as the value shown writes nothing: the readout rounds, and that text is not an edit.
-    if (draft !== null && !canceled.current && !hold.refuses && draft !== text(value)) {
-      const n = read(draft);
-      if (onClear && draft.trim() === '') onClear();
-      else if (Number.isNaN(n)) onCancel?.();
-      else onChange(settle(n));
-    }
-    setDraft(null);
-  };
 
   return hold.wrap(
     <span className={attachesUnit(unit) ? `${s.readoutGroup} ${s.unitHost}` : s.readoutGroup}>
@@ -317,18 +311,17 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
         role="spinbutton"
         {...named}
         aria-valuenow={toTrack(value)}
-        aria-valuetext={format ? text(value) : qty(value, display, locale).spoken}
+        aria-valuetext={format ? shown : qty(value, display, locale).spoken}
         aria-valuemin={reach.min}
         aria-valuemax={reach.max}
         inputMode={accepts ? 'text' : 'decimal'}
         className={s.readoutInput}
         style={fit as CSSProperties}
-        value={displayValue}
+        value={draft ?? shown}
         {...hold.attrs}
         readOnly={hold.refuses}
         onFocus={(e) => {
-          canceled.current = false;
-          setDraft(text(value));
+          typing.focus();
           e.currentTarget.select();
         }}
         onChange={(e) => {
@@ -340,9 +333,9 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
             box.value = typed;
             box.setSelectionRange(selectionStart, selectionEnd);
           }
-          setDraft(typed);
+          typing.type(typed);
         }}
-        onBlur={commit}
+        onBlur={typing.leave}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -354,8 +347,7 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
           if (e.key === 'Enter') {
             e.currentTarget.blur();
           } else if (e.key === 'Escape') {
-            canceled.current = true;
-            if (draft !== null && draft !== text(value)) onCancel?.();
+            typing.cancel();
             e.currentTarget.blur();
           } else {
             if (hold.refuses) return;
@@ -365,9 +357,7 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
             if (spun === null) return;
             const next = keyLanding(e.key, from, spun, stops);
             e.preventDefault();
-            onChange(settle(next));
-            // A step is committed already; the box shows the value it comes back as.
-            setDraft(null);
+            if (!pressed()) typing.step(settle(next));
           }
         }}
       />

@@ -59,19 +59,27 @@ const keySpec = (shortcut: { key: string; shift?: boolean }) => ({
   mods: { mod: true, ...(shortcut.shift ? { shift: true } : {}) },
 });
 
-/** The trial a key typed now belongs to: the lab's trial focus is in, else, from outside every one, the focused one. */
-function ownerNow(focusedTrialId: string | null, owns: (id: string) => boolean): Owner {
-  return owningTrial(document.activeElement, owns) ?? focusedTrialId;
+/** The trial a key typed now belongs to: the lab's trial focus is in, else, from outside every one, the focused one.
+ *  Focus is read where `root` is drawn, its shadow root or its document. */
+function ownerNow(
+  root: Element | null,
+  focusedTrialId: string | null,
+  owns: (id: string) => boolean,
+): Owner {
+  const tree = (root?.getRootNode() ?? document) as Document | ShadowRoot;
+  return owningTrial(tree.activeElement, owns) ?? focusedTrialId;
 }
 
 /**
  * Registers the lab's chord actions on `registry` and returns what claims them. `focusedTrialId` is read as each
- * key lands. A claim with no trial answers only where no trial does.
+ * key lands. A claim with no trial answers only where no trial does. `root` is the lab's root element.
  */
 export function useLabChordActions(
   registry: ActionsRegistry,
   focusedTrialId: string | null,
+  root: Element | null = null,
 ): LabChords {
+  const at = useLatest(root);
   const focused = useLatest(focusedTrialId);
   const owns = useLatest(useOwnsTrial());
   const [chords] = useState(() => createKeyClaims<ChordClaim>());
@@ -86,7 +94,7 @@ export function useLabChordActions(
       return found;
     };
     const target = (): ChordTarget | undefined =>
-      byOwner(ownerNow(focused.current, owns.current)) ?? byOwner(null);
+      byOwner(ownerNow(at.current, focused.current, owns.current)) ?? byOwner(null);
     const enabled = (chord: LabChord) => () =>
       target()?.can(chord) ? true : ActionDisabledReason.NotApplicable;
     const immediate = (
@@ -125,7 +133,7 @@ export function useLabChordActions(
       registry,
       LAB_CHORDS.filter((c) => answered.has(c)).map((c) => actions[c]),
     );
-  }, [registry, chords, focused, owns, claimed]);
+  }, [registry, chords, at, focused, owns, claimed]);
   return chords;
 }
 

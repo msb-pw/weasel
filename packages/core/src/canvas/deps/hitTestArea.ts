@@ -7,7 +7,7 @@
  * rect, rotated if the pose is.
  */
 import type { Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Rect } from '@weasel-js/geom';
+import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
@@ -19,13 +19,15 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import {
   pickWalk,
   scenePickSource,
+  type PickCandidate,
   type PickQuery,
   type ScenePickSourceOptions,
 } from 'canvas/pickWalk';
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depSchema';
-import { findShapeInk, findShapeSilhouette } from 'canvas/NodeShape';
+import { findShapeInk, findShapeSilhouette, overflowMeeting, type NodeShapes } from 'canvas/NodeShape';
+import { unionBounds } from 'core/geometry/unionBounds';
 import {
   polygonRegion,
   poseOutline,
@@ -50,16 +52,19 @@ export interface RegionQueryOptions {
 
 
 /** The pick options a region dep hands the shared walk: the asking view's
- *  layer gate and camera, and the surface's alpha. */
+ *  layer gate and camera, the surface's alpha, and what the view draws each node
+ *  as: with `lod`, a group drawn as one box is taken as one item. */
 export function regionPickOptions(
   view: PickingView | undefined,
   alphaOf: ((id: string) => number) | undefined,
+  lod?: ScenePickSourceOptions<unknown>['lod'],
 ): ScenePickSourceOptions<unknown> {
   const camera = view?.get?.();
   return {
     ...(alphaOf ? { alphaOf } : {}),
     ...(view?.layerIsPainted ? { layerIsPainted: (layer: string) => view.layerIsPainted!(layer) } : {}),
     ...(camera ? { camera } : {}),
+    ...(lod ? { lod } : {}),
   };
 }
 
@@ -142,14 +147,17 @@ export function regionPickQuery(
   descriptor: PoseDescriptor<unknown>,
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
+  const overflowOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined) =>
+    overflowMeeting(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }, r.bounds);
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
-    broad: { box: r.bounds },
+    broad: { box: r.bounds, pxPerWorld: query.scale ?? 1 },
     ...(query.scale !== undefined ? { scale: query.scale } : {}),
-    clipAdmits: (clip, node, pose, derived) => {
+    clipAdmits: (clip, node, pose, derived, shapes) => {
       const g = poseDescriptorForNode(descriptor, node);
-      const meet = overlapOf(derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g), r.bounds);
+      const meet = overlapOf(derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g), r.bounds)
+        ?? overlapOf(overflowOf(node, pose, derived, shapes), r.bounds);
       return meet !== null && pathIntersectsRect(clip, meet);
     },
     hits: (node, pose, derived, inherited, shapes) => {
@@ -157,22 +165,27 @@ export function regionPickQuery(
       // depends on `node.data` bounds itself rather than its pose's default.
       const g = poseDescriptorForNode(descriptor, node);
       // A derived node's pose is a placeholder: its path is the extent and the fallback outline.
-      const b = derived ? boundsOfPath(derived) : regionBoundsOf(node as object, pose, g);
-      const decided = regionTakesByBounds(r, mode, b);
+      let b = derived ? boundsOfPath(derived) : regionBoundsOf(node as object, pose, g);
+      let decided = regionTakesByBounds(r, mode, b);
+      // A center is the pose box's, whatever runs out of it.
+      const over = decided === false && mode !== 'centers' ? overflowOf(node, pose, derived, shapes) : null;
+      if (over) decided = regionTakesByBounds(r, mode, b = unionBounds([b, over])!);
       if (decided !== undefined) return decided;
       let ink: boolean | undefined;
       const filled = (): boolean => ink ??= findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived })?.filled !== false;
       return regionTakes(r, mode, asInked(filled, pose), b, () =>
         asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived ?? poseOutline(framedBounds(pose, g), b)), filled);
     },
-    inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor, query),
+    inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor,
+      query.scale === undefined ? query : { ...query, scale: query.scale / meanScale(m.scale) }),
     // A copy is tested by every walk, so the query carried into one asks no index.
     inCopy: (m) => ({ ...regionPickQuery(regionInCopy(r, m), mode, descriptor, query), broad: undefined }),
   };
 }
 
 /** Where `a` and `b` meet, edges inclusive, or null where they do not. */
-function overlapOf(a: Rect, b: Rect): Rect | null {
+function overlapOf(a: Rect | null, b: Rect): Rect | null {
+  if (a === null) return null;
   const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
   const width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
   return width >= 0 && height >= 0 ? { x, y, width, height } : null;

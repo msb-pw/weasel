@@ -1,7 +1,8 @@
-import { type CSSProperties, type RefObject, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, createRef, type RefObject, useLayoutEffect, useRef } from 'react';
 import { f } from '../../config/builder';
 import { defineInstrument } from '../../instrument/defineInstrument';
 import type { Instrument } from '../../instrument/types';
+import { perTrial } from '../../trial/perTrial';
 import { CalibrationPicture } from './CalibrationPicture';
 import { CalibrationResults, PICTURE_TARGET } from './CalibrationResults';
 import {
@@ -15,7 +16,6 @@ import {
   ZOOMS,
 } from './condition';
 import { CONTENT, EXERCISES } from './exercises';
-import { type TrialPictures, trialPictures, useTrialPicture } from './trialPictures';
 import './Calibration.less';
 
 function schema(start: CalibrationConfig) {
@@ -87,14 +87,11 @@ function Stage({
 
 function Trial({
   config,
-  trial,
-  pictures,
+  picture,
 }: {
   config: CalibrationConfig;
-  trial: string;
-  pictures: TrialPictures;
+  picture: RefObject<HTMLDivElement | null>;
 }) {
-  const ref = useTrialPicture(pictures, trial);
   const frame = useRef<HTMLDivElement | null>(null);
   const height = pictureSize(config).height;
   // A scrolled pane starts scrolled partway down.
@@ -103,8 +100,8 @@ function Trial({
   }, [config.scrolled, height]);
   return (
     <div className="lk-cal">
-      <Stage config={config} picture={ref} frame={frame} />
-      <CalibrationResults config={config} picture={ref} frame={frame} />
+      <Stage config={config} picture={picture} frame={frame} />
+      <CalibrationResults config={config} picture={picture} frame={frame} />
     </div>
   );
 }
@@ -117,14 +114,12 @@ export function calibrationInstrument(
   start: Partial<CalibrationConfig> = {},
 ): Instrument<Record<string, never>, CalibrationConfig> {
   // One picture element per trial: every trial declares the same target id, and each must track its own.
-  // Released when the trial unmounts, so the map holds only the trials on screen.
-  const pictures = trialPictures();
-  const { pictureFor } = pictures;
+  const pictureFor = perTrial(() => createRef<HTMLDivElement>());
   return defineInstrument<Record<string, never>, CalibrationConfig>({
     name: 'Calibration',
     config: schema({ ...DEFAULT_CONDITION, ...start }),
     initialState: () => ({}),
-    render: ({ config, trial }) => <Trial config={config} trial={trial.id} pictures={pictures} />,
+    render: ({ config, trial }) => <Trial config={config} picture={pictureFor(trial)} />,
     annotations: {
       tools: ['pointer', 'select', 'stroke', 'line', 'arrow', 'rect', 'ellipse', 'text'],
       targets: (_state, config, trial) => {
@@ -132,13 +127,13 @@ export function calibrationInstrument(
         return [
           {
             id: PICTURE_TARGET,
-            ref: pictureFor(trial.id),
+            ref: pictureFor(trial),
             content: CONTENT,
             // Each draws the picture at another size, so a mark made under one is stale under the next and the
             // results score only this condition's. `scrolled` and `focus` only move it.
             positionDependsOn: ['scale', 'zoom'],
             ...(view ? { view } : {}),
-            base: () => ({ kind: 'svg', markup: wholePicture(pictureFor(trial.id).current) }),
+            base: () => ({ kind: 'svg', markup: wholePicture(pictureFor(trial).current) }),
           },
         ];
       },

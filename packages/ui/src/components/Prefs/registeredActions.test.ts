@@ -21,4 +21,9 @@ describe('actionsLeafActions order', () => {
     const keys = actionsLeafActions({ ...leaf, order: ['c', 'a'] }, all, { pick }).map((a) => a.action);
     expect(keys).toEqual(['c', 'a', 'a', 'b']);
   });
+  it('leaves the copies of a key the order does not name where the registry lists them, as a menu does', () => {
+    const pick = (list: readonly Action[]) => [list[0]!, list[1]!, list[0]!, list[2]!].flatMap(actionItems);
+    const keys = actionsLeafActions({ ...leaf, order: ['c'] }, all, { pick }).map((a) => a.action);
+    expect(keys).toEqual(['c', 'a', 'b', 'a']);
+  });
 });

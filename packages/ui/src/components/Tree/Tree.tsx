@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { useControlHold } from '../Disabled/controlHold';
+import type { CallbackRoles } from '../Disabled/heldCallbacks';
 import { TreeDragGhost } from './TreeGhost';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import s from './Tree.module.css';
@@ -25,6 +26,12 @@ import { useTreeSelection } from './useTreeSelection';
 import { bindRowPointer, type TreeRowPointerHost } from './treeRowPointer';
 export type { TreeNode, TreeProps, TreeSelectionMode } from './treeTypes';
 
+/** What a hold lets through: folding, choosing and activating only look, and a drag a hold ends still tells whoever it
+ *  was over that it left. */
+const HELD_PASSES = {
+  looks: ['onExpandedChange', 'onSelectionChange', 'onAction', 'onRowKeyDown'],
+  free: ['onRowContextMenu', 'onDragOutside'],
+} satisfies CallbackRoles<TreeProps>;
 
 /**
  * A hierarchy of rows that expand and collapse: a file tree, a registry
@@ -73,15 +80,15 @@ export const Tree = forwardRef(function Tree(
   {
     nodes, empty, className,
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy,
-    expandedIds, defaultExpandedIds, onExpandedChange, foldBy = 'twisty', pressFolds = true, hang = false, guides = false,
-    selectionMode = 'none', selectionFollowsFocus = false, selectedIds, defaultSelectedIds, onSelectionChange,
-    onAction, onRowKeyDown, onRowContextMenu,
-    onMove: move, onCopy, onLink, canDrop, onDragOutside, onDropOutside, ghost = true, renderGhost, externalDrag, dropRef,
-    disabled: off, disabledReason, readOnly, readOnlyReason,
+    expandedIds, defaultExpandedIds, foldBy = 'twisty', pressFolds = true, hang = false, guides = false,
+    selectionMode = 'none', selectionFollowsFocus = false, selectedIds, defaultSelectedIds, canDrop, ghost = true, renderGhost, externalDrag, dropRef,
+    disabled: off, disabledReason, readOnly, readOnlyReason, ...given
   }: TreeProps,
   ref: Ref<HTMLElement>,
 ) {
   const hold = useControlHold({ disabled: off, disabledReason, readOnly, readOnlyReason }, { readonlyRole: false });
+  const { onExpandedChange, onSelectionChange, onAction, onRowKeyDown, onRowContextMenu, onMove: move, onCopy, onLink, onDragOutside, onDropOutside } =
+    hold.callbacks(given, HELD_PASSES);
   const { expanded, toggle, expand, foldAll } = useTreeFold(expandedIds, defaultExpandedIds, onExpandedChange, hold.disabled);
   const rowTip = useRowTip();
   const baseId = useId();
@@ -110,7 +117,7 @@ export const Tree = forwardRef(function Tree(
     enabled: !!onMove,
     onDragOutside, onDropOutside, externalDrag, dropRef, held: hold.refuses,
     nodes, visible, expanded, selected,
-    container: () => treeEl.current,
+    container: treeEl,
     rowEl: rowBox,
     canDrop, onMove, onCopy, onLink,
     onPress: (id, mods) => { const node = nodeAt(id); if (node) activate(node, mods); },

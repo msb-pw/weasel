@@ -10,6 +10,7 @@
  */
 import { isApplePlatform, type KeySpec } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
+import { usKeysTyping } from './layoutKeys';
 
 /** One reserved chord, and what takes it. */
 export interface ReservedChord {
@@ -93,9 +94,10 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
 const codeKey = (code: string): string | undefined =>
   getOwn(CODE_KEYS, code) ?? /^(?:Key|Digit|Numpad)(.)$/.exec(code)?.[1]?.toLowerCase() ?? (/^[A-Z]/.test(code) ? code.toLowerCase() : undefined);
 
-/** The keys a spec fires on: its `key`s, and each `code` as the US-layout key it names. */
+/** The keys a spec fires on: its `key`s, a non-Latin letter also as the US-layout keys it is typed on, and each
+ *  `code` as the US-layout key it names. */
 const keysOf = (spec: KeySpec): string[] => [
-  ...lower(spec.key),
+  ...lower(spec.key).flatMap((k) => [k, ...usKeysTyping(k)]),
   ...(spec.code === undefined ? [] : (typeof spec.code === 'string' ? [spec.code] : [...spec.code]).flatMap((c) => codeKey(c) ?? [])),
 ];
 

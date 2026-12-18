@@ -2,6 +2,7 @@ import { opaqueHexOfBytes } from '@weasel-js/paint';
 import type { CanvasSource } from './canvasSource';
 import type { Rect } from '@weasel-js/geom';
 import type { LoupePoint } from './geometry';
+import { imageSizeOf } from './imageSize';
 
 /** One pixel's RGBA bytes, each 0 to 255. */
 export type Rgba = readonly [number, number, number, number];
@@ -133,9 +134,10 @@ export function canvasPixelSource(source: CanvasSource, box: () => Rect | null):
       const b = box();
       if (!b || !(b.width > 0 && b.height > 0)) return null;
       // The frame's own size: a capture taken before the canvas was resized still covers the box.
-      const frame = source.frame() as { width: number; height: number } | null;
+      const frame = source.frame();
       if (!frame) return null;
-      const { width, height } = frame;
+      const { width, height } = imageSizeOf(frame);
+      if (!(width > 0 && height > 0)) return null;
       return source.pixel({ x: ((p.x - b.x) * width) / b.width, y: ((p.y - b.y) * height) / b.height });
     },
   };

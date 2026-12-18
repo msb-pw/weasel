@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPERIAL_INCHES, type SnapCollect } from '@weasel-js/core';
+import { createSnapReach2d, IMPERIAL_INCHES, type SnapCollect } from '@weasel-js/core';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { gridSnapSource } from './grid';
 import { drive, expectNear, moveBy, sceneOf } from './testing/session';
@@ -19,7 +19,7 @@ describe('gridSnapSource', () => {
   it('offers the grid line on either side of a probe on each axis', () => {
     const q = {
       gesture: 'point', probes: [{ id: 'pointer', at: { x: 13, y: 3 }, role: 'pointer' }], delta0: { x: 0, y: 0 },
-      exclude: [], reachWorld: (px: number) => px, reachPx: 8,
+      exclude: [], ...createSnapReach2d(8),
     } as SnapCollect;
     const found = [...gridSnapSource({ spacing: 10 }).collect(q)];
     expect(found.map((c) => [c.locus.at, c.locus.dirs[0]])).toEqual([

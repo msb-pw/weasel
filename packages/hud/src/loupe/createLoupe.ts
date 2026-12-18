@@ -358,8 +358,9 @@ function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): 
     pick: model.pick,
     refresh,
     dispose() {
-      model.dispose();
+      // The window first: a drag of the lens's controls puts the model back as the window goes.
       win.dispose();
+      model.dispose();
     },
   };
 }

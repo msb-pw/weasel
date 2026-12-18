@@ -20,7 +20,7 @@ import type {
 import { createChainPool } from './voiceChains';
 import { createDropWarnings, type DropWarnings } from './voiceDrops';
 import { checkSteal, checkVoiceLimit, createVoicePool } from './voicePool';
-import { createVoices } from './voices';
+import { createVoices, type Voices } from './voices';
 
 /** A sound engine: named mix buses, a per-bus voice pool, lookahead
  *  scheduling and 2D or 3D spatialization over one `AudioContext`. Times are engine
@@ -110,11 +110,17 @@ function bufferStarter(
       voice.retune = () => {
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
+        // Retuned partway, it ends at neither rate's time.
+        if (!voice.fading) voice.until = Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
       source.connect(voice.out!.input!);
       source.start(when / 1000);
+      if (!loop) {
+        const ms = (source.buffer.duration * 1000) / (voice.rate * 2 ** (voice.detune / 1200));
+        voice.until = Math.max(when, ctx.currentTime * 1000) + ms;
+      }
       return source;
     },
   };
@@ -124,9 +130,11 @@ function bufferStarter(
  *  shared pool lets a burst of one-shots on `sfx` steal the music bed. */
 function busSlots(busNames: string[], opts: AudioEngineOptions) {
   const slotsByBus = new Map<string, Slots>();
+  const limit = opts.voiceLimit ?? 32;
   for (const name of busNames) {
     slotsByBus.set(name, {
-      pool: createVoicePool({ limit: opts.voiceLimit ?? 32, steal: opts.steal }),
+      pool: createVoicePool({ limit, steal: opts.steal }),
+      limit,
       byToken: new Map(),
     });
   }
@@ -146,10 +154,18 @@ function busSlots(busNames: string[], opts: AudioEngineOptions) {
 
 /** How synth voices are made: in the voice worklet once it has loaded, when
  *  `synthVoices` asks for it, and on nodes otherwise. */
-function engineSynth(ctx: BaseAudioContext, opts: AudioEngineOptions, busInput: (bus: string) => AudioNode) {
+function engineSynth(
+  ctx: BaseAudioContext,
+  opts: AudioEngineOptions,
+  busInput: (bus: string) => AudioNode,
+  slots: (bus: string) => Slots,
+  voices: Pick<Voices, 'over' | 'kept'>,
+) {
   const random = opts.random ?? Math.random;
   const nodes = createSynthStarters(ctx, random);
-  const worklet = opts.synthVoices === 'worklet' ? createWorkletVoices(ctx, busInput, random) : null;
+  const worklet = opts.synthVoices === 'worklet' ? createWorkletVoices(ctx, {
+    busInput, random, slots, steal: opts.steal ?? 'oldest', over: voices.over, kept: voices.kept,
+  }) : null;
   const pick = () => (worklet?.ready() ? worklet : nodes);
   return {
     note: (note: NoteOptions) => pick().note(note),
@@ -257,7 +273,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     disposed: () => disposed,
     listener: () => ({ at: listener, opts: spatialOpts }),
   });
-  const synth = engineSynth(ctx, opts, graph.input);
+  const synth = engineSynth(ctx, opts, graph.input, requireSlots, voices);
   const streams = createStreamStarters(ctx, timers);
   const patches = patchGraphs(ctx, graph.input, { ...timers, fadeMs: opts.insertFadeMs });
 

@@ -27,7 +27,7 @@ written once for both. `tabSort` and `tabStep`, the order and the step both use,
 `HeadlessComponent<S, L, T, O>` is the contract a control implements on every target: `measure(state,
 constraints, env)` gives its box (width, height, first baseline) and where its parts sit, and `draw(state,
 target)` renders it in the target's own output. `measure` is shared: it reads only the state and a
-`MeasureEnv`, the target's tokens and text metrics, so a DOM component and a canvas widget in one theme
+`MeasureEnv`, the target's tokens, text metrics, and reading direction, so a DOM component and a canvas widget in one theme
 measure alike. `draw` is per target and does not take the measured box: a target that positions by
 coordinates measures with `exactly(w, h)` itself, and the DOM lays out by CSS from the same tokens.
 

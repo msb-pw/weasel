@@ -7,10 +7,12 @@ import { documentOf, type NodeId, type NodeShapeEntry, type RectPose } from '@we
 import type { ExportScene } from '@weasel-js/export';
 import { sceneSvgNodes, type SceneNode, type SceneSvgWalk } from './sceneSvgWalk';
 import { SCENE_ROLES, withSceneMeta } from './sceneMeta';
-import { frameAttrs, generatorAttrs, nodeMarksAttrs } from './sceneMetaNode';
+import { frameAttrs, minSizeAttrs, generatorAttrs, nodeMarksAttrs } from './sceneMetaNode';
 import { cornerAttrs } from './sceneMetaCorners';
+import { fieldAttrs, groupBoxAttrs, NODE_LOSSES, sayNodeLosses, sayPageLosses } from './sceneMetaFields';
 import { effectAttrs } from './sceneMetaEffect';
 import type { SvgKitLeafData } from './fromKit';
+import { paintsGroupBox } from './kitLeaf';
 import type { SvgNode } from './types';
 
 /** Options for {@link documentSvgNodes}. */
@@ -19,8 +21,8 @@ export interface DocumentSvgNodesOptions {
   roots?: readonly string[];
   /** Painters asked before the registered ones (`registerNodeShape`), the first that claims a node drawing it. */
   painters?: readonly NodeShapeEntry<unknown, RectPose>[];
-  /** Hears what a painter drew that SVG cannot hold, once per kind. Without it each kind is said once with
-   *  `console.warn`. */
+  /** Hears what a painter drew that SVG cannot hold, once per kind, and what of a node reopening the file would not
+   *  give back, once each. Without it each kind a painter drew is said once with `console.warn`. */
   onWarn?: (message: string) => void;
 }
 
@@ -34,15 +36,18 @@ function documentTops(scene: Doc): string[] {
 }
 
 /** The attributes a node's own element carries: its name and lock, and what its data holds that SVG cannot. */
-function nodeAttrs(node: SceneNode | undefined): Record<string, string> {
+function nodeAttrs(node: SceneNode | undefined, registry: Doc['registry']): Record<string, string> {
   if (!node) return {};
   const data = (node.data ?? {}) as SvgKitLeafData;
-  return {
-    ...nodeMarksAttrs({ ...(data.label !== undefined ? { label: data.label } : {}), ...(node.locked ? { locked: true } : {}) }),
-    ...generatorAttrs(data.generator),
-    ...cornerAttrs(data.path),
-    ...(data.text != null ? frameAttrs(data) : {}),
-  };
+  // One object for every node written, each part added only where it holds something: this runs per node.
+  const attrs: Record<string, string> = {};
+  if (data.label !== undefined || node.locked) Object.assign(attrs, nodeMarksAttrs({ ...(data.label !== undefined ? { label: data.label } : {}), ...(node.locked ? { locked: true } : {}) }));
+  if (data.generator !== undefined && (data.path || data.shape !== undefined)) Object.assign(attrs, generatorAttrs(data.generator));
+  if (data.path?.kind === 'polygon') Object.assign(attrs, cornerAttrs(data.path));
+  Object.assign(attrs, fieldAttrs(node, registry));
+  if (data.minSize) Object.assign(attrs, minSizeAttrs(data.minSize));
+  if (data.text != null) Object.assign(attrs, frameAttrs(data));
+  return attrs;
 }
 
 /**
@@ -56,18 +61,41 @@ function nodeAttrs(node: SceneNode | undefined): Record<string, string> {
 export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOptions = {}): SvgNode[] {
   const scene = documentOf(live);
   const nodeOf = (id: string) => scene.get(id as NodeId);
+  const { registry } = scene;
+  const said = new Set<string>();
+  const warn = (message: string): void => {
+    if (said.has(message)) return;
+    said.add(message);
+    opts.onWarn?.(message);
+  };
+  let layer: string | undefined;
+  /** The attributes of the node `id`, what of it no attribute holds being said. */
+  const attrsOf = (id: string): Record<string, string> => {
+    const node = nodeOf(id);
+    if (node) {
+      sayNodeLosses(node, registry, warn);
+      if (layer !== undefined && node.layer !== layer) warn(NODE_LOSSES.layers);
+      layer ??= node.layer;
+    }
+    return nodeAttrs(node, registry);
+  };
   const walk: SceneSvgWalk = {
     ...(opts.painters ? { painters: opts.painters } : {}),
     ...(opts.onWarn ? { onWarn: opts.onWarn } : {}),
     roots: opts.roots ?? documentTops(scene),
     marks: {
-      stamp: (id, written) => ({ ...withSceneMeta(written, nodeAttrs(nodeOf(id))), id }),
-      group: (id, g) => {
+      stamp: (id, written) => ({ ...withSceneMeta(written, attrsOf(id)), id }),
+      group: (id, g, worldPoseOf) => {
         const node = nodeOf(id);
         if (node?.page !== undefined) {
+          sayPageLosses(node, warn);
           return withSceneMeta(g, { role: SCENE_ROLES.page, 'page-id': (node.page as { id?: string }).id ?? id });
         }
-        return { ...withSceneMeta(g, nodeAttrs(node)), id };
+        const data = node?.data as SvgKitLeafData | undefined;
+        const box = node ? groupBoxAttrs(
+          worldPoseOf(node), scene.childrenOf(node.id).map((c) => worldPoseOf(nodeOf(c)!)), paintsGroupBox(data) || (node.clip !== undefined && !node.clipFromPose),
+        ) : {};
+        return { ...withSceneMeta(g, { ...attrsOf(id), ...box }), id };
       },
       mark: (_id, g) => withSceneMeta(g, { role: SCENE_ROLES.mark }),
       effect: (node, g) => withSceneMeta(g, effectAttrs({

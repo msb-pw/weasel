@@ -1,5 +1,5 @@
 import * as opentype from 'opentype.js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { interBytes, tablesOf, withTable } from '../pbt.fixture';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import { postScriptNameOf } from './sfnt';
@@ -17,11 +17,16 @@ function fvar(instances: readonly (readonly [number, number, number])[]): Uint8A
   return new Uint8Array([...u16(1), ...u16(0), ...u16(16), ...u16(2), ...u16(1), ...u16(20), ...u16(instances.length), ...u16(10), ...axis, ...records]);
 }
 
-/** A `gvar` over one axis that varies no glyph, so opentype.js treats the font as one it can draw at any coordinates. */
-function gvar(glyphs: number): Uint8Array {
-  const data = 20 + 2 * (glyphs + 1);
-  return new Uint8Array([...u16(1), ...u16(0), ...u16(1), ...u16(0), 0, 0, ...u16(data), ...u16(glyphs), ...u16(0), 0, 0, ...u16(data), ...new Array(2 * (glyphs + 1)).fill(0)]);
-}
+/** An `HVAR` over one axis that widens every glyph by 100 units at the axis's far end, so an advance tells the weight. */
+const HVAR = new Uint8Array([
+  ...u16(1), ...u16(0), ...u16(0), ...u16(20), ...u16(0), ...u16(52), ...new Array(8).fill(0),
+  // The store: its header, one region rising from 0 to 1, and one delta set of 100.
+  ...u16(1), ...u16(0), ...u16(12), ...u16(1), ...u16(0), ...u16(22),
+  ...u16(1), ...u16(1), ...u16(0), ...u16(0x4000), ...u16(0x4000),
+  ...u16(1), ...u16(1), ...u16(1), ...u16(0), ...u16(100),
+  // Every glyph maps to that set.
+  0, 0, ...u16(1), 0,
+]);
 
 /** A Windows-platform `name` table holding `names`, by name ID. */
 function nameTable(names: Record<number, string>): Uint8Array {
@@ -76,42 +81,44 @@ describe('a variable font', () => {
 });
 
 describe('a named instance of a variable font', () => {
-  const glyphs = new DataView(interBytes(), tablesOf(interBytes()).find((t) => t.tag === 'maxp')!.offset).getUint16(4);
   const font = (): ArrayBuffer => withTables(interBytes(), {
     name: nameTable({ 1: 'Inter', 2: 'Regular', 6: 'Inter-Regular', 256: 'Bold', 257: 'Black', 258: 'Inter-Heaviest' }),
     fvar: fvar([[2, 400, 0xffff], [256, 700, 0xffff], [257, 900, 258]]),
-    gvar: gvar(glyphs),
+    HVAR,
   });
 
-  /** The coordinates the face hands opentype.js for each glyph it draws, under `postScriptName`. */
-  async function drawnAt(postScriptName: string): Promise<{ coords: unknown[]; embeds: boolean }> {
-    const bytes = font();
-    const parsed = openTypeModuleOf(opentype).parse(bytes.slice(0));
-    const variation = (parsed as unknown as { variation: { getTransform: (...a: unknown[]) => unknown } }).variation;
-    const spy = vi.spyOn(variation, 'getTransform');
-    const face = await createOpenTypeParser(postScriptName, parsed)(bytes);
-    expect(face.glyphD(0x48)).toBeTruthy();
-    expect(face.advanceOf(0x48)).toBeGreaterThan(0);
-    return { coords: spy.mock.calls.map((c) => c[1]), embeds: face.embedding !== undefined };
+  /** The weight the face is drawn at under `postScriptName`, told by how far H moves the pen. */
+  async function weightOf(postScriptName: string, parsed?: opentype.Font): Promise<number> {
+    const advance = async (bytes: ArrayBuffer, name?: string) => {
+      const face = await createOpenTypeParser(name, name === undefined ? undefined : parsed)(bytes);
+      expect(face.glyphD(0x48)).toBeTruthy();
+      return face.advanceOf(0x48)! * face.unitsPerEm;
+    };
+    return 400 + Math.round(await advance(font(), postScriptName) - await advance(interBytes())) * 5;
   }
 
   it('is drawn at its own coordinates, by the name Adobe derives from the family and its subfamily', async () => {
-    const { coords, embeds } = await drawnAt('Inter-Bold');
-    expect(coords.length).toBeGreaterThan(0);
-    for (const c of coords) expect(c).toEqual({ wght: 700 });
-    expect(embeds).toBe(false);
+    expect(await weightOf('Inter-Bold')).toBe(700);
+  });
+
+  it('is drawn at its own coordinates from a font already parsed, which other instances share', async () => {
+    const parsed = openTypeModuleOf(opentype).parse(font());
+    expect(await weightOf('Inter-Bold', parsed)).toBe(700);
+    expect(await weightOf('Inter-Heaviest', parsed)).toBe(900);
+    expect(await weightOf('Inter-Regular', parsed)).toBe(400);
   });
 
   it('is found by the name macOS gives it, the default\'s name and its subfamily', async () => {
-    expect((await drawnAt('Inter-Regular_Bold')).coords[0]).toEqual({ wght: 700 });
+    expect(await weightOf('Inter-Regular_Bold')).toBe(700);
   });
 
   it('is found by its own postScriptNameID', async () => {
-    expect((await drawnAt('Inter-Heaviest')).coords[0]).toEqual({ wght: 900 });
+    expect(await weightOf('Inter-Heaviest')).toBe(900);
   });
 
   it('leaves the default instance drawn as it is stored, and embeddable', async () => {
-    expect(await drawnAt('Inter-Regular')).toEqual({ coords: [], embeds: true });
+    expect(await weightOf('Inter-Regular')).toBe(400);
+    expect((await createOpenTypeParser('Inter-Regular')(font())).embedding).toBeDefined();
   });
 
   it('names the instances it holds when asked for one it does not', async () => {

@@ -33,7 +33,7 @@ export function SpanStrip({ spans, window, at, onSeek, 'aria-label': label, valu
   const placed = placeSpans(spans, win);
   const fraction = atFraction(win, at);
   useLayoutEffect(() => { ref.current?.style.setProperty('--at', fraction.toFixed(5)); }, [fraction]);
-  const seek = useSpanSeek(win, at, onSeek);
+  const seek = useSpanSeek(ref, win, at, onSeek);
   return (
     <div
       ref={ref}

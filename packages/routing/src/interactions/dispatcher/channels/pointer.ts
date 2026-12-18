@@ -8,11 +8,14 @@ import {
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
-import { heldWithin, openPointerSession, type PointerSession } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, type PointerDispatchCore } from '../dispatchCore';
+import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
+import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
+import { pressOpens } from '../pressOpens';
 import { underPointer } from '../underPointer';
 import type { HoverCursorInput } from './hoverCursor';
+import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { menuHeldPointer, nativeMenus } from './nativeMenus';
 import { touchView } from './touchView';
 
@@ -35,6 +38,15 @@ export interface PointerInputOptions {
   /** Whether a secondary press may drag. Only while the contextmenu channel
    *  is on: a drag has to keep the native menu from opening under it. */
   secondaryDrags: boolean;
+  /** Let go at once of a press that opened no gesture as it went down, leaving it to whatever is around the surface,
+   *  and capture a pointer only once it travels, or when asked to ({@link PointerInput.capture}). */
+  onlyOpened?: boolean;
+  /** Whether a press of this pointer is this surface's ahead of whatever is inside it: taken though it landed in a
+   *  surface nested in this one, and kept though an element in this one opens a session for it later. */
+  firm?(pointerId: number): boolean;
+  /** Called ahead of an ending that is no plain release, with what it was: `'missed'`, a release the document never saw,
+   *  read off a later move, so where it was let go is unknown, or why the pointer's session was canceled. */
+  endsBy?(pointerId: number, by: 'missed' | PointerSessionCancelReason): void;
 }
 
 export interface PointerInput {
@@ -55,6 +67,12 @@ export interface PointerInput {
   takeNativeMenu(e: MouseEvent): boolean;
   /** Cancel every held pointer, each through its session, which reports once. */
   cancelHeld(): void;
+  /** Cancel one held pointer, as `cancelHeld` does. */
+  cancel(pointerId: number): void;
+  /** Capture a held pointer left uncaptured until it traveled. */
+  capture(pointerId: number): void;
+  /** Leave such a pointer uncaptured however far it travels. */
+  neverCapture(pointerId: number): void;
   /** Where the pointer held longest is, in client pixels; `null` with none held. */
   heldAt(): { clientX: number; clientY: number } | null;
   /** Send every held pointer's last move again, as of now: under a view that
@@ -156,11 +174,22 @@ function heldMoves(
   };
 }
 
+/** Whether the routed view's dispatcher has a gesture of this pointer's in flight. */
+const opened = (core: PointerDispatchCore, pointerId: number): boolean =>
+  core.dispatcherNow().inFlight().has(pointerGestureId(pointerId));
+
+/** Whether a binding would open a gesture on `press`: a drag, or an ongoing action the press itself starts. */
+function resolves(core: PointerDispatchCore, press: PressSample, button: PointerButton): boolean {
+  const ev = pointerDownEvent(press);
+  const d = core.dispatcherNow();
+  return d.resolveOnly(ev, core.ctxNow()) !== null || (button === 'primary' && pressOpens(d, ev, core.ctxNow()) !== null);
+}
+
 /** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `clock`, its thresholds
  *  read from the kit settings at each use. */
 function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, clock: RecognizerClock, touch: ReturnType<typeof touchView>) {
   return createPointerRecognizer({
-    sink: { dispatch: touch.dispatch, multiTouchInFlight: touch.inFlight },
+    sink: { dispatch: touch.dispatch, multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) },
     clock,
     toWorld: core.toWorld,
     toSurface: (p) => touch.within(() => core.toViewLocal(p.x, p.y)),
@@ -190,18 +219,20 @@ function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, 
  * (an item's drag), and captures a press on a control it takes only once the
  * press travels far enough to be a drag, so the control's click survives.
  */
-function pressClaims(canvas: Element | null, dragPx: () => number | undefined) {
+function pressClaims(canvas: Element | null, dragPx: () => number | undefined, firm: PointerInputOptions['firm']) {
   const uncaptured = new Map<number, PointerSample>();
   /** Pointers whose press an item's session took on a move: their release reaches no session here. */
   const takenOnMove = new Set<number>();
   return {
     uncaptured: (press: PointerSample): void => { uncaptured.set(press.pointerId, press); },
+    /** It is captured, or is not to be. */
+    captured: (pointerId: number): void => { uncaptured.delete(pointerId); },
     drop: (pointerId: number): void => { uncaptured.delete(pointerId); takenOnMove.delete(pointerId); },
     tookOnMove: (pointerId: number): void => { takenOnMove.add(pointerId); },
     /** Whether a release on `pointerId` lets go of a press an item took on a move. */
     releasesTaken: (pointerId: number): boolean => takenOnMove.delete(pointerId),
     yielded: (e: PointerEvent, session: PointerSession | undefined): boolean =>
-      session !== undefined && canvas !== null && heldWithin(e.pointerId, canvas, session),
+      session !== undefined && canvas !== null && firm?.(e.pointerId) !== true && heldWithin(e.pointerId, canvas, session),
     moved(e: PointerEvent, session: PointerSession | undefined): void {
       const press = uncaptured.get(e.pointerId);
       if (!session || !press || !pastDragThreshold(press, e, dragPx())) return;
@@ -224,23 +255,29 @@ function takesPress(
   const onControl = isInControlWithin(pressedElementOf(e), canvas);
   if (onControl && opts.controls() === 'leave') return null;
   // A surface nested inside this one runs its own gestures for a press in it.
-  if (pressedNestedIn(canvas, pressedElementOf(e))) return null;
+  if (opts.firm?.(e.pointerId) !== true && pressedNestedIn(canvas, pressedElementOf(e))) return null;
   // An item whose own listener ran first already took this press for a drag of its own, or another dispatcher on this
-  // element opened a session for it first.
-  if (heldWithin(e.pointerId, canvas)) return null;
+  // element opened a session for it first. A surface around may also have taken it on its way down to this one.
+  if (heldWithin(e.pointerId, canvas) || pressTakenEarly(e)) return null;
   return { button, onControl };
 }
 
+/** What the recognizer is fed for the press `e`, hit-tested in the view it was just routed to. */
+function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: PointerButton): PressSample {
+  const w = core.toWorld(e.clientX, e.clientY);
+  return {
+    ...sampleOf(e), x: w.x, y: w.y, pointerType: e.pointerType, ...underPointer(core.target(), e, w),
+    ...(button !== 'primary' ? { pointerButton: button } : {}),
+  };
+}
+
 export function pointerInput(core: PointerDispatchCore, opts: PointerInputOptions): PointerInput {
-  const { canvas, routeAt, routeDown, routeRelease, toWorld, target } = core;
+  const { canvas, routeAt, routeDown, routeRelease } = core;
   const sessions = new Map<number, PointerSession>();
   const lastSample = new Map<number, PointerSample>();
-  const claims = pressClaims(canvas, () => opts.kitSettings().get('gestures.dragPx'));
+  const claims = pressClaims(canvas, () => opts.kitSettings().get('gestures.dragPx'), opts.firm);
   const drop = (id: number): void => { sessions.delete(id); lastSample.delete(id); claims.drop(id); };
-  // A double click this dispatcher acted on is spent: the browser's own
-  // `dblclick` that follows is marked handled, so a container that opens or
-  // toggles on double-click leaves it alone.
-  let claimedDoubleClick = false;
+  const doubles = nativeDoubleClicks(() => opts.onDoubleClick() !== undefined);
   const hold = holdClock(core);
   const menus = nativeMenus();
 
@@ -261,11 +298,11 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
     // Released before it moved, and the item's own session took the press: it clicks, not this surface.
     if (claims.yielded(e, session)) { onCancel(e.pointerId); opts.hover.released(e); return; }
+    if (e.type !== 'pointerup') opts.endsBy?.(e.pointerId, 'missed');
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);
-    const { doubleClick } = recognizer.release(sampleOf(e));
-    if (doubleClick) claimedDoubleClick = doubleClick === 'handled' || opts.onDoubleClick() !== undefined;
+    doubles.released(recognizer.release(sampleOf(e)));
     // Everything this release synthesizes has been dispatched, so the pointer's view can be unpinned.
     routeRelease(e.pointerId);
     opts.hover.released(e);
@@ -287,20 +324,15 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
 
   return {
     onPointerDown(e) {
-      claimedDoubleClick = false;
+      doubles.pressed();
       if (!canvas) return;
       const taken = takesPress(e, canvas, opts);
       if (!taken) return;
       const { button, onControl } = taken;
       routeDown(e.pointerId, e.clientX, e.clientY);
-      const w = toWorld(e.clientX, e.clientY);
-      const where = underPointer(target(), e, w);
-      const press: PressSample = {
-        ...sampleOf(e), x: w.x, y: w.y, pointerType: e.pointerType, ...where, ...(button !== 'primary' ? { pointerButton: button } : {}),
-      };
+      const press = pressSampleOf(core, e, button);
       // A press nothing would drag stays the browser's: its autoscroll, its paste, its menu, or a primary press's click.
-      if ((button !== 'primary' || opts.presses() === 'resolved')
-        && core.dispatcherNow().resolveOnly(pointerDownEvent(press), core.ctxNow()) === null) {
+      if ((button !== 'primary' || opts.presses() === 'resolved') && !resolves(core, press, button)) {
         routeRelease(e.pointerId);
         return;
       }
@@ -313,14 +345,16 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // pointer one is already open for cancels that stale gesture before this
       // handler runs: its `pointerdown` listener is on the document, in the
       // capture phase, ahead of this one on the canvas.
+      const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: () => { onCancel(e.pointerId); },
-      }, { capture: !onControl });
+        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
+      }, { capture: !late });
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));
-      if (onControl) claims.uncaptured(press);
+      if (late) claims.uncaptured(press);
       touch.pressed();
       recognizer.press(press);
+      if (opts.onlyOpened && !opened(core, e.pointerId)) session.cancel();
     },
     onHoverMove(e) {
       if (sessions.has(e.pointerId)) return;
@@ -330,11 +364,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     },
     onHoverUp: (e) => { if (claims.releasesTaken(e.pointerId)) opts.hover.released(e); },
     onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
-    onNativeDoubleClick(e) {
-      if (!claimedDoubleClick) return;
-      claimedDoubleClick = false;
-      e.preventDefault();
-    },
+    onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
     takeNativeHold: (e) => {
       const id = menuHeldPointer(e, lastSample, opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
@@ -345,6 +375,12 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     cancelHeld() {
       for (const session of [...sessions.values()]) session.cancel();
     },
+    cancel: (id) => { sessions.get(id)?.cancel(); },
+    capture(id) {
+      claims.captured(id);
+      sessions.get(id)?.capture();
+    },
+    neverCapture: claims.captured,
     ...heldMoves(lastSample, (s) => { routeAt(s.pointerId, s.clientX, s.clientY); recognizer.move(s); }),
     dispose() {
       recognizer.reset();

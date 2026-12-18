@@ -1,10 +1,12 @@
 /** One graph page as a Mermaid C4 diagram: shapes as elements by their `<<kind>>` row, containers as boundaries. */
-import { dataEdgeStyle, type DataEdge, type DataNode, type EdgeStyle, type NodeStyle } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
-import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
-import { arrowHead, dropEdgeColors, dropEndLabels } from '../common/styles';
+import { edgeStyleIn, graphOut, hexColor, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
+import { arrowHead } from '../common/styles';
 import { mermaidIds, mermaidQuoted, oneLine } from '../common/text';
-import { elementParts, hasTechnology, macroOf, smallLines } from './kinds';
+import { deepEqual } from '@weasel-js/registry';
+import { C4_COVERAGE } from './coverage';
+import { elementParts, hasTechnology, macroOf, outlineOf, roleOf, smallLines } from './kinds';
 import { C4_HEADERS } from './parse';
 import { BOUNDARY_TYPES, C4_NOTATIONS } from './read';
 
@@ -20,6 +22,9 @@ function args(list: readonly (string | undefined)[], bare = 1): string {
   while (out.length > bare + 1 && out.at(-1) === '') out.pop();
   return out.map((s, i) => (i < bare ? s : mermaidQuoted(s))).join(', ');
 }
+
+/** Outlines as good as any element's own: the box every system and container is, and a person's other spelling. */
+const PLAIN_OUTLINES: ReadonlySet<unknown> = new Set(['rect', 'roundRect', 'actor']);
 
 class C4Writer {
   readonly lines: string[] = [];
@@ -42,7 +47,10 @@ class C4Writer {
     const tech = hasTechnology(kind) ? [technology] : [];
     const desc = !hasTechnology(kind) && technology !== undefined ? `[${technology}] ${description}`.trim() : description;
     this.lines.push(`${indent}${macroOf(kind)}(${args([this.id(n.id), name, ...tech, desc])})`);
-    this.colors(n.id, n.colors);
+    if (n.outline !== undefined && !PLAIN_OUTLINES.has(n.outline) && !deepEqual(n.outline, outlineOf(kind))) {
+      this.out.warnings.add('Mermaid C4 draws an element by its kind; other outlines were dropped.');
+    }
+    this.colors(n.id, this.out.own.node(n, roleOf(kind)));
   }
 
   colors(id: string, colors: Partial<NodeStyle> | undefined): void {
@@ -52,9 +60,6 @@ class C4Writer {
       colors?.stroke !== undefined ? `$borderColor=${quoted(colors.stroke)}` : null,
     ].filter((s) => s !== null);
     if (set.length > 0) this.styles.push(`  UpdateElementStyle(${this.id(id)}, ${set.join(', ')})`);
-    if (colors?.strokeWidth !== undefined || colors?.dash !== undefined) {
-      this.out.warnings.add('Mermaid C4 elements and boundaries have no border width or dash; they were dropped.');
-    }
   }
 
   boundary(c: Cluster, indent: string): void {
@@ -69,8 +74,7 @@ class C4Writer {
     for (const id of c.nodes) this.element(this.out.byId.get(id)!, `${indent}  `);
     for (const k of c.clusters) this.boundary(k, `${indent}  `);
     this.lines.push(`${indent}}`);
-    const own = this.out.page.data.containers?.find((d) => d.id === c.id)?.colors;
-    this.colors(c.id, own);
+    this.colors(c.id, c.own);
   }
 
   rel(e: DataEdge): void {
@@ -87,8 +91,7 @@ class C4Writer {
     }
     const m = /^(.*?)(?:(?:^| )\[([^\]]*)\])?$/s.exec(e.label ?? '')!;
     this.lines.push(`  ${macro}(${args([this.id(e.from), this.id(e.to), m[1]!, m[2]], 2)})`);
-    const role = e.style !== undefined ? changed(dataEdgeStyle({ style: e.style }, this.out.theme), dataEdgeStyle({}, this.out.theme)) : {};
-    this.relColors(e, { ...(role.stroke !== undefined ? { stroke: role.stroke } : {}), ...(role.label !== undefined ? { label: role.label } : {}), ...e.colors });
+    this.relColors(e, this.out.own.edge(e));
   }
 
   relColors(e: DataEdge, colors: Partial<EdgeStyle> | undefined): void {
@@ -107,10 +110,8 @@ class C4Writer {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid C4 diagram of the kind its `notation` names. */
 export function writeC4(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', C4_COVERAGE);
   if (out === null) return { text: 'C4Context\n', warnings: [] };
-  if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
-  if (out.page.direction !== undefined && out.page.direction !== 'down') out.warnings.add('Mermaid C4 diagrams have no direction; they read back running down.');
   const header = C4_HEADERS.find((h) => C4_NOTATIONS[h] === out.page.notation) ?? 'C4Context';
   const w = new C4Writer(out, header === 'C4Deployment');
   w.lines.push(header);
@@ -119,8 +120,6 @@ export function writeC4(doc: DiagramDocument, opts?: WriteOptions): ExportResult
   for (const n of out.nodes) w.element(n, '  ');
   for (const c of out.clusters) w.boundary(c, '  ');
   for (const e of out.edges) w.rel(e);
-  dropEndLabels(out.edges, 'C4 diagrams', (m) => out.warnings.add(m));
-  dropEdgeColors(out.edges, 'C4 diagram', (m) => out.warnings.add(m), ['stroke', 'label']);
   w.lines.push(...w.styles);
   return { text: `${w.lines.join('\n')}\n`, warnings: out.warnings.all() };
 }

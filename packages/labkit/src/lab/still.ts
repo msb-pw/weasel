@@ -92,7 +92,7 @@ export function useStill(
       for (const handle of clocks.all()) {
         if (!runs(handle) || ran.has(handle.clock)) continue;
         ran.add(handle.clock);
-        runTo(handle.clock, at, handle.step);
+        runTo(handle, at);
       }
     };
     let cancel = (): void => {};

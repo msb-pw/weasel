@@ -22,9 +22,9 @@ describe('reading a Mermaid kanban board', () => {
     const pool = p.data.containers![0]!;
     expect(pool).toMatchObject({ id: 'board', role: 'pool', axis: 'x', label: 'Release board' });
     expect(pool.lanes).toEqual([
-      { id: 'Todo', label: 'Todo', size: 220, members: ['card-1', 'docs'] },
-      { id: 'column-2', label: 'In progress', size: 220, members: ['render'] },
-      { id: 'review', label: 'Ready for review', size: 220, members: ['grammar', 'tests'] },
+      { id: 'Todo', label: 'Todo', size: 220, laidOut: 220, members: ['card-1', 'docs'] },
+      { id: 'column-2', label: 'In progress', size: 220, laidOut: 220, members: ['render'] },
+      { id: 'review', label: 'Ready for review', size: 220, laidOut: 220, members: ['grammar', 'tests'] },
     ]);
     expect(pool.box).toMatchObject({ x: 40, y: 40, width: 660 });
   });
@@ -104,7 +104,10 @@ describe('writing a Mermaid kanban board', () => {
       kind: 'graph', id: 'p', width: 100, height: 100,
       data: { nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }], containers: [{ id: 'p', role: 'pool', lanes: [{ id: 'l', members: ['a'] }] }] },
     }] });
-    expect(warnings).toEqual(['Mermaid kanban cards sit in columns; shapes in none were dropped.', 'Mermaid kanban boards have no connectors; they were dropped.']);
+    expect(warnings).toEqual([
+      'Mermaid kanban columns stand side by side; a pool stacking its lanes as rows was written as columns.',
+      'Mermaid kanban cards sit in columns; shapes in none were dropped.', 'Mermaid kanban boards have no connectors; they were dropped.',
+    ]);
   });
 
   it('reads a board of a million columns without overflowing the call stack', () => {

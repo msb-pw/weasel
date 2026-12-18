@@ -67,6 +67,11 @@ export function addLensControls(host: LensControlsHost): LensControls {
     w.onPointer = (evt) => { press(evt); host.requestRedraw(); };
     hud.add(w);
   }
+  // Each hides and goes with its window, which can happen under a drag: put back first, while the lens can still take it.
+  const endPresses = () => { for (const w of widgets) w.onPointer({ type: 'cancel', native: null }); };
+  const { setHidden, dispose } = win;
+  win.setHidden = (hidden) => { if (hidden) endPresses(); setHidden(hidden); };
+  win.dispose = () => { endPresses(); dispose(); };
   const setNear = (next: boolean) => {
     if (next === near) return;
     near = next;

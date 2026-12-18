@@ -1,5 +1,5 @@
 import type { CommandStroke, Paint } from '@weasel-js/paint';
-import { getMarker, markerGeneration, markerKeyOf, type MarkerPaint } from '@weasel-js/stroke';
+import { markerGeneration, markerOf, type MarkerPaint } from '@weasel-js/stroke';
 import type { DrawCommand } from '../DrawCommand';
 import { effectsReach, type Effect } from '../effects/types';
 import { paintDrawKindRegistry } from '../paintKinds';
@@ -65,7 +65,7 @@ function markersMove(stroke: CommandStroke | undefined, hasViewMatrix: boolean):
   if (!stroke) return true;
   const own = (p: MarkerPaint | undefined): boolean => p === undefined || typeof p === 'string' || paintMoves(p, hasViewMatrix);
   return [stroke.markerStart, stroke.markerMid, stroke.markerEnd].every((ref) => {
-    const entry = ref === undefined ? undefined : getMarker(markerKeyOf(ref));
+    const entry = markerOf(ref);
     return !entry || (own(entry.fill) && (!entry.outline || own(entry.outline.paint)));
   });
 }

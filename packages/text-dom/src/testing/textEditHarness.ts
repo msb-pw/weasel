@@ -55,21 +55,32 @@ export function makeRichHarness(initial: Record<string, { text: string; runs?: S
   return { opts, container, data, textCommits, runCommits };
 }
 
+/**
+ * The DOM position of character `offset` of the text `overlay` reads as, or `null` past its end: in the first text
+ * node holding it, or beside a stand-in for text shown as other text (`data-shows`), where a browser's caret goes.
+ */
+function charPosition(overlay: HTMLElement, offset: number): { node: Node; offset: number } | null {
+  let remaining = offset;
+  const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    const stand = node.parentElement?.closest('[data-shows]');
+    // Its first child is the source; the rest is what the canvas draws for it.
+    if (stand && !stand.firstChild!.contains(node)) continue;
+    const length = node.data.length;
+    if (remaining <= length) {
+      if (!stand) return { node, offset: remaining };
+      const parent = stand.parentNode!;
+      return { node: parent, offset: [...parent.childNodes].indexOf(stand) + (remaining > 0 ? 1 : 0) };
+    }
+    remaining -= length;
+  }
+  return null;
+}
+
 export function selectChars(overlay: HTMLElement, start: number, end: number): void {
   const range = document.createRange();
-  function findPos(target: number): { node: Node; offset: number } | null {
-    let remaining = target;
-    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-    let node = walker.nextNode() as Text | null;
-    while (node) {
-      if (remaining <= node.data.length) return { node, offset: remaining };
-      remaining -= node.data.length;
-      node = walker.nextNode() as Text | null;
-    }
-    return null;
-  }
-  const a = findPos(start)!;
-  const b = findPos(end)!;
+  const a = charPosition(overlay, start)!;
+  const b = charPosition(overlay, end)!;
   range.setStart(a.node, a.offset);
   range.setEnd(b.node, b.offset);
   const sel = window.getSelection();
@@ -95,22 +106,8 @@ export function pressKey(
 }
 
 export function placeCaretAtChar(overlay: HTMLElement, charOffset: number): void {
-  const range = document.createRange();
-  let remaining = charOffset;
-  const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-  let node = walker.nextNode() as Text | null;
-  while (node) {
-    if (remaining <= node.data.length) {
-      range.setStart(node, remaining);
-      range.setEnd(node, remaining);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-      return;
-    }
-    remaining -= node.data.length;
-    node = walker.nextNode() as Text | null;
-  }
+  const at = charPosition(overlay, charOffset);
+  if (at) window.getSelection()?.collapse(at.node, at.offset);
 }
 
 // jsdom implements no contenteditable editing, so it never fires `beforeinput`

@@ -137,6 +137,26 @@ A bounds function given nothing to bound returns `null` (`boundsOfCoords`,
 `unionRects`, `boundsOfPaths`, `aabbOfPoints`); one given a path that draws
 nothing returns a zero-size box.
 
+## A `number` is finite
+
+A parameter or field typed `number` holds a finite number. Passing `NaN` or an
+infinity is the caller's mistake, and the function given one need not notice.
+
+- **Check where a value enters weasel**: a parser, stored prefs, a URL, a text
+  field, a message from another frame. Refuse it there or read it as a default,
+  with `isFiniteNumber` or `finiteOr` (`@weasel-js/registry`). Code past that
+  point does not check again.
+- **Arithmetic that makes one from finite input guards itself**: a division by
+  a width of 0, a product that overflows. The guard goes where the bad value
+  arises, not where it does harm.
+- **A field that takes `Infinity` says so in its doc**, with what it means: a
+  run that never ends, a cache with no limit. No other field takes it.
+- **No branded finite type.** Every `+` and `*` answers a plain `number`, so
+  geometry would be casts throughout, and a cast checks nothing.
+
+Checks from before this rule (2026-12-17) stay until their code is next
+changed. A disagreement between two of them over `NaN` is not a defect.
+
 ## An action's tunable values are its params
 
 Every number an action's result turns on (a tolerance, a strength, a count, a
@@ -232,9 +252,11 @@ Equality goes through registry too: `deepEqual` for plain data, never
 
 Whatever registers, subscribes, or holds returns a release that ends that one call and no other, however many owners
 hand in the same value, and calling it twice does nothing. Something kept while anyone needs it goes in `createHolds()`
-from registry rather than a `Set` or a hand-written count; a registry that keeps a value per entry compares an object
-made by the call. `weasel/release-own-hold` reports a release that deletes its function's own argument. It cannot see a
-release that compares the registered *value* (`if (m.get(id) === send)`), which has the same fault.
+from registry rather than a `Set` or a hand-written count. One slot that the newest of several owners holds goes in
+`createClaims()`, which a component claims through `useClaim` (`@weasel-js/react`), and one attribute several owners set
+on an element goes through `claimAttribute` there. A registry that keeps a value per
+entry compares an object made by the call. `weasel/release-own-hold` reports a release that deletes its function's own
+argument, or filters it out of a list. It cannot see a release that compares the registered *value* (`if (m.get(id) === send)`), which has the same fault.
 
 ## Bundling registry
 
@@ -246,6 +268,21 @@ badge. Registry is the only package inlined this way: its code holds no state th
 share, which is what made ui's bundled react-aria provider break dialogs (`check:bundled-deps`). The exception
 is `MIXED`, a symbol a second copy would mint afresh, so an inlining package never uses it. A registry type
 never appears in an inlining package's exported types.
+
+## A widget finds its own parts
+
+A component that can hold another of its kind, through a child, a label or a renderer, finds its parts with
+`ownMatches`, `ownClosest` and `instanceRootOf` (`@weasel-js/gestures`) and an attribute on its root, never with a bare
+`querySelectorAll` or `closest`. Its test renders it inside itself with equal ids and indexes, and checks that each
+one's keys, drags and focus touch only its own parts.
+
+## Input and focus come from the element's own document
+
+A component can be drawn in a popout or a shadow root, so it listens on `el.ownerDocument` or its window, and reads
+focus from `el.getRootNode()`, never from the ambient `document` or `window`. Code that needs only the end of a press
+calls `onPointerEnd` (`@weasel-js/gestures`), which hears that press's own pointer. Lint reports an ambient focus read or
+input listener in the packages that draw DOM, and a bare `pointerup` or `pointercancel` listener anywhere shipped
+(`scripts/eslint/ambient-input.mjs`, `raw-pointer-end.mjs`); neither sees an event type held in a variable.
 
 ## Kit settings
 
@@ -337,7 +374,13 @@ A kit component's props use the DOM's and React Aria's names where one exists
   everything inside it, an inner `false` adds nothing, the nearest reason
   wins, and disabled beats read-only. A control held with no reason is
   natively disabled; one held for a reason stays focusable, refuses changes,
-  and says why in its tooltip and description. Tabs and disclosures move
+  and says why in its tooltip and description. A control calls its callbacks
+  through its hold (`callbacks` from `useControlHold` or `useNativeHold`, or
+  `useHeldCallbacks`), which refuses every `on…` prop not named as a look or
+  as free, and still ends an edit the hold cuts off with its cancel; a check of
+  its own is only for an input that would move focus, a draft or uncontrolled
+  state. A mark that offers an edit takes its cursor as
+  `var(--_held-cursor, grab)`, from `Disabled/held.css`. Tabs and disclosures move
   between views, so they read no scope.
 - **Controlled pairs**: a held value `x` reports through `onXChange`
   (`collapsedIds`/`onCollapsedChange`, `window`/`onWindowChange`). A selection
@@ -410,10 +453,11 @@ the rest during a drag is in everything sent after it, the putback included.
 `createControlEdits` (`@weasel-js/ui-input`) keeps this table for whatever drives the edit, and `useControlEdits`
 (`packages/ui/src/useControlEdits.ts`) is it for a controlled control. A new control is written on it and runs
 `describeEditProtocol` (`packages/ui/src/testing/describeEditProtocol.fixtures.tsx`), which tests every row it has a
-gesture for. `useEditDrag` (`packages/ui/src/useEditDrag.ts`) drives an edit from a pointer, and places the release point
-only where the pointer has moved since it was last placed. The controls not yet on these are the timeline, the curve
-editor, `SpanStrip` and `TimeRuler`, `labkit`'s `LensZoom`, and `hud`'s drags, until
-`docs/superpowers/specs/2026-12-15-edit-session-design.md` moves them.
+gesture for. A pointer drives an edit through `editRun`, a run of `useControlDrags` (`@weasel-js/routing`), which places the
+release point only where the pointer has moved since it was last placed. `TimeRuler` and `SpanStrip` report seeks, so they take the
+driver and not this table: `SpanStrip` goes back where it began on any cancel, and `TimeRuler` on Escape alone.
+`packages/ui/docs/concepts.md` ("Input") lists the drags in `ui` that stay off the driver. A HUD widget holds its `Edit` with no React, driven from its own
+`onPointer`, and runs the table through `describeHudEdits` (`packages/hud/src/hudEdits.fixture.tsx`).
 
 `openPointerSession`'s `escape` option (and `useHandleDrag`'s) is the Escape rule for a drag.
 `useActionEdit(actionId, toParams, value)` (`@weasel-js/ui/components/ActionEdit`) hands back the three callbacks

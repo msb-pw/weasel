@@ -55,6 +55,19 @@ describe('cachedMarkerHeads', () => {
     }
   });
 
+  it('draws each of two drawings under one key as itself, over one path and size', () => {
+    const at = (d: string): CommandStroke => ({ ...STROKE, markerEnd: { key: 'tip', drawing: { d } } });
+    const [short, long] = [at('M0 0L-2 1L-2 -1Z'), at('M0 0L-6 1L-6 -1Z')];
+    const back = (s: CommandStroke) => Math.min(...(cmdOf(cachedMarkerHeads(LINE, s, s, 2, undefined)).path as PolygonPath).coords);
+    expect([back(short), back(long), back(short)]).toEqual([-4, -12, -4]);
+  });
+
+  it('answers a repeat frame of a drawing with the same commands', () => {
+    const s: CommandStroke = { ...STROKE, markerEnd: { key: 'tip', drawing: { d: 'M0 0L-2 1L-2 -1Z' } } };
+    const [a] = cachedMarkerCommands(LINE, s, s, 2, undefined);
+    expect(cachedMarkerCommands(LINE, { ...s }, { ...s }, 2, undefined)[0]).toBe(a);
+  });
+
   // A painter that builds its stroke every frame — an animated vertex color,
   // an annotation rebuilt per render — still reuses its heads.
   it('answers an equal stroke in a new object with the same commands', () => {

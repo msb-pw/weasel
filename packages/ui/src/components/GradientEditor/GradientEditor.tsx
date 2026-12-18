@@ -1,10 +1,11 @@
-import { type ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { isGradientPaint, type ColorSpace, type Paint } from '@weasel-js/paint';
 import { withPaintKind, type PaintKind, nativeSvgKind, nativeSvgSpace } from '@weasel-js/paint-kinds';
 import { useGradientKinds, usePaintKind } from '@weasel-js/paint-kinds/react';
 import { paintKindEditor } from '../PaintInput/paintKindEditor';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { GradientStops } from './GradientStops';
+import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { inertWhen } from '../../inertWhen';
 import s from './GradientEditor.module.css';
 import { holdScope, useDisabled, useReadOnly, type HoldProps } from '../Disabled';
@@ -92,13 +93,18 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
     .map((entry) => ({ value: entry.id, label: entry.label }));
   const spaces = SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
 
+  const root = useRef<HTMLDivElement>(null);
+  // A switch is an edit of its own, refused while a press holds the track or a color's opacity.
+  const pressed = (): boolean => pressedRangeIn(root.current) !== null;
   const switchKind = (next: PaintKind): void => {
+    if (pressed()) return;
     const converted = withPaintKind(value, next);
     if (converted && converted !== value) onChange(converted);
   };
 
   return why.wrap(
     <div
+      ref={root}
       className={[s.root, className].filter(Boolean).join(' ')}
       role={disabled ? 'group' : undefined}
       aria-disabled={disabled || undefined}
@@ -131,7 +137,7 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
         value={space}
         size="sm"
         aria-label="Blend space"
-        onChange={(next) => next && onChange({ ...value, interpolate: next } as Paint)}
+        onChange={(next) => next && !pressed() && onChange({ ...value, interpolate: next } as Paint)}
       />
     );
     const Editor = paintKindEditor(entry);

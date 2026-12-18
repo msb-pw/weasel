@@ -1,3 +1,4 @@
+import { createChangeBatch } from './changeBatch';
 import { createEmitter } from './emitter';
 import { isDev } from './isDev';
 
@@ -93,6 +94,10 @@ export interface Reflectable<V, K = string> extends Reflection<V, K> {
    *  registrant if it is still there, and does nothing once a later `set`
    *  replaced it. */
   set(key: K, value: V, options?: RegisterOptions): () => void;
+  /** Put `value` where `registrant` stands under `key`, keeping its place, source, rank and fallback mark. Returns the
+   *  registrant now there, or undefined when `registrant` was gone. The release `push` or `set` gave for the old one
+   *  does nothing after; take the new one out with {@link release}. */
+  replace(key: K, registrant: Registrant<V>, value: V): Registrant<V> | undefined;
   /** Remove exactly `registrant` — one a reflection reported under `key`, live
    *  or shadowed, written by `push` or by `set`. Removing the live one uncovers
    *  the one beneath. Returns whether it was there; the release `push` returned
@@ -164,6 +169,26 @@ function keyText(key: unknown): string {
   }
 }
 
+/** A version, the listeners told when it moves, and the batching that makes many changes one step. */
+function createChanges() {
+  const listeners = createEmitter();
+  let version = 0;
+  const { changed, batch } = createChangeBatch(() => {
+    version++;
+    listeners.emit();
+  });
+  return {
+    changed,
+    batch,
+    subscribe: listeners.subscribe,
+    getVersion: () => version,
+  };
+}
+
+/** `stack` with the registrant at `i` replaced by `by`, or taken out without one. */
+const stackWith = <V>(stack: readonly Registrant<V>[], i: number, ...by: Registrant<V>[]): readonly Registrant<V>[] =>
+  Object.freeze([...stack.slice(0, i), ...by, ...stack.slice(i + 1)]);
+
 /** Every key's live registrant and what it shadows, skipping keys only holding their place. */
 function entriesOf<V, K>(stacks: ReadonlyMap<K, readonly Registrant<V>[]>): readonly ReflectedEntry<V, K>[] {
   const entries: ReflectedEntry<V, K>[] = [];
@@ -192,22 +217,13 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
   /** Each key's registrants, live last, replaced whole on every write so `stack` can hand one out. An empty
    *  array is a key holding its place under `holdPlace`. */
   const stacks = new Map<K, readonly Registrant<V>[]>();
-  const listeners = createEmitter();
-  let version = 0;
   /** Dropped on every change, announced or still held by a `batch`, so `entries` inside one sees it and no
    *  removed registrant stays reachable through it. */
   let snapshot: readonly ReflectedEntry<V, K>[] | null = null;
-  let depth = 0;
-  let pending = false;
-
+  const changes = createChanges();
   function changed(): void {
     snapshot = null;
-    if (depth > 0) {
-      pending = true;
-      return;
-    }
-    version++;
-    listeners.emit();
+    changes.changed();
   }
 
   const clashes = createClashWarnings<K, V>(name);
@@ -220,15 +236,15 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
       snapshot ??= entriesOf(stacks);
       return snapshot;
     },
-    subscribe: listeners.subscribe,
-    getVersion: () => version,
+    subscribe: changes.subscribe,
+    getVersion: changes.getVersion,
   };
 
   function release(key: K, registrant: Registrant<V>): boolean {
     const stack = stacks.get(key);
     const i = stack ? stack.lastIndexOf(registrant) : -1;
     if (i === -1) return false;
-    if (stack!.length > 1) stacks.set(key, Object.freeze([...stack!.slice(0, i), ...stack!.slice(i + 1)]));
+    if (stack!.length > 1) stacks.set(key, stackWith(stack!, i));
     else {
       clashes.forget(key);
       if (holdPlace) {
@@ -241,6 +257,15 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
     }
     changed();
     return true;
+  }
+
+  /** Holds `stack`, which `registrant` has just joined, under `key`; returns that registrant's release. */
+  function put(key: K, stack: readonly Registrant<V>[], registrant: Registrant<V>): () => void {
+    stacks.set(key, stack);
+    changed();
+    return () => {
+      release(key, registrant);
+    };
   }
 
   return {
@@ -256,21 +281,23 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
       while (at > 0 && (stack[at - 1]!.rank ?? 0) > rank) at--;
       const under = stack[at - 1];
       if (under && !layered && !under.fallback && under.value !== value && (under.rank ?? 0) === rank && isDev()) clashes.warn(key, under, registrant, stack.length - at);
-      stacks.set(key, Object.freeze([...stack.slice(0, at), registrant, ...stack.slice(at)]));
-      changed();
-      return () => {
-        release(key, registrant);
-      };
+      return put(key, Object.freeze([...stack.slice(0, at), registrant, ...stack.slice(at)]), registrant);
     },
     set(key, value, options) {
       const stack = stacks.get(key) ?? NONE;
       const live = stack.at(-1);
       const registrant = registrantOf(value, { source: options?.source, rank: live?.rank, fallback: live?.fallback });
-      stacks.set(key, Object.freeze([...stack.slice(0, -1), registrant]));
+      return put(key, Object.freeze([...stack.slice(0, -1), registrant]), registrant);
+    },
+    replace(key, registrant, value) {
+      const stack = stacks.get(key) ?? NONE;
+      const i = stack.lastIndexOf(registrant);
+      if (i === -1) return undefined;
+      const { source, rank, fallback } = registrant;
+      const next = registrantOf(value, { source, rank, fallback });
+      stacks.set(key, stackWith(stack, i, next));
       changed();
-      return () => {
-        release(key, registrant);
-      };
+      return next;
     },
     delete(key) {
       clashes.forget(key);
@@ -286,18 +313,7 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
       if (had) changed();
     },
     bump: changed,
-    batch(fn) {
-      depth++;
-      try {
-        return fn();
-      } finally {
-        if (--depth === 0 && pending) {
-          pending = false;
-          version++;
-          listeners.emit();
-        }
-      }
-    },
+    batch: changes.batch,
   };
 }
 

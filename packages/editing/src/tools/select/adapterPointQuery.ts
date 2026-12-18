@@ -1,5 +1,5 @@
 import { transformPoint, boundsOfPath, meanScale, pathContainsPoint, rectContainsPoint, poseFrameOf, poseFrameInverseOf } from '@weasel-js/geom';
-import { shapeCoversPoint, ownClipOf, findShapeInk } from '@weasel-js/core';
+import { shapeCoversPoint, ownClipOf, findShapeInk, findShapeOverflow, findShapeSilhouette } from '@weasel-js/core';
 import type { PickQuery } from '@weasel-js/core';
 import { framedBounds, poseDescriptorForNode, type PoseDescriptor, toPlane } from '@weasel-js/core/engine';
 import type { SceneNode as Node } from '@weasel-js/core/engine';
@@ -32,7 +32,8 @@ export function adapterPointQuery<TPose>(
         const ink = preciseLeaves ? findShapeInk(node as Node<unknown, string, TPose>, pose, { inherited, shapes, derivedPath: derived }) : null;
         const slop = (preciseLeaves || derived ? t : 0) + (ink ? ink.outset + (ink.outsetPx ?? 0) : 0);
         if (!(local.x >= b.x - slop && local.x <= b.x + b.width + slop
-              && local.y >= b.y - slop && local.y <= b.y + b.height + slop)) {
+              && local.y >= b.y - slop && local.y <= b.y + b.height + slop)
+            && !(preciseLeaves && overflowHolds(node as Node<unknown, string, TPose>, pose, px, py, slop, { derivedPath: derived, shapes }))) {
           return false;
         }
         if (!preciseLeaves) return true;
@@ -58,6 +59,15 @@ export function adapterPointQuery<TPose>(
     },
   });
   return pointQuery;
+}
+
+/** Whether the point can be on `node`'s silhouette past its pose box: within `slop` of where its painter says that reaches. */
+function overflowHolds<TPose>(
+  node: Node<unknown, string, TPose>, pose: TPose, px: number, py: number, slop: number, ctx: Parameters<typeof findShapeOverflow>[2],
+): boolean {
+  const b = findShapeOverflow(node, pose, ctx);
+  if (b === null || px < b.x - slop || px > b.x + b.width + slop || py < b.y - slop || py > b.y + b.height + slop) return false;
+  return findShapeSilhouette(node, pose, ctx) !== null;
 }
 
 /** (px, py) taken back through the rotation and `transform` the pose is drawn in, into its own box's frame; null for a

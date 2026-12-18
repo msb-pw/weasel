@@ -14,8 +14,8 @@ width: 832
 height: 410
 ```
 
-Press Record, drag Start down, drag Done to the right, and press Stop: Events counts what was recorded, a press, every
-move, and a release for each drag. Press Replay. The document goes back to the way it was when you pressed Record, so
+Press Record, drag Start down, drag Done to the right, and press Stop: Events counts each event as it is recorded, a
+press, every move, and a release for each drag. Press Replay. The document goes back to the way it was when you pressed Record, so
 the boxes jump home and the History list empties; then, after the same pause you left before your first drag, the
 boxes move again as you moved them, and History gains one entry for each drag. Check A frame per event and replay
 again: the same drags, one event a frame, with no pauses. Check Debug overlay: every node's bounds are outlined, and as
@@ -128,6 +128,13 @@ press on the app's chrome is left out. The example's recorder starts and stops l
 --8<-- "stoat/src/steps/50-replay/recording.ts:record"
 ```
 
+The events are handed over at `stop()`. Until then the recorder answers how many it holds, `eventCount()`, and tells a
+subscriber as that changes, which is what Events reads while a recording runs:
+
+```ts
+--8<-- "stoat/src/steps/50-replay/recording.ts:live-count"
+```
+
 `start` takes a **baseline**: the state the recording replays from. The recorder never reads it; the host makes it
 and the host restores it. Stoat's is the document, encoded as Chapter 11's saves are, and the camera:
 
@@ -165,11 +172,11 @@ finished or stopped through `signal`, it then cancels every press and releases e
 real press does not land inside a replayed drag.
 
 The package also offers this ready-made. `createRecordingSession(host, { recordKey })` ties a recorder and replay to one
-canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files, and
+canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files (`throttleMs` is an
+option there too), and
 `createRecordingContribution(session)`, from `@weasel-js/replay/canvas`, turns the session into a contribution with
 Record and Play actions. WeaselDraw, which Chapter 52 reads, records that way, bound to F9. The example builds its own
-from the recorder and `replayRecording`, to keep a recording in memory and to set the throttle, which a session does
-not take.
+from the recorder and `replayRecording`, to keep a recording in memory.
 [Recorded input](reference/09-data-in-and-out/09-recorded-input.md) has the session's contract.
 
 ## Testing
@@ -268,5 +275,5 @@ The first test builds a recording in code, a drag of Start from its center to ha
 document as it opens, and replays it a frame per event: Start moves by the drag's distance read off the recording and
 divided by the view's scale, and the history holds one entry. The second replays the same recording twice and finds
 the same poses both times, with one entry in the history, so the second replay began from the baseline and not from
-where the first ended. The third presses Record, drags on the canvas, presses Stop, and finds the readout counting
-every event the drag dispatched. It runs in a real browser because the canvas paints and hit-tests there.
+where the first ended. The third presses Record, drags on the canvas, and finds the readout counting every event the drag
+dispatched, before and after pressing Stop. It runs in a real browser because the canvas paints and hit-tests there.

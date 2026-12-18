@@ -1,28 +1,39 @@
 /**
  * One frame of a tile pyramid: which level the view wants, what to draw for each tile on screen
- * (the tile, or a coarser one held above it and any finer ones held below), and which tiles to bake
- * in what order under a budget. The payload and how it is baked are the caller's.
+ * (the tile, or what stands in for it, and the level shown before while the view fades from it), and
+ * which tiles to bake in what order under a budget. The payload and how it is baked are the caller's.
  */
 import { BakeLedger } from './bakeLedger';
 import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
 import { levelUnderBytes, wantedOrNull } from './pyramidLevel';
-import { pathsToHeld } from './pyramidFiner';
+import { LevelFade } from './levelFade';
+import { pictureOf } from './pyramidPicture';
 import type { TileBox, TileScheme } from './scheme';
 
-/** One quad of a frame: draw `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`. */
+export { subRect } from './pyramidPicture';
+
+/**
+ * One quad of a frame: `tile`'s payload over `at`'s bounds, sampling `source` of it, at `alpha`.
+ *
+ * The quads over a point are shares of it and add up: each adds its premultiplied color times its
+ * `alpha`, and the alphas come to 1, or less where the layer is fading in over nothing. Laid over one
+ * another instead, translucent content would show through itself. No two quads of one `pass` overlap, so
+ * a pass can be drawn at once, and one with an `alpha` of 1 has its spot to itself.
+ */
 export interface TileDraw<K, P> {
-  /** The spot on screen it fills. */
+  /** The spot on screen it fills, or a part of one a finer tile stands in. */
   readonly at: K;
   readonly tile: HeldTile<K, P>;
   /** The part of the payload to sample, `[min…, max…]` as fractions of the tile's own extent. */
   readonly source: Float64Array;
   readonly alpha: number;
+  readonly pass: number;
 }
 
 /** What a frame of the pyramid came to. */
 export interface TileFrame<K, P> {
   readonly level: number;
-  /** Coarse to fine: draw in order, each over the last. */
+  /** What to draw, to be added together: see {@link TileDraw}. */
   readonly draws: readonly TileDraw<K, P>[];
   /** The view is past `maxLevel`: draw the content live instead. */
   readonly live: boolean;
@@ -30,7 +41,7 @@ export interface TileFrame<K, P> {
   readonly baked: number;
   /** Tiles still wanted after this frame's budget: the caller asks for another frame while any are. */
   readonly pending: number;
-  /** A tile is still fading in: the caller asks for another frame. */
+  /** A tile, or the whole view's level, is still fading in: the caller asks for another frame. */
   readonly fading: boolean;
   /** Stale tiles drawn on screen this frame. */
   readonly stale: readonly K[];
@@ -53,7 +64,8 @@ export interface TilePyramidOptions<K, V, P> extends TileCacheOptions<P> {
   floor(): readonly K[];
   /** Past this level the content draws live, as it does at a level that is not finite. */
   maxLevel?: number;
-  /** Fade a tile in over its stand-in for this long. Default 160. */
+  /** Fade a tile in over its stand-in for this long, and the whole view from one level to the next once the next
+   *  level's tiles are in. At 0 nothing fades, and a tile shows as soon as it is held. Default 160. */
   fadeMs?: number;
   /** Levels searched above a missing tile for a stand-in. Default 8. */
   standInLevels?: number;
@@ -68,6 +80,7 @@ export class TilePyramid<K, V, P> {
   readonly cache: TileCache<K, P>;
   private frameNo = 0;
   private level: number | undefined;
+  private readonly levelFade = new LevelFade();
   private readonly bakes = new BakeLedger<K>();
 
   constructor(private readonly opts: TilePyramidOptions<K, V, P>) {
@@ -103,6 +116,7 @@ export class TilePyramid<K, V, P> {
     const maxLevel = this.opts.maxLevel ?? Infinity;
     if (!Number.isFinite(level) || level > maxLevel) {
       this.level = level;
+      this.levelFade.reset();
       return { level, draws: [], live: true, baked: 0, pending: 0, fading: false, stale: [] };
     }
     const floor = this.opts.floor();
@@ -148,9 +162,21 @@ export class TilePyramid<K, V, P> {
     }
     const pending = order.length - baked - skipped + unfinished + waiting;
 
+    const fadeMs = this.opts.fadeMs ?? 160;
+    const upTo = this.opts.standInLevels ?? 8, downTo = this.opts.finerLevels ?? 2;
+    const shows = this.levelFade.step({
+      level, now, fadeMs, onScreen: fadeMs > 0 ? onScreen.map((k) => scheme.idOf(k)) : [],
+      held: (id) => this.cache.get(id) !== undefined,
+      reaches: (z) => z - level <= downTo && level - z <= upTo,
+    });
     const floorLevel = Math.min(...floor.map((k) => scheme.levelOf(k)));
-    const { draws, fading, stale } = this.drawsFor(onScreen, level, frame, now, floorLevel);
-    const workingSet = onScreen.length + ring.length + floor.length;
+    const { draws, fading, stale } = pictureOf({
+      scheme: scheme as TileScheme<K, unknown>, cache: this.cache, onScreen, level, shows, frame, now, fadeMs, upTo, downTo, floorLevel,
+    });
+    // The tiles of the level the view is leaving are in use too. Left out, they would push those held for the next pan
+    // or zoom past the count bound, to be baked again.
+    const fadingFrom = shows.from === level ? 0 : new Set(draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
+    const workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
     this.cache.trim(frame, workingSet);
     this.bakes.trim(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
     return { level, draws, live: false, baked, pending, fading, stale };
@@ -160,6 +186,7 @@ export class TilePyramid<K, V, P> {
   clear(): void {
     this.bakes.clear(this.frameNo);
     this.level = undefined;
+    this.levelFade.reset();
     this.cache.clear();
   }
 
@@ -211,118 +238,12 @@ export class TilePyramid<K, V, P> {
     // Only a missing tile takes room: a stale one rebakes in the place it holds.
     const left = room(missing);
     const before = missing;
-    for (const k of extra) take(k, missing - before < left ? 'either' : 'stale');
+    for (const k of extra) {
+      take(k, missing - before < left ? 'either' : 'stale');
+      // Kept ahead of tiles nothing wants now: evicted, it would only be baked again.
+      const held = this.cache.get(scheme.idOf(k));
+      if (held !== undefined) held.drawnAt = Math.max(held.drawnAt, frame - 1);
+    }
     return { order: out, must, waiting };
   }
-
-  private drawsFor(onScreen: readonly K[], level: number, frame: number, now: number, floorLevel: number) {
-    const { scheme } = this.opts;
-    const fadeMs = this.opts.fadeMs ?? 160;
-    // No search goes past the levels held, so an `Infinity` of either option ends.
-    let coarsest = Infinity, finest = -Infinity;
-    for (const t of this.cache.tiles()) {
-      const l = scheme.levelOf(t.key);
-      if (l < coarsest) coarsest = l;
-      if (l > finest) finest = l;
-    }
-    const upTo = this.opts.standInLevels ?? 8;
-    const downTo = this.opts.finerLevels ?? 2;
-    const coarse: TileDraw<K, P>[] = [];
-    const fine: TileDraw<K, P>[][] = [];
-    const own: TileDraw<K, P>[] = [];
-    const stale: K[] = [];
-    const listed = new Set<string>();
-    let fading = false;
-    const whole = (): Float64Array => new Float64Array(2 * scheme.dim).fill(1, scheme.dim);
-    const mark = (t: HeldTile<K, P>) => {
-      if (t.stale && !listed.has(t.id)) {
-        listed.add(t.id);
-        stale.push(t.key);
-      }
-      t.drawnAt = frame;
-    };
-    const fadeOf = (t: HeldTile<K, P>): number => (fadeMs > 0 ? Math.min(1, Math.max(0, (now - t.bornAt) / fadeMs)) : 1);
-    let paths: Set<string> | undefined;
-    for (const at of onScreen) {
-      const up = Math.max(0, Math.min(upTo, scheme.levelOf(at) - coarsest));
-      const down = Math.max(0, Math.min(downTo, finest - scheme.levelOf(at)));
-      const t = this.cache.get(scheme.idOf(at));
-      const alpha = t === undefined ? 0 : fadeOf(t);
-      if (t !== undefined && alpha >= 1) {
-        mark(t);
-        own.push({ at, tile: t, source: whole(), alpha: 1 });
-        continue;
-      }
-      // Missing, or fading in: something coarser underneath, and what is finer over that.
-      const chain: TileDraw<K, P>[] = [];
-      for (let from = at, left = up; ;) {
-        const anc = this.ancestorHeld(from, left, floorLevel);
-        if (anc === null) break;
-        mark(anc);
-        const a = fadeOf(anc);
-        chain.push({ at, tile: anc, source: subRect(scheme, anc.key, at), alpha: a });
-        if (a >= 1) break;
-        fading = true;
-        left -= scheme.levelOf(from) - scheme.levelOf(anc.key);
-        from = anc.key;
-      }
-      coarse.push(...chain.reverse());
-      paths ??= pathsToHeld(scheme as TileScheme<K, unknown>, this.cache.tiles(), (id) => this.cache.isFloor(id), level, downTo);
-      this.finerHeld(at, down, 1, paths, (child, depth) => {
-        mark(child);
-        const a = fadeOf(child);
-        if (a < 1) fading = true;
-        const row = fine[depth] ?? [];
-        fine[depth] = row;
-        row.push({ at: child.key, tile: child, source: whole(), alpha: a });
-        return a;
-      });
-      if (t !== undefined) {
-        mark(t);
-        fading = true;
-        own.push({ at, tile: t, source: whole(), alpha });
-      }
-    }
-    return { draws: [...coarse, ...fine.flat(), ...own], fading, stale };
-  }
-
-  /** The nearest held tile within `levels` above `key`, or past them the floor tile holding it. */
-  private ancestorHeld(key: K, levels: number, floorLevel: number): HeldTile<K, P> | null {
-    const { scheme } = this.opts;
-    let k: K | null = key;
-    for (let i = 0; ; i++) {
-      k = scheme.parentOf(k);
-      if (k === null || (i >= levels && !(scheme.levelOf(k) >= floorLevel))) return null;
-      const t = this.cache.get(scheme.idOf(k));
-      if (t !== undefined && (i < levels || this.cache.isFloor(t.id))) return t;
-    }
-  }
-
-  /** The held tiles within `levels` below `key`, or past them the floor tiles under it, and below any of them still
-   *  fading in what it leaves showing through; descending only along `paths`. `visit` answers a tile's alpha. */
-  private finerHeld(
-    key: K, levels: number, depth: number, paths: ReadonlySet<string>,
-    visit: (t: HeldTile<K, P>, depth: number) => number,
-  ): void {
-    const { scheme } = this.opts;
-    if (!paths.has(scheme.idOf(key))) return;
-    const past = levels <= 0;
-    for (const c of scheme.childrenOf(key)) {
-      const t = this.cache.get(scheme.idOf(c));
-      if (t !== undefined && (!past || this.cache.isFloor(t.id)) && visit(t, depth) >= 1) continue;
-      this.finerHeld(c, levels - 1, depth + 1, paths, visit);
-    }
-  }
-}
-
-/** Where `inner`'s extent lies in `outer`'s, as fractions of `outer`'s: `[min…, max…]`. */
-export function subRect<K>(scheme: TileScheme<K, unknown>, outer: K, inner: K): Float64Array {
-  const a = scheme.boundsOf(outer), b = scheme.boundsOf(inner);
-  const d = scheme.dim, out = new Float64Array(2 * d);
-  for (let i = 0; i < d; i++) {
-    const span = a[d + i]! - a[i]!;
-    out[i] = (b[i]! - a[i]!) / span;
-    out[d + i] = (b[d + i]! - a[i]!) / span;
-  }
-  return out;
 }

@@ -1,7 +1,7 @@
 import { stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
-import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, takeUp } from './offsets';
+import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
 import { applyOffset, isZeroOffset, offsetBetween, offsetUnder, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
@@ -169,6 +169,7 @@ export function startOffsetPhysics<T>(
   let steered = 0;
   if (!o.onTick) seed.due = 0;
   seed.onCancel = () => leave(true);
+  seed.stopsAt = (at) => (left ? at : stoppedAt(ax, at, behind, voices.own().value, voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || voices.rewound())) {

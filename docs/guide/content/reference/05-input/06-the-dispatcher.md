@@ -107,7 +107,7 @@ Each ranked candidate gets one `WalkStep`:
 | `'would-fire'` | Predicted records only: it would run. An ongoing action here may still decline at `start()` for real. |
 | `'declined'` | `enabled()` returned a reason, carried as `reason`. |
 | `'empty-handle'` | An ongoing `start()` returned an empty handle, or an immediate `run()` returned `'pass'`. The walk goes on ([§5.7](07-ongoing-actions.md)). |
-| `'misbound'` | An ongoing action bound to a hover or a press-stage `pointerDown`. Logged once per action; ends the walk unhandled, except on a hover, where the walk goes on. |
+| `'misbound'` | Predicted records only: an ongoing action bound to a hover, which has no press to own. Logged once per action when a real hover reaches it; the walk goes on. |
 | `'duplicate'` | A variant already judged higher up ("Variants", below). |
 | `'no-such-action'` | The binding names an id no action registers. Warned once per id; the walk goes on. |
 | `'not-asked'` | Below the winner and never asked. |
@@ -152,7 +152,9 @@ A started ongoing handle sits in flight under a **gesture id**, the slot later i
 - A finger landing mid-gesture names another `multitouch-<n>` slot, so the gesture the hand left is canceled.
 - Starting an ongoing action in an occupied slot ends the occupant with `'commit'` first.
 - A handle's `onMove` returning `'pass'` hands the drag to the press's next candidate (`handOff`, [§5.7](07-ongoing-actions.md)).
-- `dragThresholdPx` (the binding's, else the invoker's) holds a `pointerdown` start until the pointer has
+- An ongoing action bound to `pointerDown` opens at the press on the pointer's own id, and the recognizer spends
+  that press: no drag, click, or long-press follows ([§5.2](02-recognizing-and-matching.md)).
+- `dragThresholdPx` (the binding's, else the invoker's) holds a drag's start until the pointer has
   traveled that many client pixels; a release short of it ends a gesture that never started.
 - A gesture an entry opened engages that entry's channel for phase atoms ([§5.1](01-gestures.md#phases)); one no
   entry owns, an ambient action's or a UI control's, engages only the any-channel (`'*'`) atoms.
@@ -286,7 +288,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
 | `claimKeys` | `false` | Take the keys on mount ([§5.9](09-keys.md#who-gets-a-key)). |
 | `yieldKeys` | `false` | With no canvas: hear no key while a canvas on the same registry holds the keys. |
 | `controls` | `'leave'` | A press on a control inside the element: `'leave'` it to the control; `'take'` dispatches it, capturing the pointer only once it drags. |
-| `presses` | `'all'` | `'all'`: every primary press opens a gesture and captures the pointer. `'resolved'`: only presses a binding resolves for, so the rest keep their native click. |
+| `presses` | `'all'` | `'all'`: every primary press opens a gesture and captures the pointer. `'resolved'`: only presses that a drag, or an ongoing action bound to the press, resolves for, so the rest keep their native click. |
 | `channels` | all on | `DispatcherChannels`, below. |
 | `affordanceAt` | none | World point to `AffordanceHit | null`; packed onto the event as `affordance`. |
 | `classifyTarget` | none | World point to `BodyClassification`. Without it every body target form never matches. |
@@ -338,6 +340,63 @@ provider above: it mounts a dispatcher with no element, `keyboard: 'page'`, `hea
 `ingest` off. An action that is not enabled leaves its key to the rest. Memoize `actions`: a new array registers
 them again.
 
+### `useControlDrags`
+
+`useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[])` runs a DOM control's pointer
+drags on a dispatcher of its own with no provider above. It hears primary presses and nothing else, takes neither
+the keys nor the active scope, and is no surface to a dispatcher around it.
+
+| `ControlDrag` | Meaning |
+|---|---|
+| `id`, `label` | The action it runs as. Two drags of one root sharing an `id` throw at the press. |
+| `opens` | `'press'`: its run hears the first move of any size. `'travel'`: the first past `gestures.dragPx`, leaving a click a click. |
+| `phase` | `'capture'` hears the press on its way down to the element pressed, ahead of every drag inside the root. One that begins there keeps the press from them and from a dispatcher's surface inside; the element still hears its `pointerdown`. Absent, the press is heard on its way back up, after they have. |
+| `begin(press, ctx)` | Asked at the press, whichever way it `opens`. A `ControlDragRun` owns the pointer to the release; `null` leaves the press to the next drag, and past the last to whatever is around the root. |
+
+A `ControlPress` is the `element` pressed, `at` in client pixels, and the `event`. A `ControlDragRun` has
+`move(at, ctx)`, `end(how, release, why)`, and an optional `live()`, asked in the layout phase of each render, where
+`false` cancels. A commit's `release` is `{ at, moved, ctx }`; `moved` says the pointer has moved since the run last
+heard where it was.
+
+| `why` | `how` | The drag ended by |
+|---|---|---|
+| `'release'` | `'commit'` | a release the page saw |
+| `'missed'` | `'commit'`, or `'cancel'` for a `'travel'` drag short of the threshold | a release the page never saw, read off a later move: `release.at` is where the pointer came back |
+| `'click'` | `'cancel'` | a release short of a `'travel'` drag's threshold |
+| `'escape'` | `'cancel'` | Escape |
+| `'lost'` | `'cancel'` | anything else: the browser's cancel, a window blur, an unmount, a new press of the same pointer, `live()` |
+
+A `'press'` drag begun on the root itself captures the pointer at once. One begun on something inside the root never
+does, so what is drawn there keeps its own click and cursor. A `'travel'` drag captures it past the threshold.
+
+`useControlDrags` answers a function, `start(press, drags?)`, for a drag begun from a handler the caller places, such as
+the `onPointerDown` a list gives each row's grip. It offers the press, React's event or the DOM's, to `drags`, or to the
+root's own when absent, wherever on the page it landed, and answers whether one began. The drag is the root's from
+there on: it outlives the element pressed, is asked `live()`, and ends with the root. A press a drag inside the root has
+taken is left to it. A root given no `drags` listens to nothing.
+
+```tsx
+const start = useControlDrags(list, []);
+const grip = (id: string) => ({ onPointerDown: (e: React.PointerEvent) => { start(e, [rowDrag(id)]); } });
+```
+
+`editRun(edit, place, opts?)` is a run that drives a control's `Edit` (`@weasel-js/ui-input`): it previews what
+`place` answers for each move, and places the release point before it commits, only where the pointer moved.
+`opts` are `pressed`, what the press itself places; `released` and `restore`, what a release and a cancel mean
+where that is not a move and the start; `live`; and `over`, called as the drag ends.
+
+```tsx
+useControlDrags(root, [{
+  id: 'knob.turn', label: 'Turn', opens: 'press',
+  begin: () => {
+    const edit = edits.begin();
+    return edit && editRun(edit, (at) => valueAt(at.x));
+  },
+}]);
+```
+
+`createSweepDrag(opts)` is `createSweepAction` as a `ControlDrag`.
+
 ## Where core mounts it
 
 `<SceneCanvas>` makes one `Dispatcher` for its life (`createDispatcher` with `getAction` reading its registry),
@@ -348,11 +407,10 @@ topmost hit, its selection state, and its routing kind), `clientToWorld` through
 `getRuleCtx` from chrome caps, and its views. Its props `enableGestureDispatcher` (default `true`),
 `enableKeybindings` (`keyboard`, default `true`), and `claimKeys` reach the hook.
 
-**The dispatcher is not canvas-only.** It mounts on any element, with any registry. `SegmentSweeper` (`@weasel-js/ui`)
-puts a pointer-only dispatcher on a segmented bar's row under its own `<ActionsProvider>`, with
-`keyboard: false`, `hears: 'own'`, `controls: 'take'`, and every channel but `pointer` off, so a drag across
-segments is settled by the gesture system like any other. labkit mounts dispatchers for its camera, its loupe's
-lens, its overview, and its lab-level actions; `@weasel-js/ui`'s menu bar keys and item list's cut drag do too.
+**The dispatcher is not canvas-only.** It mounts on any element, with any registry. `@weasel-js/ui`
+runs its controls' drags through `useControlDrags`, from a slider's thumb to a tree's rows, so each is settled by the
+gesture system like any other. labkit mounts dispatchers for its camera, its loupe's
+lens, its overview, and its lab-level actions; `@weasel-js/ui`'s menu bar keys do too.
 
 ## Matcher functions
 
@@ -385,7 +443,8 @@ headers of the rest); `packages/routing/src/interactions/actions/invoker.ts` (`A
 `packages/routing/src/contributions/types.ts` and `eligibility.ts` (`claimed`, `liveScope`);
 `packages/gestures/src/grammar/gestures.ts` (`ClaimableGesture`); `packages/core/src/barrel/routing.ts`,
 `src/import-shims/routing.ts`, `src/canvas/SceneCanvas/useSceneGestureDispatcher.ts`, `useCanvasDispatcher.ts`,
-`useSurfaceRouting.ts`, and `props.ts`; `packages/ui/src/components/Segmented/segmentSweep.tsx` (2026-12-12).
+`useSurfaceRouting.ts`, and `props.ts`; `packages/routing/src/interactions/controlDrag/` and
+`packages/ui/src/components/Segmented/segmentSweep.tsx` (2026-12-16).
 
 Not yet covered here, and still to be read from the source: `invocationCtx.ts` and how a pump builds
 `InvocationCtx` from gesture facts (`gestureFacts.ts`); `keymapRoute.ts`, how a keymap pass settles an input;

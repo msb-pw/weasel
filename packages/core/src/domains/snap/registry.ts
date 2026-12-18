@@ -1,3 +1,4 @@
+import { createClaims } from '@weasel-js/registry';
 import { createContext, useContext, useEffect } from 'react';
 import type { SnapSource } from './types';
 
@@ -8,21 +9,8 @@ export interface SnapSourceRegistry {
 }
 
 export function createSnapSourceRegistry(): SnapSourceRegistry {
-  // One record per add, so a source two components add is two entries and each release takes out its own.
-  let adds: readonly { source: SnapSource }[] = [];
-  let sources: readonly SnapSource[] = [];
-  const set = (next: readonly { source: SnapSource }[]) => {
-    adds = next;
-    sources = next.map((a) => a.source);
-  };
-  return {
-    list: () => sources,
-    add(source) {
-      const mine = { source };
-      set([...adds, mine]);
-      return () => { if (adds.includes(mine)) set(adds.filter((a) => a !== mine)); };
-    },
-  };
+  const sources = createClaims<SnapSource>();
+  return { list: sources.all, add: (source) => sources.claim(source).release };
 }
 
 export const SnapSourceRegistryContext = createContext<SnapSourceRegistry | null>(null);

@@ -4,7 +4,7 @@ import { useRun } from '../Run';
 import type { HoldProps } from '../Disabled';
 import { ownHold, useControlHold } from '../Disabled/controlHold';
 import {
-  heldApply, PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchSelect, type SwatchValue,
+  PALETTE_ROOT, SwatchButton, swatchesIn, swatchKeyDown, swatchKeys, swatchMarks, useSwatchApply, useSwatchStop, type SwatchSelect, type SwatchValue,
 } from './SwatchButton';
 import { tiling } from '../../tiling';
 import { SwatchRings } from './SwatchRings';
@@ -91,7 +91,7 @@ export function SwatchGrid(props: SwatchGridProps): ReactElement {
 function SwatchGridLine(props: SwatchGridProps): ReactElement {
   const { options, value, className, onHoverChange: hover } = props;
   const hold = useControlHold(props, { readonlyRole: false });
-  const apply = heldApply(useSwatchApply(props.onSelect, props.onAltSelect), hold);
+  const apply = hold.callbacks(useSwatchApply(props.onSelect, props.onAltSelect));
   const columns = props.columns ?? 6;
   const lastRow = props.align ?? 'start';
   const tiles = tiling(options.length, { columns, lastRow });

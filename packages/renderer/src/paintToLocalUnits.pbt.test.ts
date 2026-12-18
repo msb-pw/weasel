@@ -25,18 +25,57 @@ const box: fc.Arbitrary<Rect> = fc.record({
   width: fc.oneof(spread(0.5, 800), spread(-800, -0.5)), height: fc.oneof(spread(0.5, 800), spread(-800, -0.5)),
 });
 
-/** Every number in `a` within `tol` of the same field of `b`, and every other field equal. */
-function near(a: unknown, b: unknown, tol: number, at = ''): void {
+/** Half a double's last place, relative to it. */
+const U = 2 ** -53;
+
+/** A distance on each axis. */
+interface Span { x: number; y: number }
+/** How far a point, and a linear gradient's `to`, may come back from a round trip. */
+interface Slack { point: Span; to: Span }
+
+/**
+ * How far a paint may come back from a round trip through `mid`, the fill in the other space, whose axes are `scale`
+ * times smaller than the first's and whose box stands `offset` from its origin.
+ *
+ * Every coordinate of `mid` is a sum with the offset, so it is off by a few roundings of the largest the axis holds,
+ * `e`. A point carries that back scaled by its axis. A linear gradient's length carries it through `keepBands` too:
+ * with `d` from `from` to `to` in `mid` and `A` dividing each axis by its scale, the length comes back as
+ * `|d|² A d / |A d|²`, whose derivative in `d` is at most `2q + 3‖A‖q²` for `q = |d| / |A d|`. A gradient lying along
+ * the short side of a thin box makes that large.
+ */
+function roundTripSlack(mid: Paint, scale: Span, offset: Span): Slack {
+  const pts = points(mid);
+  const e = {
+    x: 8 * U * (Math.abs(offset.x) + Math.max(0, ...pts.map((q) => Math.abs(q.x)))),
+    y: 8 * U * (Math.abs(offset.y) + Math.max(0, ...pts.map((q) => Math.abs(q.y)))),
+  };
+  const point = { x: Math.abs(scale.x) * e.x, y: Math.abs(scale.y) * e.y };
+  if (mid.kind !== 'linear-gradient') return { point, to: point };
+  const dx = mid.to.x - mid.from.x, dy = mid.to.y - mid.from.y;
+  if (dx === 0 && dy === 0) return { point, to: point };
+  const q = Math.hypot(dx, dy) / Math.hypot(dx / scale.x, dy / scale.y);
+  const norm = Math.max(1 / Math.abs(scale.x), 1 / Math.abs(scale.y));
+  const bands = (2 * q + 3 * norm * q * q) * Math.max(e.x, e.y);
+  return { point, to: { x: point.x + bands, y: point.y + bands } };
+}
+
+/** Every number in `a` the same field of `b` to within its own rounding, a point's also give or take `slack`, and
+ *  every other field equal. */
+function near(a: unknown, b: unknown, slack: Slack, at: string[] = []): void {
+  const path = at.join('.');
   if (typeof a === 'number' && typeof b === 'number') {
-    expect(Math.abs(a - b), at).toBeLessThanOrEqual(tol * (1 + Math.abs(b)));
+    const [of, axis] = at.slice(-2);
+    const span = of === 'to' ? slack.to : slack.point;
+    const tol = axis === 'x' || axis === 'y' ? span[axis] : 0;
+    expect(Math.abs(a - b), path).toBeLessThanOrEqual(tol + 8 * U * Math.abs(b));
     return;
   }
   if (a === null || typeof a !== 'object' || b === null || typeof b !== 'object') {
-    expect(a, at).toEqual(b);
+    expect(a, path).toEqual(b);
     return;
   }
-  expect(Object.keys(a).sort(), at).toEqual(Object.keys(b).sort());
-  for (const k of Object.keys(a)) near((a as never)[k], (b as never)[k], tol, `${at}.${k}`);
+  expect(Object.keys(a).sort(), path).toEqual(Object.keys(b).sort());
+  for (const k of Object.keys(a)) near((a as never)[k], (b as never)[k], slack, [...at, k]);
 }
 
 const points = (f: Paint): { x: number; y: number }[] => {
@@ -56,7 +95,7 @@ describe('paintToLocalUnits, property', () => {
       expect((posed as { units?: string }).units).toBe('local');
       expect(nonFinite(posed)).toEqual([]);
       const back = paintToBoundsUnits(posed as Paint, b);
-      near(back, withOrigin(f), 1e-12);
+      near(back, withOrigin(f), roundTripSlack(posed as Paint, f.kind === 'hatch' ? { x: 1, y: 1 } : { x: 1 / b.width, y: 1 / b.height }, b));
     }), runs(300));
     for (const k of ['linear-gradient', 'radial-gradient', 'conic-gradient', 'hatch']) t.atLeast(k, 30);
   });
@@ -65,8 +104,8 @@ describe('paintToLocalUnits, property', () => {
     fc.assert(fc.property(fill('local'), box, (f, b) => {
       const scaled = structuredClone(f);
       for (const q of points(scaled)) Object.assign(q, { x: b.x + q.x * 100, y: b.y + q.y * 100 });
-      const back = paintToLocalUnits(paintToBoundsUnits(scaled, b), b);
-      near(back, withOrigin(scaled), 1e-12);
+      const mid = paintToBoundsUnits(scaled, b);
+      near(paintToLocalUnits(mid, b), withOrigin(scaled), roundTripSlack(mid, f.kind === 'hatch' ? { x: 1, y: 1 } : { x: b.width, y: b.height }, f.kind === 'hatch' ? b : { x: b.x / b.width, y: b.y / b.height }));
     }), runs(300));
   });
 

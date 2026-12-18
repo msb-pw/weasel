@@ -4,6 +4,7 @@
  * it already did.
  */
 import { appendAll, type Reflection } from '@weasel-js/registry';
+import type { OpMemory } from './opMemory';
 import type { NodeId, RegisteredOp } from './types';
 
 /** What the log needs from the scene it reverts. */
@@ -36,12 +37,12 @@ export interface AppliedLog {
    */
   atomically<T>(fn: () => T, ownsEntry: () => boolean): T;
   /** Note a kit op that was just applied, or with `reverted`, just reverted.
-   *  Does nothing outside `atomically`. */
-  logApplied(kind: string, payload: unknown, reverted?: boolean): void;
+   *  Does nothing outside `atomically`. Its memory hears of it being taken back, as of any run. */
+  logApplied(op: OpMemory, reverted: boolean): void;
 }
 
 export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
-  let applied: { kind: string; payload: unknown; reverted?: boolean }[] | null = null;
+  let applied: { op: OpMemory; reverted: boolean }[] | null = null;
 
   return {
     atomically(fn, ownsEntry) {
@@ -63,12 +64,15 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         // back an op is only logged, so the ops before it are still taken back and the selection restored.
         env.lifted(() => {
           for (let i = log.length - 1; i >= 0; i--) {
-            const { kind, payload, reverted } = log[i];
+            const { op, reverted } = log[i];
+            const { kind, payload } = op;
             const handler = env.registered.get(kind)!;
             try {
+              op.running(reverted);
               env.touching(kind, payload);
               (reverted ? handler.apply : handler.revert)(payload);
               env.touched(kind, payload);
+              op.ran(reverted);
             } catch (back) {
               console.warn(`[weasel] Scene: taking back op "${kind}" after a failed edit threw: ${String(back)}`);
             }
@@ -81,8 +85,8 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         applied = outer;
       }
     },
-    logApplied(kind, payload, reverted) {
-      applied?.push(reverted === undefined ? { kind, payload } : { kind, payload, reverted });
+    logApplied(op, reverted) {
+      applied?.push({ op, reverted });
     },
   };
 }

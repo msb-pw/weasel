@@ -1,8 +1,8 @@
 import { useState, type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { tileKey, type LastRow } from '@weasel-js/ui-input';
+import { ownMatches } from '@weasel-js/gestures';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
-import type { ControlHold } from '../Disabled/controlHold';
 import { describedBy, useHoldReason } from '../Disabled/HoldReason';
 import { composeHandler, type DataAttributes } from '../../nativeProps';
 import type { SwatchGridOption } from './SwatchGrid';
@@ -65,11 +65,6 @@ export function useSwatchApply(onSelect: SwatchSelect, onAltSelect?: SwatchSelec
   return { onSelect: recorded(onSelect), onAltSelect: onAltSelect && recorded(onAltSelect) };
 }
 
-/** `apply`, or, held, applies that apply nothing. */
-export function heldApply(apply: SwatchApply, hold: ControlHold): SwatchApply {
-  return { onSelect: hold.gate(apply.onSelect), onAltSelect: hold.gate(apply.onAltSelect) };
-}
-
 const GRID_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
 /** The attribute on a palette's root: what tells its swatches from those of a palette nested in it, as in a lead. */
@@ -77,7 +72,7 @@ export const PALETTE_ROOT = 'data-swatch-palette';
 
 /** The swatches of the palette whose root is `root`, in order, and none of a palette nested in it. */
 export const swatchesIn = (root: Element | null): HTMLElement[] =>
-  [...(root?.querySelectorAll<HTMLElement>('[data-swatch]') ?? [])].filter((el) => el.parentElement?.closest(`[${PALETTE_ROOT}]`) === root);
+  (root === null ? [] : ownMatches(root, '[data-swatch]', `[${PALETTE_ROOT}]`));
 
 /** The key handler of swatch `i`: arrows rove focus among `swatches()`, Shift+Enter applies to the alternate target. */
 export function swatchKeyDown(i: number, options: readonly SwatchGridOption[], columns: number, apply: SwatchApply, swatches: () => HTMLElement[], lastRow: LastRow = 'start') {

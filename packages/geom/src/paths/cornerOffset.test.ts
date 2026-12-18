@@ -42,7 +42,7 @@ describe('offsetCornerTraces', () => {
   it('keeps its trace exact far from 0', () => {
     const X = 1e7 + 0.25;
     const far = withCorner(
-      new PathBuilder().autoOrigin().moveTo(X, X).lineTo(X + 100, X).lineTo(X + 100, X + 100).lineTo(X, X + 100).close().build(),
+      new PathBuilder().moveTo(X, X).lineTo(X + 100, X).lineTo(X + 100, X + 100).lineTo(X, X + 100).close().build(),
       0, { shape: 'round', radius: 10 },
     );
     const [trace] = offsetCornerTraces(far, 2);

@@ -24,13 +24,16 @@ function hexOf(css: string): string | undefined {
   return [0, 1, 2].every((i) => Math.abs(back[i]! - rgba[i]!) < 1e-9) ? hex : undefined;
 }
 
+/** What of a token's leaf its kind decides. */
+export type TokenLeafKind = Pick<PrefNumber, 'kind' | 'unit'> | { kind: 'color'; alpha: true } | { kind: 'string' };
+
 /**
  * The leaf that edits `row`, less its default: a `color` where every value it
  * resolves to is a color its hex holds, a `number` in the unit they share
  * where every one is a number, and otherwise a `string` holding the CSS text,
  * which is what a `var()`, a `calc()`, a font stack, or a shadow is edited as.
  */
-export function tokenLeafKind(row: TokenRow): Pick<PrefNumber, 'kind' | 'unit'> | { kind: 'color'; alpha: true } | { kind: 'string' } {
+export function tokenLeafKind(row: TokenRow): TokenLeafKind {
   const values = Object.values(row.css);
   if (row.type === 'color' && values.every((css) => hexOf(css) !== undefined)) return { kind: 'color', alpha: true };
   if (NUMERIC_TYPES.has(row.type)) {
@@ -42,6 +45,16 @@ export function tokenLeafKind(row: TokenRow): Pick<PrefNumber, 'kind' | 'unit'> 
     }
   }
   return { kind: 'string' };
+}
+
+/**
+ * `own`, the leaf kind of a token that follows others, or a `string` where the leaf of one it follows is of another
+ * kind or unit: that one can be set to what `own` could not hold, and the alias then resolves to it.
+ */
+export function aliasLeafKind(own: TokenLeafKind, targets: Iterable<TokenLeafKind>): TokenLeafKind {
+  const said = JSON.stringify(own);
+  for (const target of targets) if (JSON.stringify(target) !== said) return { kind: 'string' };
+  return own;
 }
 
 const isBareZero = (read: { value: number; unit: string }): boolean => read.value === 0 && read.unit === '';

@@ -1,0 +1,151 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "2d65962719253bab6990a0631a017b946982ca69",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T07:05:46.868Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      4.41,
+      5.49,
+      5.54
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/dot-format.bench.ts",
+      "tests/perf/bench/graph-formats.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > write",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "write"
+      },
+      "metrics": {
+        "median": {
+          "value": 2.7687919999998485,
+          "unit": "ms",
+          "stat": "median of 1067 samples"
+        },
+        "min": {
+          "value": 2.5163750000010623,
+          "unit": "ms",
+          "stat": "min of 1067 samples"
+        },
+        "mean": {
+          "value": 2.8120134573570623,
+          "unit": "ms",
+          "stat": "mean of 1067 samples"
+        },
+        "rme": {
+          "value": 0.5292050377620995,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > read",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "read"
+      },
+      "metrics": {
+        "median": {
+          "value": 16.05225000000064,
+          "unit": "ms",
+          "stat": "median of 185 samples"
+        },
+        "min": {
+          "value": 14.186499999999796,
+          "unit": "ms",
+          "stat": "min of 185 samples"
+        },
+        "mean": {
+          "value": 16.25838422702707,
+          "unit": "ms",
+          "stat": "mean of 185 samples"
+        },
+        "rme": {
+          "value": 1.5161078297276416,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Diagram JSON read",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Diagram JSON read"
+      },
+      "metrics": {
+        "median": {
+          "value": 1.9118329999996604,
+          "unit": "ms",
+          "stat": "median of 1034 samples"
+        },
+        "min": {
+          "value": 1.8337499999997817,
+          "unit": "ms",
+          "stat": "min of 1034 samples"
+        },
+        "mean": {
+          "value": 1.9349486885880094,
+          "unit": "ms",
+          "stat": "mean of 1034 samples"
+        },
+        "rme": {
+          "value": 0.32884558554320986,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, from cells no two styled alike",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, from cells no two styled alike"
+      },
+      "metrics": {
+        "median": {
+          "value": 26.25827100000015,
+          "unit": "ms",
+          "stat": "median of 70 samples"
+        },
+        "min": {
+          "value": 24.349833000000217,
+          "unit": "ms",
+          "stat": "min of 70 samples"
+        },
+        "mean": {
+          "value": 28.72060949999998,
+          "unit": "ms",
+          "stat": "mean of 70 samples"
+        },
+        "rme": {
+          "value": 13.469433169409669,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

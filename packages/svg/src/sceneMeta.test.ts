@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { stringifySnapshot } from '@weasel-js/core';
 import { effectAttrs, effectOf } from './sceneMetaEffect';
-import { frameAttrs, frameOf, generatorAttrs, generatorOf, nodeMarksAttrs, nodeMarksOf } from './sceneMetaNode';
+import { frameAttrs, frameOf, generatorAttrs, generatorOf, minSizeAttrs, minSizeOf, nodeMarksAttrs, nodeMarksOf } from './sceneMetaNode';
 
 describe('path effect attributes', () => {
   it('keep a param JSON cannot write', () => {
@@ -27,9 +27,15 @@ describe('path effect attributes', () => {
 
 describe('text frame attributes', () => {
   it('read back what they write, and leave out a malformed one', () => {
-    const fields = { edge: { width: 1, shade: 0.18 }, shadow: { x: 0, y: 2, blur: 6, alpha: 0.18 }, minSize: { width: 48, height: 40 } };
+    const fields = { edge: { width: 1, shade: 0.18 }, shadow: { x: 0, y: 2, blur: 6, alpha: 0.18 } };
     expect(frameOf(frameAttrs(fields))).toEqual(fields);
-    expect(frameOf({ edge: '1', shadow: 'a b c d', 'min-size': '4 5' })).toEqual({ minSize: { width: 4, height: 5 } });
+    expect(frameOf({ edge: '1', shadow: '1 2 3 4' })).toEqual({ shadow: { x: 1, y: 2, blur: 3, alpha: 4 } });
+  });
+
+  it('keep a smallest size apart, which any node can have', () => {
+    const minSize = { width: 48, height: 40 };
+    expect(minSizeOf(minSizeAttrs(minSize))).toEqual({ minSize });
+    expect(minSizeOf({ 'min-size': '4' })).toEqual({});
   });
 });
 

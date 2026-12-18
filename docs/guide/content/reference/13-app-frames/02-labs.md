@@ -29,7 +29,7 @@ persistence, a camera, and drawing tools, each switched on by a field the instru
 | `/overview` | `TrialOverview`, a floating panel showing a trial's whole content. | All of it |
 | `/dragdrop` | `Palette`, `DragGhost`, `useDragDrop`, and `DragOverlay`. | All of it |
 | `/weasel-canvas` | `SceneViewCanvas`, `renderSceneToCanvas`, and `buildSceneViewCommands` from core; `MinimapCanvas` and `computeFitView` from `@weasel-js/minimap`. | All of it |
-| `/vite` | `labRoutes()`. Node only, and needs `vite`. | All of it |
+| `/vite` | `labRoutes()` and `labStale()`. Node only, and needs `vite`. | All of it |
 | `/styles.css` | The one stylesheet: labkit's components, the theme tokens, and the ui components it passes through. An app imports it. | |
 
 Its peers are `@weasel-js/core`, `@weasel-js/text-tools`, and `@weasel-js/theme` (pinned to the same version),
@@ -262,6 +262,11 @@ hand-roll a switcher. `<LabShell pages>` draws the same switcher.
 rewritten to its `.html` when that exists. Without it, a module whose name matches the page answers instead. A static
 host must map `/snap` to `snap.html` itself.
 
+`labStale()`, from the same entry, keeps a lab on screen through an edit Vite can't hot-swap, such as one to an
+instrument's file: the lab shows a toast, "New version available", with a Reload button, and its clocks and views go on
+until that is pressed. Styles and components still update in place. A page with no lab on it, a lab held `still`, an
+edit to an HTML page, and a server restart reload as before.
+
 ## Presenting { .react }
 
 `<Lab present>`, or `?present` in the URL, shows one trial and nothing else: no lab chrome, no trial chrome, a
@@ -307,17 +312,21 @@ button.
 
 | `AnnotationsCapability` | Meaning |
 |---|---|
-| `targets(state, config, trial)` | Required. Called for each trial, on every render of it and whenever the store reads its targets. Declare each target from the first render, its `ref` empty and `content` 0 by 0 if not yet measured. |
+| `targets(state, config, trial)` | Required. Called for each trial, on every render of it and whenever the store reads its targets. Declare each target from the first render, its `ref` empty and `content` 0 by 0 if not yet measured. `perTrial(make)` gives `render` and `targets` one ref per mounted trial. |
 | `tools` | Which `AnnotationToolId`s the shared rail offers; unset asks for all. |
 | `meaning.statuses` | `{ id, label, color? }[]`: what a mark may be labeled; the mark follows the status's color. |
 | `storage` | `{ load, save }`, keeping marks in the instrument's own format; labkit then never writes its slot. |
 | `onCapture(result)` | Fires after every export. |
 | `selection` | `'exclusive'` (default) or `'per-target'`. |
 
-A target (`AnnotationTarget`) has `id`, `ref`, `content` (CSS px at zoom 1), `positionDependsOn`, `base()` (the picture
-an export draws marks over: SVG markup, an image `src`, or a canvas), and `view` or `shown`. A mark's position is
+A target (`AnnotationTarget`) has `id`, `ref`, `content` (CSS px at zoom 1), `positionDependsOn`, `positionValues`, `base()` (the picture
+an export draws marks over: SVG markup, an image `src`, or a canvas), and `view` or `shown`. An instrument that
+declares `canvas` names its own canvas with a `CanvasAnnotationTarget`: `id`, `canvas` (the world rect that stands
+as the content box), and `ground` (a color an export lays under the layers). labkit supplies the element, the camera,
+and a base that draws the shown layers over that rect. A mark's position is
 stored as fractions of `content`, so it stays on its feature at any size. **Staleness:** labkit snapshots the
-`positionDependsOn` config values beside each mark, and a mark whose values have changed draws dashed and reports
+`positionDependsOn` config values beside each mark, with the target's `positionValues` (anything else that moves the
+picture, such as parts of the state, by name), and a mark whose values have changed draws dashed and reports
 `isStale`.
 
 `useAnnotations()` reaches the store from `render` or chrome and re-renders on change. Its API holds `query`, `get`,
@@ -443,7 +452,7 @@ Node, under Vite.
 `loupe/lite/index.ts`, `loupe/lite/LabLiteLoupe.tsx`, `loupe/regions/LensRegion.tsx`, `loupe/lens/lensActionDefs.ts`,
 `theme/index.ts`, `theme/interstellar.ts`, `passthrough/weasel-canvas.ts`, `link/index.ts`, `link/link.ts`,
 `link/useHashLink.ts`, `overview/index.ts`, `overview/TrialOverview.tsx`, `primitives/index.ts`, `surface/index.ts`,
-`surface/useSurfaceTile.ts`, `surface/useTiledSurface.ts`, `vite/index.ts`, `vite/labRoutes.ts`, and `kitSettings.ts`;
+`surface/useSurfaceTile.ts`, `surface/useTiledSurface.ts`, `vite/index.ts`, `vite/labRoutes.ts`, `vite/labStale.ts`, and `kitSettings.ts`;
 and `packages/clock/src/types.ts` (`ClockSpec`'s fields) (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the clock hooks in full (`useTrialClock`,

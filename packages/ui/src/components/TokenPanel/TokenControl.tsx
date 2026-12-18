@@ -93,6 +93,7 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
 /** The swatch beside a color's text, a native picker held as the panel is. */
 function ColorInput({ name, hex, set }: { name: string; hex: string; set: (value: string) => void }) {
   const hold = useNativeHold({}, { readonlyRole: false });
+  const { onChange } = hold.callbacks({ onChange: set });
   return hold.wrap(
     <input
       type="color"
@@ -102,7 +103,7 @@ function ColorInput({ name, hex, set }: { name: string; hex: string; set: (value
       {...hold.attrs}
       // Held, the picker does not open: it could pick nothing.
       onClick={(event) => { if (hold.refuses) event.preventDefault(); }}
-      onChange={(event) => { if (!hold.refuses) set(event.target.value); }}
+      onChange={(event) => onChange(event.target.value)}
     />,
   );
 }

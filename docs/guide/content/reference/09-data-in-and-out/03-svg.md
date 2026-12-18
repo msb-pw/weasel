@@ -74,7 +74,7 @@ and the same text as the only warning. Everything else that cannot be read becom
 | `documentMeta` | The root's attributes and children in declared namespaces. |
 | `viewBox`, `width`, `height` | The root's, `width` and `height` in user units (absolute CSS units at 96 per inch). |
 | `title` | The text of the root's first `<title>`. |
-| `markers` | A `MarkerEntry` for each document `<marker>` under a key the registry does not know. Nothing draws them until registered. |
+| `markers` | A `MarkerEntry` for each document `<marker>` under a key the registry does not know, for registering to use elsewhere. The strokes that reference it carry it themselves. |
 | `clip`, `animatedShapes`, `animatedTransforms` | The document's animation ([Animation](#animation)). |
 
 How elements are read:
@@ -133,9 +133,9 @@ fetches or decodes it. `preserveAspectRatio` is not modeled: the box is taken li
 warns. A `<g data-weasel-image>` holding a nested `<svg viewBox>` reads back as one image with its `source` and flips.
 
 **Markers.** `url(#id)` naming a registered marker key reads as that key. A `<marker>` written with `wzl:key` and
-`wzl:size` reads back as that sized reference, and `wzl:inset` restores its inset. Any other `<marker>` becomes an
-entry in `ParseResult.markers`, keyed by its id and a hash of what it draws, minted per reference. A reference to a
-marker neither registered nor defined warns and is dropped.
+`wzl:size` reads back as that sized reference, and `wzl:inset` restores its inset. Any other `<marker>` is read
+into the stroke's reference as its `drawing`, keyed by its id and a hash of what it draws, minted per reference. A
+reference to a marker neither registered nor defined warns and is dropped.
 
 ### `svgNodesToKitDrafts`
 
@@ -147,8 +147,8 @@ function svgNodesToKitDrafts<TData = Record<string, unknown>>(
 ```
 
 Lowers the tree to a flat list of drafts, parent before child: each `<g>` a `group` draft, each leaf a `mark` draft
-whose data the kit's built-in path, text, and image painters draw (`SvgKitLeafData`). Handed a whole `ParseResult`,
-it registers the document's markers (`registerMarker`), skipping any already registered.
+whose data the kit's built-in path, text, and image painters draw (`SvgKitLeafData`). A stroke keeps the
+document's own markers in its data, and none is registered.
 
 - **Poses are world boxes** (`SvgDraftPose`: a `Rect` with optional `rotation` and `transform`). A group's is the
   union of its children's, or its clip's box when it has one.
@@ -217,7 +217,7 @@ group; `consumesChildren` writes the derived path, then a hidden `<g>` of the op
 | `SvgNodesFromKitOptions` | Default | Meaning |
 |---|---|---|
 | `roots` | the tree's roots | Walk these ids, in this order. |
-| `include(id)` | everything | `false` leaves a node out with its subtree. |
+| `include(id)` | everything | `false` leaves a node out with its subtree. `'children'` leaves out only its own drawing: what is under it is written in its place, inside its clip and in each copy it draws, with no `<g>` of its own. |
 | `leaf(id, node, inherited)` | see below | Write a leaf yourself. `null` leaves it out; `undefined` keeps the default. |
 | `group(id, group)` | none | Decorate the `<g>` of a scene group, with `meta` for instance. |
 | `stamp(id, written)` | none | Decorate what a mark's own drawing was written as. |
@@ -295,7 +295,8 @@ revision of the document through `captureExport` ([§9.2](02-export.md#one-revis
 
 `documentSvgNodes(scene, { roots?, painters?, onWarn? })` is the walk alone. `svgDocumentPages(parsed)` reads the
 pages back, or `undefined` when there are none or one is malformed (no id, a repeated id, or a side that is not
-finite and positive). `svgDocumentBackground(parsed)` reads the background color back, folding in its opacity.
+finite and positive), and `svgDocumentPageLayout(parsed)` how they are laid out, as `createPageRun` takes it beside them.
+`svgDocumentBackground(parsed)` reads the background color back, folding in its opacity.
 
 ### The scene vocabulary
 
@@ -305,14 +306,21 @@ What a scene holds that SVG has no word for rides on its element as attributes u
 
 | On | `wzs:` attributes |
 |---|---|
-| Any node | `label`, `locked="true"`. The node's id is the element's own `id`. |
+| Any node | `label`, `locked="true"`, `pickable="false"`, `min-size`, and as JSON its `units` and `lod`. The node's id is the element's own `id`. |
+| A container | `layout` and, for a pose taken from its children, `derive-pose`: the keys the scene's registry holds each under |
+| A group whose box its content does not give | `box`, `box-content`, `box-turn`, `box-linear` |
 | A polygon or star | `generator`, its parameters as JSON |
 | A path with editable corners | `corners`, `corner-anchors` |
-| A text frame | `edge`, `shadow`, `min-size` |
+| A text frame | `edge`, `shadow` |
 | A live path effect's group | `effect`, `depends-on` (its sources' ids); other readers see the paths it shows |
-| A page's group | `role="page"`, `page-id`. The root holds one `<wzs:page id name width height meta>` per page. |
+| A page's group | `role="page"`, `page-id`. The root holds one `<wzs:page id name width height meta>` per page, and `page-run`, as JSON, where they are not laid out by default. |
 | A mark with children | `role="mark"` |
 | A page's background | `role="background"` |
+
+A field at its default writes nothing. What no attribute can hold is said to `onDiagnostic`: a layout the registry does
+not have, a function deriving a node from others, copies, a shape's own clip function, which layer each node is on, and
+a page's own lock, hiding, units, `lod`, or layout. A path effect, a boolean group, and a clip on a group reopen as
+what they were and say nothing. A region export writes a picture, and neither carries nor mentions any of this.
 
 `sceneMetaOf(node)` reads a node's `wzs:` attributes (`SceneMetaAttrs`), `withSceneMeta(node, attrs)` returns a copy
 with them added, and `generatorAttrs(generator)` is the `generator` attribute for a shape generator.
@@ -446,7 +454,11 @@ through `exportRegionSvg(scene, region, opts)`: the `viewBox` is the region, its
 first, and only nodes on visible content layers whose drawn box meets the region. `title` defaults to the region's
 `name`. `SvgExportOptions` reads `title`, `pretty`, `text`, and `painters`. `regionSvgNodes(scene, region,
 { painters?, onWarn? })` is the walk alone: a node an app's painter claims is written by that painter, a connector or
-any node that derives its path along that path, and anything else by `svgLeafFromKit`.
+any node that derives its path along that path, and anything else by `svgLeafFromKit`. It writes a node whose drawn box,
+with every copy of it or of anything under it, meets the region.
+
+An export writes a visible child of a container on a hidden or annotation layer, as the canvas draws it, without the
+container.
 
 ## Who calls it
 

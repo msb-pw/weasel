@@ -46,9 +46,7 @@ function WalkApp() {
         orientation="horizontal" {...CANVAS} value={height} onInput={setHeight} onChange={setHeight}
         aria-label="Resize canvas"
       />
-      <section className="walk-timeline" aria-label="Timeline">
-        {timeline && <AnimatedTimeline handle={timeline} />}
-      </section>
+      {timeline && <AnimatedTimeline className="walk-timeline" handle={timeline} />}
       {/* Last: its shown figures change on every frame of the walk. */}
       <PoseReadout scene={scene} />
     </>

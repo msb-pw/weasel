@@ -14,6 +14,14 @@ describe('cursor baking, shrunk', () => {
     expect(bakeCursor(cursorGlyph('pencil'), { size: 0.6315789473684211, angle: 0 })).toMatch(/"\) 0 0, default$/);
   });
 
+  it('writes a finite line width at the smallest size there is', () => {
+    const svg = decodeURIComponent(bakeCursor(cursorGlyph('brush'), { size: Number.MIN_VALUE }));
+    const widths = [...svg.matchAll(/stroke-width="([^"]*)"/g)].map((m) => Number(m[1]));
+    expect(widths.length).toBeGreaterThan(0);
+    // Wide enough to cover the box, as the width held at chrome weight does.
+    for (const w of widths) expect(w > 2 * Math.SQRT2 * 24 && w < 1e6).toBe(true);
+  });
+
   it('draws a brush ring too small to round to a pixel at one, not at the default 24', () => {
     const r = resolveCursor(brushRing(0));
     expect(r.kind === 'css' && r.css).toMatch(/width%3D%221%22/);

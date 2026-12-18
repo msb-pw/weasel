@@ -100,7 +100,7 @@ class Register implements fc.AsyncCommand<Model, Real> {
     const register = () => registerFont(this.family, this.variant, `/${dir}/f.json`, `/${dir}/f.png`, { lazy: this.lazy });
     // A variant held under the other URLs refuses them and changes nothing.
     if (was !== undefined && was.ok !== this.ok) {
-      expect(register).toThrow(/already registered/);
+      await expect(register()).rejects.toThrow(/already registered/);
       r.t.count('refused');
       check(m);
       return;

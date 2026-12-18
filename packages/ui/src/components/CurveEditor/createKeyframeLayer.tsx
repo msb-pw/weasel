@@ -18,7 +18,7 @@ import {
   type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState,
 } from './keyframeEdits';
 import { keyframeHitAt } from './keyframeCurve';
-import { keyframeMarks, type KeyframeNames } from './keyframeMarks';
+import { keyframeMarks, type KeyframeLooks } from './keyframeMarks';
 import { formatCoord, keyTargetIn } from './layerMarks';
 import { draggedTo, trackedIndex } from './gestureTarget';
 
@@ -49,6 +49,10 @@ export interface KeyframeLayerOptions {
   /** The span of time the curve plays, as a nested timeline cut short plays its keys: a key outside it is drawn
    *  dimmed and marked `data-past`. Default: every key plays. */
   played?: readonly [number, number];
+  /** Cut the curve to the plot's width, and draw no key or handle beyond it, for a plot that shows a window of the
+   *  curve beside something else. A key at either edge still draws whole. Default false: what runs past the plot is
+   *  drawn past it. */
+  clip?: boolean;
 }
 
 const FREE_MARK: MarkHold = { tabIndex: 0 };
@@ -81,6 +85,15 @@ function settleDrag(state: KeyframeLayerState, at: number | null): KeyframeLayer
   return { ...state, ...applyKeyframeDrag({ ...state, drag }), drag: null };
 }
 
+/** An arrow key's move in model terms, or null for any other key: the screen's y runs down, and an inverted axis runs
+ *  its model value the other way. */
+function modelMove(e: KeyboardEvent, ctx: LayerCtx): { dx: number; dy: number } | null {
+  const arrow = arrowMove(e.key, e.shiftKey);
+  if (!arrow || (arrow.dx === 0 && arrow.dy === 0)) return null;
+  const { xMin, xMax, yMin, yMax } = ctx.modelRange;
+  return { dx: arrow.dx * (xMax < xMin ? -1 : 1), dy: -arrow.dy * (yMax < yMin ? -1 : 1) };
+}
+
 const keyPoint = (k: { t: number; value: number }) => ({ x: k.t, y: k.value });
 
 /**
@@ -98,7 +111,7 @@ function followFocus(keyEl: Element, index: number, at: { x: number; y: number }
   });
 }
 
-function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1): LayerGesture<KeyframeLayerState> {
+function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
   const track = keyTracker(pressed, segment);
   const at = (state: KeyframeLayerState) => {
     const i = track(state);
@@ -107,7 +120,10 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
   return {
     onMove(state, model) {
       const i = at(state);
-      return i === null ? dropped(state) : withHandleAt(state, i, handle, model);
+      if (i === null) return dropped(state);
+      // Back at the press is back at the start, which mapping the point to the segment's fractions can miss.
+      if (model.x === press.x && model.y === press.y) return { ...state, drag: pressed.drag };
+      return withHandleAt(state, i, handle, model);
     },
     onCommit(state) { return settleDrag(state, at(state)); },
   };
@@ -121,15 +137,18 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
  */
 export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<KeyframeLayerState> {
   const id = cfg.id ?? 'keyframes';
-  const names: KeyframeNames = {
+  const { clip = false } = cfg;
+  const looks: KeyframeLooks = {
     label: cfg.label ?? 'Curve',
     formatX: cfg.formatX ?? formatCoord,
+    mark: cfg.markHold ?? FREE_MARK,
+    played: cfg.played,
+    clip,
   };
-  const mark = cfg.markHold ?? FREE_MARK;
   const snapRadiusPx = (ctx: LayerCtx): number => cfg.snapRadiusPx ?? kitSnapRadiusPx(ctx.kitSettings);
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
-    return keyframeMarks(state, ctx, names, mark, cfg.played);
+    return keyframeMarks(state, ctx, looks);
   }
 
   /** Drag key `index` of `pressed` with the pointer, from where `press` caught it. */
@@ -167,7 +186,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
       const { handle } = hit.payload as { handle: 0 | 1 };
       const next = { ...state, drag: { kind: 'handle' as const, segment, bezier } };
       extra.commit(next);
-      return handleGesture(next, segment, handle);
+      return handleGesture(next, segment, handle, extra.model);
     }
     if (hit.kind === 'key') {
       const { index } = hit.payload as { index: number };
@@ -211,12 +230,7 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
   ): void {
     const target = keyTargetIn(e, extra.group);
     if (!target) return;
-    const arrow = arrowMove(e.key, e.shiftKey);
-    // The move in model terms: the screen's y runs down, and an inverted axis runs its model value the other way.
-    const { xMin, xMax, yMin, yMax } = ctx.modelRange;
-    const move = arrow && (arrow.dx !== 0 || arrow.dy !== 0)
-      ? { dx: arrow.dx * (xMax < xMin ? -1 : 1), dy: -arrow.dy * (yMax < yMin ? -1 : 1) }
-      : null;
+    const move = modelMove(e, ctx);
 
     const keyEl = target.closest('[data-keyframe-index]');
     if (keyEl) { keyOnKey(state, e, keyEl, move, ctx, extra); return; }
@@ -239,5 +253,5 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     }
   }
 
-  return { id, render, hitTest: keyframeHitAt, onPointerDown, onKeyDown };
+  return { id, render, hitTest: (state, plot, ctx) => keyframeHitAt(state, plot, ctx, clip), onPointerDown, onKeyDown };
 }

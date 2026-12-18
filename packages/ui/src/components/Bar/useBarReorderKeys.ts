@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import type { PrefOrder } from '@weasel-js/prefs';
-import { isEditableTarget } from '@weasel-js/gestures';
+import { isEditableTarget, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
-import { BAR_IN, BAR_UNIT } from './barOrder';
+import { BAR_IN, BAR_ROOT, BAR_UNIT } from './barOrder';
 import { BAR_LEAD } from './useBarOverflow';
-import { containerUnits, grabbedUnit, movedInto } from './useBarReorder';
+import { containerUnits, grabbedUnit, movedInto, ownUnitAt, ownUnits } from './useBarReorder';
+import { activeNear } from '../../focusNear';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
 import { nudgeOf } from '@weasel-js/ui-input';
 
@@ -33,9 +34,14 @@ export interface BarReorderKeys {
 
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
 
-/** The control a unit's keys act on: the unit itself where it takes focus, else the first control inside it. */
+/** The control a unit's keys act on: the unit itself where it takes focus, else the first control inside it that a bar
+ *  nested there does not reorder. */
 function focusableOf(unit: HTMLElement): HTMLElement {
-  return unit.matches(FOCUSABLE) ? unit : (unit.querySelector<HTMLElement>(FOCUSABLE) ?? unit);
+  if (unit.matches(FOCUSABLE)) return unit;
+  const nested = `[${BAR_ROOT}]`;
+  const first = unit.querySelector<HTMLElement>(FOCUSABLE);
+  if (first === null || ownClosest(unit, first, FOCUSABLE, nested) === first) return first ?? unit;
+  return ownMatches(unit, FOCUSABLE, nested)[0] ?? unit;
 }
 
 /** What a unit is called: its control's `aria-label`, else its text. */
@@ -68,13 +74,13 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     const want = refocus.current;
     refocus.current = null;
     if (want !== null) {
-      const found = Array.from(el.querySelectorAll<HTMLElement>(`[${BAR_UNIT}]`)).find((unit) => unit.getAttribute(BAR_UNIT) === want.key && (unit.getAttribute(BAR_IN) ?? '') === want.container);
-      if (found && !found.contains(document.activeElement)) focusableOf(found).focus();
+      const found = ownUnits(el).find((unit) => unit.getAttribute(BAR_UNIT) === want.key && (unit.getAttribute(BAR_IN) ?? '') === want.container);
+      if (found && !found.contains(activeNear(found))) focusableOf(found).focus();
     }
     const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
     const now = new Map<HTMLElement, string | null>();
     if (keys !== null) {
-      for (const unit of el.querySelectorAll<HTMLElement>(`[${BAR_UNIT}]`)) {
+      for (const unit of ownUnits(el)) {
         const control = focusableOf(unit);
         if (isEditableTarget(control)) continue;
         const own = named.current.has(control) ? named.current.get(control)! : control.getAttribute('aria-keyshortcuts');
@@ -101,8 +107,8 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     const target = e.target as Element;
     // A dock's handle answers to Alt+arrows itself, moving the whole bar.
     if (isEditableTarget(target) || target.closest?.(`[${BAR_LEAD}]`)) return;
-    const grabbed = target.closest?.(`[${BAR_UNIT}]`);
-    if (!grabbed || !el.contains(grabbed)) return;
+    const grabbed = ownUnitAt(el, target);
+    if (grabbed === null) return;
     const { container, key } = grabbedUnit(grabbed, e.shiftKey);
     const units = containerUnits(el, container, () => 0);
     const from = units.findIndex((unit) => unit.key === key);

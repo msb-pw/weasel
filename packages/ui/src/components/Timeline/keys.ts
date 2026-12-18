@@ -81,30 +81,31 @@ export function keyTime(tracks: readonly Track[], sel: KeySelection): number | u
 export function moveKey(
   tracks: readonly Track[], sel: KeySelection, toMs: number, home?: number,
 ): KeyEdit {
-  const track = trackAtPath(tracks, sel.trackPath);
-  const t = Math.max(0, toMs);
-  if (track?.kind === 'sampled') {
-    const { list, keyIndex } = retimed((track as SampledTrack<unknown>).keys, sel.keyIndex, t, home);
-    return { tracks: replaceAtPath(tracks, sel.trackPath, withKeys(track, list)), selection: { trackPath: sel.trackPath, keyIndex } };
-  }
-  if (track?.kind === 'event') {
-    const { list, keyIndex } = retimed((track as EventTrack).events, sel.keyIndex, t, home);
-    return { tracks: replaceAtPath(tracks, sel.trackPath, withEvents(track, list)), selection: { trackPath: sel.trackPath, keyIndex } };
-  }
-  return { tracks: tracks.slice(), selection: sel };
+  const entry = entriesOf(trackAtPath(tracks, sel.trackPath))?.[sel.keyIndex];
+  return entry ? putEntry(tracks, sel, { ...entry, t: Math.max(0, toMs) }, home) : { tracks: tracks.slice(), selection: sel };
 }
 
-/** `list` with its entry at `i` moved to time `t`: at `home` where that keeps the list sorted, else where it was when
- *  `t` is its own time, else after every entry at or before `t`. */
-function retimed<E extends { t: number }>(list: readonly E[], i: number, t: number, home?: number): { list: E[]; keyIndex: number } {
-  const moved = { ...list[i]!, t };
+/** Put `entry` in place of the key or event crossing `sel` addresses, re-sorted as {@link moveKey} does. */
+export function putEntry(tracks: readonly Track[], sel: KeySelection, entry: { t: number }, home?: number): KeyEdit {
+  const track = trackAtPath(tracks, sel.trackPath);
+  const entries = entriesOf(track);
+  if (!track || !entries?.[sel.keyIndex]) return { tracks: tracks.slice(), selection: sel };
+  const { list, keyIndex } = placed(entries, sel.keyIndex, entry, home);
+  const next = track.kind === 'event' ? withEvents(track, list as EventTrack['events']) : withKeys(track, list as Keyframe<unknown>[]);
+  return { tracks: replaceAtPath(tracks, sel.trackPath, next), selection: { trackPath: sel.trackPath, keyIndex } };
+}
+
+/** `list` with `entry` in place of the one at `i`: at `home` where that keeps the list sorted, else where the old one
+ *  was when their times are the same, else after every entry at or before its time. */
+function placed(list: readonly { t: number }[], i: number, entry: { t: number }, home?: number): { list: { t: number }[]; keyIndex: number } {
+  const { t } = entry;
   const rest = list.filter((_, j) => j !== i);
   const after = rest.findIndex((e) => e.t > t);
   const last = after === -1 ? rest.length : after;
   const first = rest.findIndex((e) => e.t >= t);
   const fits = (k: number | undefined): k is number => k !== undefined && k >= (first === -1 ? rest.length : first) && k <= last;
   const keyIndex = fits(home) ? home : list[i]!.t === t ? i : last;
-  rest.splice(keyIndex, 0, moved);
+  rest.splice(keyIndex, 0, entry);
   return { list: rest, keyIndex };
 }
 

@@ -2,13 +2,14 @@ import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import { useLatest } from '@weasel-js/react';
 import type { Dispatcher } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
+import type { HeldModifiers } from 'core/modifierState';
 import type { Scene } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { RuleCtx } from 'domains/chrome-caps';
 import type { Affordance } from 'affordances/types';
 import type { SelectionChrome } from '../selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { useContext, useEffect, useInsertionEffect, type MutableRefObject, type RefObject } from 'react';
+import { useContext, useEffect, useInsertionEffect, useMemo, type MutableRefObject, type RefObject } from 'react';
 import { SnapSourceRegistryContext } from 'domains/snap/registry';
 import type { SnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { SnapSource } from 'domains/snap/types';
@@ -27,7 +28,8 @@ import type { BridgeAdapter, SceneCanvasProps } from './props';
 import type { BestHitPicker } from './useBestHit';
 import type { useSceneCanvasTools } from './useSceneCanvasTools';
 import { useEdgePan } from './useEdgePan';
-import { useContentBounds } from './useContentBounds';
+import { paintsOwnIn, useContentBounds } from './useContentBounds';
+import type { LayersMap } from '../layerSlots';
 import type { GestureSource } from '../gestureBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { useSceneGestureDispatcher } from './useSceneGestureDispatcher';
@@ -57,7 +59,10 @@ export interface ContentSource {
   publish: (read: () => Bounds | null) => void;
   gestureSource: GestureSource | undefined;
   previewPoseExtra: ((id: string) => unknown) | undefined;
-  picking: Pick<Picking, 'boundsOf' | 'boundsOfPose' | 'adapter'>;
+  picking: Pick<Picking, 'boundsOf' | 'boundsOfPose' | 'ownBoundsOf' | 'adapter'>;
+  /** The scene slot the canvas paints through, and whether a worker paints it instead. */
+  sceneSlot: LayersMap<{ id: string }, unknown>['scene'];
+  inWorker: boolean;
 }
 
 /** What `<SceneCanvas>` hands {@link SceneCanvasInput}. */
@@ -67,12 +72,13 @@ export interface SceneCanvasInputProps {
   selection: SelectionApi;
   descriptor: PoseDescriptor<unknown>;
   picking: Pick<
-    Picking, 'pickEvery' | 'pickBest' | 'boundsOf' | 'planeOfNode' | 'kindOfNode' | 'doubleClickNames' | 'viewLayerGate' | 'alphaOf' | 'enteredGroup' | 'reachable' | 'selectRange'
+    Picking, 'pickEvery' | 'pickBest' | 'boundsOf' | 'planeOfNode' | 'kindOfNode' | 'doubleClickNames' | 'viewLayerGate' | 'lodNow' | 'alphaOf' | 'enteredGroup' | 'reachable' | 'selectRange'
   > & { adapter: BridgeAdapter };
   /** The node a hit resolves to, for the `onClick` / `onDoubleClick` observers. */
   nodeAtPointRef: MutableRefObject<BestHitPicker | undefined>;
   tools: ReturnType<typeof useSceneCanvasTools>;
   viewOn: boolean;
+  heldModifiers: HeldModifiers;
   camera: { viewState: CanvasViewState; viewAnimation: SceneStandardActionsInputs['viewAnimation'] };
   content: ContentSource;
   dispatcher: Dispatcher;
@@ -122,8 +128,10 @@ export interface SceneCanvasInputProps {
 export function SceneCanvasInput(p: SceneCanvasInputProps) {
   const { props, scene, selection, picking, chrome, overlay, canvas } = p;
   const { viewState } = p.camera;
-  const { publish, picking: source, ...gestures } = p.content;
-  const contentBounds = useContentBounds({ scene, ...source, ...gestures, getView: viewState.getView });
+  const { publish, picking: source, sceneSlot, inWorker, ...gestures } = p.content;
+  const { getView } = viewState;
+  const paintsOwn = useMemo(() => paintsOwnIn(sceneSlot, inWorker, getView), [sceneSlot, inWorker, getView]);
+  const contentBounds = useContentBounds({ scene, ...source, ...gestures, paintsOwn, getView });
   useInsertionEffect(() => { publish(contentBounds); });
   const { enableKeybindings = true } = props;
   const snapRegistry = useContext(SnapSourceRegistryContext);
@@ -133,6 +141,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   }, []);
   usePointerPublisher(canvas.elementRef, canvas.apiRef);
   useDepSource('chromeRules', () => chrome.chromeRules);
+  useDepSource('heldModifiers', () => p.heldModifiers);
   useDepSource('selectRange', () => picking.selectRange);
   useModeDefaultToolDepSource(props.modes, p.tools.tools);
   useCanvasToolOptionValues(props.toolOptionValues);
@@ -145,7 +154,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     viewAnimation: p.camera.viewAnimation, contentBounds, editAnchorsExternalState: p.pathEdit.state,
     canvasRef: canvas.elementRef, canvasApiRef: canvas.apiRef, ingestionClipboard: p.ingestionClipboard,
     ingestionHandlers: p.ingestionHandlers,
-    snap: { sources: [...(props.snap?.sources ?? []), ...p.snapSources], registry: snapRegistry, store: p.snapStore },
+    snap: { sources: [...(props.snap?.sources ?? []), ...p.snapSources], registry: snapRegistry, store: p.snapStore, lod: picking.lodNow },
   });
   useSceneColorAt({
     sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,

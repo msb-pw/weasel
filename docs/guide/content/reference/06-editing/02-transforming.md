@@ -369,16 +369,20 @@ What it repeats is kept per scene as a `RepeatableTransform`, relative so it app
 
 | `kind` | Fields | Recorded by | Repeated as |
 |---|---|---|---|
-| `translate` | `dx`, `dy`, world | a move that translated, a nudge | `moveNodesOps` |
+| `translate` | `dx`, `dy`, world, `lead?` | a move that translated, a nudge | `moveNodesOps` |
 | `rotate` | `angle` (radians), `pivot: 'union' | 'each'` | a rotate that committed its own turn | `rotateSelectionOps`, as the drag turns |
 | `scale` | `to`, `anchor`, `aspect?` | a resize that committed its box | `resizeSelectionOps` |
-| `duplicate` | `dx`, `dy`, world | duplicate, a clone whose copies moved alike | `duplicateSelection` |
+| `duplicate` | `dx`, `dy`, world, `lead?` | duplicate, a clone whose copies moved alike | `duplicateSelection` |
 
 - **`scale.to` is in units of the starting box**: `{ x: 0, y: 0, width: 1, height: 1 }` is no change. A repeat
   applies the policy's expansion, the output grid, and the minimum (both axes together when `aspect` is set), and
   not the constraints or snapping, which shape a pointer.
 - **A translate of exactly the copies a duplicate just made folds into it** (`recordTransform`): duplicate, drag
-  the copy, and each repeat steps one more copy along by the combined offset.
+  the copy, and each repeat steps one more copy along by the combined offset. Passing the deps to `recordTransform`
+  folds the leads as well, through their `poseDescriptor`.
+- **`lead`** is the world pose change of the first node, before and after. A repeat moves its own first node by that
+  change, and the rest with it, so in a 3D host it steps by the same world displacement whatever the camera does
+  between. A descriptor for which `(dx, dy)` is one translation for every pose ignores it.
 - **What forgets** (`forgetTransform`): a move whose commit was a swap, delete, or placement; a resize or rotate
   whose commit was a behavior's ops; a resize through `createResizeAction({ commit })`.
 - **Page structure is left out** of a repeated move, rotate, or resize.

@@ -162,15 +162,17 @@ export function readStateDiagram(text: string): ImportResult {
   const nodes = [...r.states].map(([id, d]) => r.node(id, d, direction));
   const containers: DataContainer[] = [...r.composites].map(([id, c]) => {
     const label = c.label ?? id;
+    const own = r.styles.colorsOf(id, false);
+    const colors = own !== undefined ? { colors: own } : {};
     if (c.lanes.length === 0) {
       const members = r.membership.members(id);
-      return { id, role: 'container', label, ...(members.length > 0 ? { members } : {}) };
+      return { id, role: 'container', label, ...(members.length > 0 ? { members } : {}), ...colors };
     }
     const lanes = c.lanes.map((lane) => {
       const members = r.membership.members(lane);
       return { id: lane, ...(members.length > 0 ? { members } : {}) };
     });
-    return { id, role: 'pool', label, axis: 'y', lanes };
+    return { id, role: 'pool', label, axis: 'y', lanes, ...colors };
   });
   const name = readPageName(source, r.warnings);
   const page = graphPage({

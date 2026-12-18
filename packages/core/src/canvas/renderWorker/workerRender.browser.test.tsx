@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import {
   SceneViewCanvas, asNodeId, createScene, scenePickIds, startSceneRenderWorker,
-  type FollowedClock, type WorkerCanvasHandle,
+  type FollowedClock, type WorkerCanvasHandle, type WorkerTileOptions,
 } from '@weasel-js/core';
 import { createClock } from '@weasel-js/clock';
 import { bitmapSrc } from '@weasel-js/renderer';
@@ -63,9 +63,10 @@ interface MountOptions {
   /** Data for the two nodes, `a` at the left and `b` at the right. */
   a?: Data;
   b?: Data;
+  tiles?: Record<string, WorkerTileOptions>;
 }
 
-function mount({ alphaFor, clock, a = solid('#ff0000'), b = solid('#00ff00') }: MountOptions = {}) {
+function mount({ alphaFor, clock, tiles, a = solid('#ff0000'), b = solid('#00ff00') }: MountOptions = {}) {
   const scene = createScene<Data, 'main', Pose>({
     systemLayers: [{ id: 'main' }],
     initial: [
@@ -85,13 +86,29 @@ function mount({ alphaFor, clock, a = solid('#ff0000'), b = solid('#00ff00') }: 
   document.body.appendChild(host);
   root = createRoot(host);
   flushSync(() => root!.render(createElement(StrictMode, null, createElement(SceneViewCanvas<Data, 'main', Pose>, {
-    scene, view: VIEW, width: 100, height: 50, dpr: 1, worker: start, workerRef: handle, alphaFor, clock,
+    scene, view: VIEW, width: 100, height: 50, dpr: 1, worker: start, workerRef: handle, alphaFor, clock, tiles,
   }))));
   return { scene, sent, handle, canvas: host.querySelector('canvas')! };
 }
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-const FRAME_KEYS = new Set(['type', 'id', 'scene', 'overrides', 'view', 'size', 'layers', 'cull', 'lod', 'extraCommands', 'scroll', 'alpha', 'at', 'resumed', 'animations']);
+const FRAME_KEYS = new Set(['type', 'id', 'scene', 'overrides', 'view', 'size', 'layers', 'cull', 'lod', 'tiles', 'tileBudget', 'extraCommands', 'scroll', 'alpha', 'at', 'resumed', 'animations']);
+
+describe('a tiled layer of a scene view painted by a worker', () => {
+  it('shows what it would live, and an edit, from tiles the worker bakes itself', async () => {
+    const { scene, sent, handle } = mount({ tiles: { main: { tilePx: 64, fadeMs: 0 } } });
+    expect(await until(handle.current!, 25, 25, [255, 0, 0])).toEqual([255, 0, 0, 255]);
+    expect(await until(handle.current!, 75, 25, [0, 255, 0])).toEqual([0, 255, 0, 255]);
+    scene.update(asNodeId('b'), { data: solid('#0000ff') });
+    expect(await until(handle.current!, 75, 25, [0, 0, 255])).toEqual([0, 0, 255, 255]);
+    // Past the edit's rebake and its fade, the frames the tiles asked for end.
+    for (let i = 0; i < 60; i++) await frame();
+    const settled = sent.length;
+    for (let i = 0; i < 10; i++) await frame();
+    expect(sent.length).toBe(settled);
+    expect(sent.filter((m) => (m as { tiles?: unknown }).tiles)).toHaveLength(1);
+  });
+});
 
 describe('a scene view painted by a worker', () => {
   it('draws into the transferred canvas, and the page sends only what changed', async () => {

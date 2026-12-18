@@ -39,6 +39,36 @@ function selectionsOnWay(undoStack: Entry[], redoStack: Entry[], n: number): () 
   });
 }
 
+/** After a step over the `ran` half of a coalesced entry, hand what each op's owner remembers of it to the op that
+ *  stands for the same edit in the `next` half. An op both halves hold needs none. `paired` halves match by index;
+ *  others by coalesce key, a repeated one in order, since a batch may list its keys in another order than the one it
+ *  replaced. */
+function passMemory(ran: readonly Op[], next: readonly Op[], paired: boolean): void {
+  if (paired) {
+    for (let i = 0; i < ran.length; i++) {
+      const from = ran[i]!.replayMemory;
+      if (from === undefined) continue;
+      const to = next[i]!.replayMemory;
+      if (to !== undefined && to !== from) from.pass(to);
+    }
+    return;
+  }
+  if (!ran.some((op) => op.replayMemory !== undefined)) return;
+  const held = new Set(ran), both = new Set(next);
+  const waiting = new Map<string, Op[]>();
+  for (const op of next) {
+    if (op.coalesceKey === undefined || held.has(op)) continue;
+    const same = waiting.get(op.coalesceKey);
+    if (same) same.push(op);
+    else waiting.set(op.coalesceKey, [op]);
+  }
+  for (const op of ran) {
+    if (op.coalesceKey === undefined || both.has(op)) continue;
+    const to = waiting.get(op.coalesceKey)?.shift()?.replayMemory;
+    if (to !== undefined) op.replayMemory?.pass(to);
+  }
+}
+
 export function createWalk(env: WalkEnv) {
   const { undoStack, redoStack, selection, applyAllOrNothing } = env;
 
@@ -57,6 +87,7 @@ export function createWalk(env: WalkEnv) {
   function aligned(entry: Entry): boolean {
     const { forwardOps, baseOps } = entry;
     if (forwardOps.length !== baseOps.length) return false;
+    if (baseOps.length === 1) return forwardOps[0]!.coalesceKey === baseOps[0]!.coalesceKey;
     const keys = new Set<string | undefined>();
     for (let i = 0; i < baseOps.length; i++) {
       const key = baseOps[i]!.coalesceKey;
@@ -71,9 +102,11 @@ export function createWalk(env: WalkEnv) {
     const leaving = readSelection();
     const coalesced = entry.forwardOps !== entry.baseOps;
     const inverses = invertEntry(entry);
-    applyAllOrNothing(inverses, !coalesced ? undefined : aligned(entry)
+    const paired = coalesced && aligned(entry);
+    applyAllOrNothing(inverses, !coalesced ? undefined : paired
       ? { twins: [...entry.forwardOps].reverse(), inverted: false }
       : { from: [...entry.baseOps].reverse(), other: entry.forwardOps, inverted: false });
+    if (coalesced) passMemory(entry.baseOps, entry.forwardOps, paired);
     if (leaving) entry.selectionAfter = leaving;
     return inverses;
   }
@@ -82,9 +115,11 @@ export function createWalk(env: WalkEnv) {
   function stepForward(entry: Entry): void {
     const leaving = readSelection();
     const coalesced = entry.forwardOps !== entry.baseOps;
-    applyAllOrNothing(entry.forwardOps, !coalesced ? undefined : aligned(entry)
+    const paired = coalesced && aligned(entry);
+    applyAllOrNothing(entry.forwardOps, !coalesced ? undefined : paired
       ? { twins: entry.baseOps, inverted: true }
       : { from: entry.forwardOps, other: [...entry.baseOps].reverse(), inverted: true });
+    if (coalesced) passMemory(entry.forwardOps, entry.baseOps, paired);
     if (leaving) entry.selectionBefore = leaving;
   }
 

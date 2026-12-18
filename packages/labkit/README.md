@@ -119,6 +119,21 @@ import { labRoutes } from '@weasel-js/labkit/vite';
 export default defineConfig({ plugins: [react(), labRoutes()] });
 ```
 
+### Editing under a running lab
+
+An edit to a file that exports more than components, as an instrument's does, is
+one Vite can't hot-swap, so it reloads the page and every trial's clock and view
+start again. `labStale()` in the Vite config keeps the page: the lab shows a toast
+saying a new version is available, with a Reload button, and goes on running the
+old one until you press it. Styles and components still update in place, and a
+restart of the dev server still reloads.
+
+```ts
+import { labStale } from '@weasel-js/labkit/vite';
+
+export default defineConfig({ plugins: [react(), labStale()] });
+```
+
 ### Presenting a lab
 
 `<Lab present>` shows one trial and nothing else — no lab chrome, no trial
@@ -358,17 +373,29 @@ A mark's position is stored as fractions of its target's `content` box, so it
 stays on the same feature when the picture is rendered at a different size.
 `positionDependsOn` names the config keys that move the picture; labkit
 snapshots their values beside each mark, and a mark whose values have since
-changed draws dashed and reports `isStale`. `meaning.statuses` is the optional
+changed draws dashed and reports `isStale`. A picture that also moves with the
+instrument's state hands those values over as `positionValues: { box: state.box }`,
+and they are kept and compared the same way. `meaning.statuses` is the optional
 vocabulary a mark can be labeled with — a status carries its own color, which
 the mark on the canvas follows.
 
 `targets` is declared once per instrument and called for each trial, on every
-render of it, with the asking trial as its third argument: `targets(state, config, trial)`. `trial.id`
-is the id `useTileId` scopes a surface tile under, so a consumer holding its own
-per-trial refs keys them by it and hands back the ones this trial owns; a
+render of it, with the asking trial as its third argument: `targets(state, config, trial)`. A
 module-level ref like the one above is one ref shared by every trial of the
-instrument, which only shows once a second trial is open. `trial.view` is that
-trial's camera.
+instrument, which only shows once a second trial is open. An instrument that can
+be open twice makes a ref per trial with `perTrial`, and both `render` and
+`targets` ask it for theirs:
+
+```tsx
+const paneFor = perTrial(() => createRef<HTMLDivElement>());
+// render: (ctx) => <div ref={paneFor(ctx.trial)}>…</div>
+// targets: (_state, _config, trial) => [{ id: 'pane', ref: paneFor(trial), content }]
+```
+
+`perTrial` goes by `trial.mount`, which stands for one mounting of the trial.
+`trial.id` is the stored trial's, and the id `useTileId` scopes a surface tile
+under; two labs open on one stored lab share it. `trial.view` is that trial's
+camera.
 
 Marks live in the trial's record and survive a reload. An instrument that would
 rather keep them in a format it already owns declares `annotations.storage` with
@@ -389,6 +416,14 @@ A panel that opens a card for the clicked mark subscribes and re-reads it.
 
 It also carries `get`, `hitTest`, `within`, `add`, `update`, `setMeta`,
 `remove`, `undo`/`redo` and `capture`.
+
+An instrument that declares `canvas` takes marks on it with no element, camera or
+base of its own: `canvas` is the part of its world marks are placed in and an
+export shows, and `ground` the color an export lays under the layers.
+
+```tsx
+targets: () => [{ id: 'picture', canvas: { x: 0, y: 0, width: 460, height: 340 }, ground: '#161b22' }]
+```
 
 **Export.** A target declaring `base()` hands over the picture underneath its
 marks — SVG markup, an image `src` or a canvas — and
@@ -747,7 +782,7 @@ directly. Several expose more than the root does, `/state` most of all.
 | `/undo` | The `undo` capability's type |
 | `/dragdrop` | `<Palette>`, `<DragGhost>`, `useDragDrop`. Not in the root barrel |
 | `/weasel-canvas` | Scene-view and minimap passthroughs from `@weasel-js/core` and `@weasel-js/minimap`. Not in the root barrel |
-| `/vite` | `labRoutes()`, the Vite plugin serving each page at its URL without `.html`. Node only, and needs `vite` installed |
+| `/vite` | Vite plugins: `labRoutes()` serves each page at its URL without `.html`, and `labStale()` keeps a lab running through an edit that would reload it. Node only, and needs `vite` installed |
 
 ## Development
 

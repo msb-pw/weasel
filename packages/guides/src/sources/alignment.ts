@@ -34,15 +34,15 @@ function indexLines(lines: readonly Guide[]): LineIndex {
   return { x: sorted.filter((g) => g.axis === 'x'), y: sorted.filter((g) => g.axis === 'y') };
 }
 
-function* inReach(lines: readonly Guide[], v: number, reach: number): Generator<Guide> {
+function* between(lines: readonly Guide[], min: number, max: number): Generator<Guide> {
   let lo = 0;
   let hi = lines.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (lines[mid].offset < v - reach) lo = mid + 1;
+    if (lines[mid].offset < min) lo = mid + 1;
     else hi = mid;
   }
-  for (let i = lo; i < lines.length && lines[i].offset <= v + reach; i++) yield lines[i];
+  for (let i = lo; i < lines.length && lines[i].offset <= max; i++) yield lines[i];
 }
 
 const cross = (a: Axis): Axis => (a === 'x' ? 'y' : 'x');
@@ -80,14 +80,14 @@ export function alignmentSnapSource(opts: AlignmentSnapSourceOptions = {}): Snap
     *collect(q) {
       const indexes = linesFor(q);
       if (indexes.length === 0) return;
-      const reach = q.reachWorld(q.reachPx);
       // A resize offers its dragged corner as pointer and as box; the box's
       // probes are the ones whose marks span it.
       const probes = q.probes.some((p) => p.role === 'box') ? q.probes.filter((p) => p.role === 'box') : q.probes;
       for (const p of probes) {
+        const { min, max } = q.reachBounds(p);
         for (const axis of ['x', 'y'] as const) {
           for (const index of indexes) {
-            for (const g of inReach(index[axis], p.at[axis], reach)) {
+            for (const g of between(index[axis], min[axis], max[axis])) {
               yield {
                 probe: p.id,
                 locus: axisLine(axis, g.offset, p.at),

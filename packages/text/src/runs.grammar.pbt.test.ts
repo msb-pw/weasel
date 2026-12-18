@@ -35,15 +35,25 @@ const styledRuns = fc.array(fc.record({
   return run;
 }));
 
-const same = (a: ReadonlySet<RunFlag>, b: readonly RunFlag[]) => a.size === b.length && b.every((f) => a.has(f));
+const onOf = (r: StyledRun): RunFlag[] => FLAGS.filter((f) => r[f]);
 
-/** The flags of `run` the grammar can write: all of them where one marker says exactly those, else the ones
- *  a marker says alone. */
-function writable(run: StyledRun, g: RunGrammar): Set<RunFlag> {
-  const on = new Set(FLAGS.filter((f) => run[f] && g.markers.some((m) => m.flags.includes(f))));
-  if (g.markers.some((m) => same(on, m.flags))) return on;
-  return new Set([...on].filter((f) => g.markers.some((m) => m.flags.length === 1 && m.flags[0] === f)));
+/** Every set of flags some run of `g`'s markers leaves on, each marker toggling its own. */
+function reachable(g: RunGrammar): RunFlag[][] {
+  let sets = new Map<string, RunFlag[]>([['', []]]);
+  for (const m of g.markers) {
+    const next = new Map(sets);
+    for (const s of sets.values()) {
+      const on = FLAGS.filter((f) => s.includes(f) !== m.flags.includes(f));
+      next.set(on.join('+'), on);
+    }
+    sets = next;
+  }
+  return [...sets.values()];
 }
+
+/** The most of `on` a run can wear in a grammar that reaches `sets`, gaining no other flag. */
+const mostWorn = (on: readonly RunFlag[], sets: readonly RunFlag[][]): number =>
+  Math.max(...sets.filter((s) => s.every((f) => on.includes(f))).map((s) => s.length));
 
 /** Whether two markers written back to back on one delimiter read as the pair: the greedy split of their
  *  joined delimiter run toggles the same flags they do. */
@@ -71,27 +81,30 @@ function fusesCleanly(g: RunGrammar): boolean {
   return true;
 }
 
-/** Per UTF-16 unit, its flags joined. */
-function perUnit(rs: readonly StyledRun[], pick: (r: StyledRun) => Iterable<RunFlag>): string[] {
-  const out: string[] = [];
-  for (const r of rs) {
-    const on = [...pick(r)].sort().join('+');
-    for (let k = 0; k < r.text.length; k++) out.push(on);
-  }
-  return out;
+/** The flags each UTF-16 unit of the runs' text has on. */
+function perUnit(rs: readonly StyledRun[]): RunFlag[][] {
+  return rs.flatMap((r) => Array.from({ length: r.text.length }, () => onOf(r)));
 }
 
 describe('run grammar under any grammar, property', () => {
-  it('reads back the text and every flag it can spell, in any grammar whose markers fuse cleanly', () => {
+  it('reads back the text and as many of each run\'s flags as markers reach, in any grammar whose markers fuse cleanly', () => {
     const t = tally();
     fc.assert(fc.property(grammar.filter(fusesCleanly), styledRuns, (g, rs) => {
       const md = runsToMarkdown(rs, g);
       const back = markdownToRuns(md, g);
       expect(runsToPlainText(back), md).toBe(runsToPlainText(rs));
-      expect(perUnit(back, (r) => FLAGS.filter((f) => r[f])), md).toEqual(perUnit(rs, (r) => writable(r, g)));
-      if (new Set(perUnit(rs, (r) => writable(r, g))).size > 1) t.count('mixed');
+      const sets = reachable(g);
+      const got = perUnit(back);
+      const on = perUnit(rs);
+      got.forEach((worn, k) => {
+        expect(on[k], md).toEqual(expect.arrayContaining(worn));
+        expect(worn.length, md).toBe(mostWorn(on[k]!, sets));
+      });
+      if (new Set(got.map(String)).size > 1) t.count('mixed');
+      if (got.some((worn) => worn.length > 0 && !g.markers.some((m) => m.flags.every((f) => worn.includes(f))))) t.count('only by combining');
     }), runs(RUNS));
     t.atLeast('mixed', 80);
+    t.atLeast('only by combining', 5);
   });
 
   it('never reads back a flag a run lacks, in any grammar, and keeps the text', () => {
@@ -100,11 +113,10 @@ describe('run grammar under any grammar, property', () => {
       const md = runsToMarkdown(rs, g);
       const back = markdownToRuns(md, g);
       expect(runsToPlainText(back), md).toBe(runsToPlainText(rs));
-      const want = perUnit(rs, (r) => writable(r, g));
-      perUnit(back, (r) => FLAGS.filter((f) => r[f])).forEach((got, k) => {
-        for (const f of got.split('+').filter(Boolean)) expect(want[k]!.split('+'), md).toContain(f);
-      });
-      if (!fusesCleanly(g) && new Set(want).size > 1) t.count('ambiguous');
+      const on = perUnit(rs);
+      const got = perUnit(back);
+      got.forEach((worn, k) => expect(on[k], md).toEqual(expect.arrayContaining(worn)));
+      if (!fusesCleanly(g) && new Set(got.map(String)).size > 1) t.count('ambiguous');
     }), runs(RUNS));
     t.atLeast('ambiguous', 40);
   });

@@ -1,7 +1,7 @@
 import { clamp, maxOf, type Rect } from '@weasel-js/geom';
 import {
-  collapseLabelWhitespace, centeredBaseline, envFontWeight, envNumber, envFamily, envPx,
-  type Constraints, type FontSpec, type MeasureEnv, type Measured,
+  collapseLabelWhitespace, centeredBaseline, envFontWeight, envNumber, envFamily, envPx, mirrorRect,
+  type Constraints, type FontSpec, type InlineDirection, type MeasureEnv, type Measured,
 } from './measure';
 
 /** A menu panel's narrowest width, its border included: ui's `Menu.module.css` `.panel { min-width: 180px }`. */
@@ -15,6 +15,8 @@ export const MENU_CARET_SIZE = 10;
 
 /** A menu panel's sizes in px, read from its theme. */
 export interface MenuPanelMetrics {
+  /** The side a row starts on: `'rtl'` puts its icon at the right and its trailing column at the left. */
+  readonly direction: InlineDirection;
   /** Every row but a separator. */
   readonly rowHeight: number;
   /** The panel's border and padding, on every side: where a row's highlight and a separator's line start. */
@@ -45,6 +47,7 @@ export function menuPanelMetrics(env: MeasureEnv): MenuPanelMetrics {
   const size = envPx(env, '--wzl-font-size');
   const font = { family: envFamily(env), size, weight: envFontWeight(env, '--wzl-font-weight-normal', 300) };
   return {
+    direction: env.direction?.() ?? 'ltr',
     rowHeight: envPx(env, '--wzl-control-h-sm'),
     inset,
     padX: inset + envPx(env, '--wzl-space-2'),
@@ -107,7 +110,8 @@ export function menuRowAtY(spans: readonly { y: number; h: number }[], y: number
 /**
  * A menu panel's box: rows a small control tall, a separator its rule and the space around it, padded by the
  * panel's inset; as wide as its widest row's icon, label, and trailing columns with their gaps, never under
- * {@link MENU_MIN_WIDTH}, and held to `c`. Every row keeps both gaps, the DOM row being a three-track grid.
+ * {@link MENU_MIN_WIDTH}, and held to `c`. Every row keeps both gaps, the DOM row being a three-track grid, whose
+ * first track is at the right where the env reads right to left.
  */
 export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: MeasureEnv): Measured<MenuPanelLayout> {
   const m = menuPanelMetrics(env);
@@ -124,6 +128,8 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
   const last = spans.at(-1);
   const height = clamp((last ? last.y + last.h : m.padY) + m.padY, c.minHeight, c.maxHeight);
 
+  const rtl = m.direction === 'rtl';
+  const placed = (r: Rect): Rect => (rtl ? mirrorRect(r, width) : r);
   const rows = face.rows.map((r, i): MenuRowBox => {
     const { y, h } = spans[i]!;
     const rect = { x: m.inset, y, width: Math.max(0, width - m.inset * 2), height: h };
@@ -136,7 +142,7 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
     const labelX = m.padX + m.iconSize + m.gap;
     const label = { x: labelX, y: y + (h - m.lineHeight) / 2, width: Math.max(0, right - tw - m.gap - labelX), height: m.lineHeight };
     const trailing = r.trailing === undefined ? undefined : { x: right - tw, y, width: tw, height: h };
-    return { kind: 'row', rect, icon, label, ...(trailing ? { trailing } : {}) };
+    return { kind: 'row', rect, icon: placed(icon), label: placed(label), ...(trailing ? { trailing: placed(trailing) } : {}) };
   });
   const first = face.rows.findIndex((r) => r.kind === 'row');
   const firstRow = face.rows[first];

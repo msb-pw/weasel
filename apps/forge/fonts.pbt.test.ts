@@ -10,7 +10,8 @@ import { weaselTheme } from '@weasel-js/theme';
 import { FONT_GLOBALS, fontRule, fontTheme } from './fonts';
 import { resolveMode } from './mode';
 
-const RUNS = Number(globalThis.process?.env?.WEASEL_PBT_RUNS) > 0 ? Number(process.env.WEASEL_PBT_RUNS) : 200;
+const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
+const RUNS = Number.isSafeInteger(DEEP) && DEEP > 0 ? DEEP : 200;
 const PROTO = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf'];
 
 const family = fc.constantFrom('oswald', 'helvetica', 'inter', 'mono', 'theme', 'nope', '', ...PROTO);

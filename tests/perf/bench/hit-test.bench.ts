@@ -17,8 +17,9 @@ import { pickWalk, scenePickSource } from 'canvas/pickWalk';
 import { scenePickIndex } from 'canvas/pickIndex/scenePickIndex';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';
 import { aabbOfPose } from 'canvas/SceneCanvas/poseGeometry';
-import type { Scene } from 'core/scene/types';
-import { pathContainsPoint } from '@weasel-js/geom';
+import { createScene } from 'core/scene/scene';
+import type { RectPose, Scene } from 'core/scene/types';
+import { pathContainsPoint, translate, type Affine } from '@weasel-js/geom';
 import { curvyPath, polygonPath, scatterScene } from './fixtures';
 
 const NODE_COUNTS = [100, 1000, 10000];
@@ -187,6 +188,35 @@ group('area pick after every pose change (25% query rect), 10000 nodes', (bench)
     bench(indexed ? 'indexed' : 'full walk', () => {
       scene.setPose(id, { x: i++ % 100, y: 0, width: 40, height: 40 });
       pickWalk(src(), query);
+    });
+  }
+});
+
+/** 100 rects of 10 at a pitch of 20 in one group, which draws them 64 times over at a pitch of 250. */
+function copiedScene() {
+  const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const copies: Affine[] = Array.from({ length: 64 }, (_, k) => translate(250 * ((k + 1) % 13), 250 * Math.floor((k + 1) / 13)));
+  const parent = scene.add({
+    kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 200, height: 200 }, data: null,
+    copiesFromPose: () => copies, clipFromPose: () => null,
+  });
+  for (let i = 0; i < 100; i++) {
+    scene.add({
+      kind: 'mark', layer: 'main', parent, pose: { x: 20 * (i % 10), y: 20 * Math.floor(i / 10), width: 10, height: 10 },
+      data: { shape: 'rect', fill: { paint: { kind: 'solid', color: '#336699' } } },
+    });
+  }
+  return scene;
+}
+
+group('point pick under 64 copies, 100 nodes', (bench) => {
+  const scene = asAny(copiedScene());
+  const at = scenePointQuery<unknown>(AUTO_POSE_DESCRIPTOR, true, 4);
+  for (const { label, x, y } of [{ label: 'on a copy', x: 250 * 7 + 105, y: 250 * 2 + 105 }, { label: 'on the original', x: 105, y: 105 }]) {
+    const query = at(x, y, { x: 1, y: 1 });
+    const hits = pickWalk(scenePickSource(scene), query).length;
+    bench(`${label} (${hits} hits)`, () => {
+      pickWalk(scenePickSource(scene, { index: { descriptor: AUTO_POSE_DESCRIPTOR } }), query);
     });
   }
 });

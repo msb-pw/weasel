@@ -1,6 +1,6 @@
 import {
-  AUTO_POSE_DESCRIPTOR, composesFrames, framedBounds, heldInFrame, poseDescriptorForNode, rebaseLocalPose, scenePoseAdapter,
-  worldPoseOf, type AnyScene, type NodeId,
+  AUTO_POSE_DESCRIPTOR, composesFrames, DRAWS_CHILDREN, DRAWS_SELF, framedBounds, heldInFrame, nodeGates, ownCopiesOf, poseDescriptorForNode,
+  rebaseLocalPose, scenePoseAdapter, worldPoseOf, type AnyScene, type NodeGates, type NodeId,
 } from '@weasel-js/core';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { multiply, poseFrameOf, transformPoint, type Affine, type Point } from '@weasel-js/geom';
@@ -114,20 +114,21 @@ const MAX_COMPOSED = MAX_WALLPAPER_COPIES + 1;
 
 /**
  * How far from `center`, a shown world point, anything inside `id` draws: the farthest corner of
- * any shown descendant's drawn box, rotation included, and of every copy a group nested inside draws.
+ * the drawn box of anything under `id` that draws, rotation included, and of every copy a group nested inside draws.
  * The copies `id` itself draws turn and reflect about `center`, so they reach no further, unless the frame it draws
  * in stretches one way more than another, when they are measured too.
  * Exact while nested groups' copies compose to at most {@link MAX_COMPOSED}; past that, a bound no nearer.
  */
 export function reachFrom(scene: AnyScene, id: NodeId, center: Point): number {
   const node = scene.get(id);
+  const gates = nodeGates(scene);
+  if (!node || (gates.parts(node) & DRAWS_CHILDREN) === 0) return 0;
   const shown = worldPoseOf(scene, id, 'shown');
   const frame = poseFrameOf(shown);
-  const own = node?.kind === 'group' && node.copiesFromPose && frame !== null && !isConformal(frame)
-    ? node.copiesFromPose(shown, node) ?? [] : [];
-  if (own.length === 0) return reachUnder(scene, id, center, [IDENTITY]);
-  if (own.length + 1 <= MAX_COMPOSED) return reachUnder(scene, id, center, [IDENTITY, ...own]);
-  return reachThrough([IDENTITY, ...own], center, reachUnder(scene, id, center, [IDENTITY]));
+  const own = frame !== null && !isConformal(frame) ? ownCopiesOf<unknown>(node, shown) : [];
+  if (own.length === 0) return reachUnder(scene, gates, id, center, [IDENTITY]);
+  if (own.length + 1 <= MAX_COMPOSED) return reachUnder(scene, gates, id, center, [IDENTITY, ...own]);
+  return reachThrough([IDENTITY, ...own], center, reachUnder(scene, gates, id, center, [IDENTITY]));
 }
 
 /** Whether `m`'s linear part keeps angles: a turn or a mirror, scaled the same every way. */
@@ -138,29 +139,36 @@ function isConformal(m: Affine): boolean {
 }
 
 /** {@link reachFrom} for what `at` holds, each point drawn through every one of `copies`. */
-function reachUnder(scene: AnyScene, at: NodeId, center: Point, copies: readonly Affine[]): number {
+function reachUnder(scene: AnyScene, gates: NodeGates, at: NodeId, center: Point, copies: readonly Affine[]): number {
   let reach = 0;
   for (const c of scene.childrenOf(at)) {
     const node = scene.get(c);
-    // A hidden node draws nothing, nor anything under it, so it needs no room.
-    if (!node || scene.isHidden(c)) continue;
+    const parts = node === undefined ? 0 : gates.parts(node);
+    if (!node || parts === 0) continue;
     const shown = worldPoseOf(scene, c, 'shown');
-    const b = framedBounds(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node));
-    const frame = poseFrameOf(b);
-    // The box's own corners, through the frame it draws in, rather than the corners of an upright box around it.
-    const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]
-      .map(([x, y]) => (frame ? transformPoint(frame, x!, y!) : [x!, y!]));
-    for (const m of copies) {
-      for (const [x, y] of corners) {
-        const [px, py] = transformPoint(m, x!, y!);
-        reach = finiteMax(reach, Math.hypot(px - center.x, py - center.y));
-      }
-    }
-    const own = node.kind === 'group' && node.copiesFromPose ? node.copiesFromPose(shown, node) ?? [] : [];
-    if (own.length === 0) reach = finiteMax(reach, reachUnder(scene, c, center, copies));
+    if ((parts & DRAWS_SELF) !== 0) reach = finiteMax(reach, reachOfBox(framedBounds(shown, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node)), center, copies));
+    if ((parts & DRAWS_CHILDREN) === 0) continue;
+    const own = ownCopiesOf<unknown>(node, shown);
+    if (own.length === 0) reach = finiteMax(reach, reachUnder(scene, gates, c, center, copies));
     else if (copies.length * (own.length + 1) <= MAX_COMPOSED) {
-      reach = finiteMax(reach, reachUnder(scene, c, center, copies.flatMap((m) => [m, ...own.map((k) => multiply(m, k))])));
-    } else reach = finiteMax(reach, reachThrough(copies, center, reachUnder(scene, c, center, [IDENTITY, ...own])));
+      reach = finiteMax(reach, reachUnder(scene, gates, c, center, copies.flatMap((m) => [m, ...own.map((k) => multiply(m, k))])));
+    } else reach = finiteMax(reach, reachThrough(copies, center, reachUnder(scene, gates, c, center, [IDENTITY, ...own])));
+  }
+  return reach;
+}
+
+/** The farthest from `center` a corner of `b` is drawn, through any of `copies`. */
+function reachOfBox(b: ReturnType<typeof framedBounds>, center: Point, copies: readonly Affine[]): number {
+  let reach = 0;
+  const frame = poseFrameOf(b);
+  // The box's own corners, through the frame it draws in, rather than the corners of an upright box around it.
+  const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]
+    .map(([x, y]) => (frame ? transformPoint(frame, x!, y!) : [x!, y!]));
+  for (const m of copies) {
+    for (const [x, y] of corners) {
+      const [px, py] = transformPoint(m, x!, y!);
+      reach = finiteMax(reach, Math.hypot(px - center.x, py - center.y));
+    }
   }
   return reach;
 }

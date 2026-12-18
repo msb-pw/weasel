@@ -139,7 +139,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `defaultActiveTool` | `string` | `'select'` when registered | The initial active tool. |
 | `toolOptions` | `SceneCanvasToolOptions` | | Options per offered tool; packages add keys by declaration merging. |
 | `toolOptionValues` | `ToolOptionValues` | an in-memory store | Where tools' option values live, published as the `toolOptionValues` dep. |
-| `onToolsCreated` | `(tools: ToolsApi) => void` | | Called whenever the tools' identity changes. |
+| `onToolsCreated` | `(tools: ToolsApi, presetEntries: readonly Contribution[]) => void` | | Called whenever the tools' identity changes, or what the presets' entries beside them bind does. |
 | `ambient` | `readonly SurfaceContribution[]` | | Always-on contributions, installed and removed with the list. |
 | `versionCheck` | `'warn' | 'strict' | 'off'` | `'warn'` | What an entry's unmet `requires` does. |
 | `actions` | `ActionsProp` | | Replace, add, or mute whole action descriptors; `null` mutes the kit's defaults. |

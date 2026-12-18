@@ -69,10 +69,10 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
-    "@babel/parser": "^8.0.6",
-    "@testing-library/dom": "^10.4.0",
-    "@testing-library/user-event": "^14.6.1",
-    "@vitest/expect": "^5.0.2",
+    "@babel/parser": "^8.1.8",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/user-event": "^14.6.15",
+    "@vitest/expect": "^5.1.2",
     "@weasel-js/clock": "2.1.0",
     "@weasel-js/devtools": "2.1.0",
     "@weasel-js/geom": "2.1.0",
@@ -86,12 +86,12 @@
     "@weasel-js/theme": "2.1.0",
     "@weasel-js/ui": "2.1.0",
     "@weasel-js/ui-canvas": "2.1.0",
-    "axe-core": "^4.13.0",
-    "chai": "^6.2.2",
+    "axe-core": "^4.14.1",
+    "chai": "^6.3.0",
     "typescript": "~6.0.2"
   },
   "devDependencies": {
-    "@babel/types": "^8.0.6"
+    "@babel/types": "^8.1.8"
   },
   "peerDependencies": {
     "@weasel-js/core": "2.1.0",

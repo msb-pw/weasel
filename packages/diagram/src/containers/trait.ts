@@ -32,6 +32,9 @@ export interface DiagramContainer {
   /** The room a fitted container keeps around what it holds, header included. Default its header and
    *  `DEFAULT_CLUSTER_INSET` all round. */
   inset?: ClusterInset;
+  /** The size it was built at where its data set none: a pool's or an empty container's, or a lane's along its pool's
+   *  stack. While its box keeps that size, nobody has set one ({@link keepsLaidOutSize}). */
+  laidOut?: { width?: number; height?: number };
   /** A container whose members are reordered along this axis (`DataContainer.reorder`). */
   reorder?: 'x' | 'y';
 }
@@ -57,6 +60,10 @@ export function laneOutlineOf(node: { data: unknown }): Outline | undefined {
   if (diagramContainerOf(node)?.role !== 'lane') return undefined;
   return traitOf(node)?.outline as Outline | undefined;
 }
+
+/** Whether a region standing at `pose` still has the size its build gave it, rather than one somebody set. */
+export const keepsLaidOutSize = ({ laidOut }: DiagramContainer, pose: { width: number; height: number }): boolean =>
+  laidOut !== undefined && (laidOut.width ?? pose.width) === pose.width && (laidOut.height ?? pose.height) === pose.height;
 
 /** Whether `c` is a container whose box is fitted to its members, which a layout keeps as a cluster. */
 export const isFittedContainer = (c: DiagramContainer): boolean => c.role === 'container' && c.fitted === true;

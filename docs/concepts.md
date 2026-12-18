@@ -325,7 +325,7 @@ back an entry the table dropped when its node went, so a node deleted and
 restored mid-gesture is shown again on the next frame.
 `publishPreviews(scene, dispatcher)`, which `<SceneCanvas>` calls, is one: it shows
 every in-flight handle's `previewPose` and `previewData` (except a
-`previewHidesSource: false` handle's), so whatever derives from a node an anchor
+`previewHidesSource: false` handle's), and the nodes its `previewAdds` would add, so whatever derives from a node an anchor
 drag or a paint scrub is changing follows it each frame, and releases them once the
 handle's `onEnd` has committed. Previewed data is shown as the fields it changes
 from what the node stored when its preview began, laid over what it stores now, so
@@ -646,6 +646,7 @@ interface OngoingHandle {
   previewIds?(): Iterable<string> | null;   // displaced nodes → preview-ghost layer
   previewPose?(id): unknown | null;         // absent: the node's effective pose
   previewData?(id): unknown | null;         // for data-space edits (anchor drag)
+  previewAdds?(): Iterable<ProposedNode> | null;  // nodes the commit would add
   previewHidesSource?: boolean;             // false for clone: original stays put
   overlay?(): OngoingOverlay | readonly OngoingOverlay[] | null;  // non-ghost chrome (marquee rect, lasso polyline)
 }
@@ -1027,6 +1028,8 @@ none of these has one rung and draws as before.
 |---|---|
 | `kit:text` (text-tools) | `none` below 3 px of font size, `greek` gray bars per line to 6 px, glyphs from there; `{ px }` text stays full |
 | a group under `collapseBelowPx` | its box in place of its subtree, which the walk does not visit |
+| a diagram's container, pool or lane, and a body whose first row is a header | nothing below 4 px of its longest side, its box to 24, its outline with its header and title to 80, what it holds from there; a body with no header row always draws in full, and connectors keep the routes they have |
+| an xychart's root (`registerPlotShape`, which `PlotView` calls) | while its values stand closer than 2 px, a summary in place of their marks: values binned along the category axis, each bin a band from its least to its greatest (a bar's from its baseline) and their mean, drawn solid (bars) or as a line. The title, the axes and a selected mark stay; a press lands on the chart and its handles are off. Other kinds of chart draw every mark |
 
 **Picking a rung.** `buildSceneTree` asks its `LodWalk` for each node it visits, after the visibility
 index admits it and before its painter runs, and hands the rung to `drawOne` as `ctx.rung`. The size is
@@ -1037,16 +1040,42 @@ on a threshold does not flicker. A rung that skips children stops the descent, s
 costs one visit however large its subtree: the index prunes what is off screen, this prunes what is
 too small.
 
+A rung that skips children can keep some (`Rung.keeps`), as a container drawn as its header keeps its title: the
+walk visits those alone, at their own rungs, and they are part of the node to a pick, a snap and an id frame. It is
+told what is selected in the view. A rung that works something out for its node keeps it by `ctx.viewKey`, the view's own
+object: the plot's summary keeps two bin sizes per plot and view, each a power of two in the plot's units.
+
+An affordance asks `ChromeState.drawnNow()` before offering a node: it answers `null` for one the view does not draw.
+
 **State.** Hysteresis needs what each node showed last frame, which differs per view, so a
 `LodState` belongs to the view: `<SceneCanvas>` holds one, its scene layers write it (one map per scene
-layer, replaced whole by each walk, so it holds at most what the last frame visited) and its point pick
-reads it. A render with no state (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes
-the rung each size reaches, which is deterministic for a scale.
+layer, replaced whole by each walk, so it holds at most what the last frame visited) and its point pick,
+marquee and lasso read it. `<SceneViewCanvas lod>` holds one too, or writes the `lodState` it is given, for a pick
+over that view. A render worker keeps its view's, and sends the page the nodes whose rung enters or leaves one that
+skips children, with the frame that changed them (`workerRef`'s `lodSkips()`); `rungsNow` lays those over the sizes the
+page works out, so a pick there agrees with the worker inside the hysteresis band too. A render with no state
+(`buildSceneViewCommands` without one, `renderSceneToPixels`) takes the rung each size reaches, which is
+deterministic for a scale.
+
+**In 3D** the size on screen depends on where a node is: `drawnNodes3d` (kernel3d) measures a world box's longest side by
+`pixelsPerUnitAt`, the focal length over the depth of the box's nearest point, and hands the host's renderer each node
+with its rung. The same `LodState`, on `World3d.lod`, is what its ray picks, marquees and snaps read.
+
+**Fading.** A change of rung is made in one frame unless something says how long it takes: `Ladder.fadeMs` for one kind
+of node, dropped under `prefers-reduced-motion`, or `lod.fadeMs` for everything a view draws, kept under it. The new
+drawing fades in over the old, which then fades out from under it, so an opaque node never shows what is behind it on the
+way; a translucent one is denser at the middle. Both are drawn meanwhile, subtree included. What is hit is the new one
+from the first frame, and what is on its way to nothing is not hit. The view keeps asking for frames while its record is
+`fading()`, and a zoom back turns the fade round where it stands. A tile and an export show the settled rung.
+
+A `<CanvasView>` draws the same layers through its own camera, so it has a record of its own inside the canvas's
+(`LodState.within(viewId)`), and a press, a region select or a snap in it reads that one.
 
 **What is drawn is what is hit.** The pick walk (`PickSource.lod`) passes over a node drawn at `none`
 and any node inside a subtree drawn as one rung, and takes the collapsed group as one item even for a
 query that leaves groups out. The GPU id pass needs nothing: a collapsed group's box is painted inside
-its own `pickId` wrapper. The scene, the selection and the layers panel are not views and ignore all of
+its own `pickId` wrapper. Snapping asks the gesture's view each frame: a node it does not draw offers no edges, gaps,
+angles or anchors, and one drawn as its box offers the box alone (`SnapCollect.drawnAs`). The scene, the selection and the layers panel are not views and ignore all of
 this.
 
 What it costs and buys is in `tests/perf/README.md`, "Level of detail" (2026-11-21).
@@ -1060,15 +1089,14 @@ at the cost of a 1 to 2× resample. A tiled layer is never retained.
 
 **Opting in.** It is a view's choice, not the document's: `<SceneCanvas tiles={{ backdrop: {} }}>`
 for a scene layer (also `layers={{ scene: { tiles } }}`), or `tiles: TileOptions` on a consumer
-`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects`, and a parallax scene layer,
-draw live.
+`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` draws live.
 
 | `TileOptions` | Default | |
 |---|---|---|
 | `tilePx` | 512 | a tile's side in texels; each is baked with a one-texel gutter and sampled inside it, so neighbors meet with no seam |
 | `maxLevel` | none | past it the layer draws live, so a deep zoom stays sharp |
 | `floorTiles` | 2 | the pinned floor holds the layer's `bounds` in at most this many tiles a side |
-| `fadeMs` | 160 | a tile baked after its spot came on screen fades in over its stand-in |
+| `fadeMs` | 160 | how long a tile fades in over its stand-in, and the view from one level to the next; 0 under `prefers-reduced-motion` |
 
 **The parts.** `@weasel-js/tiles` holds the pyramid with no GPU in it: a scheme (the plane's keys are
 `z/x/y`, a tile at level `z` covering `tilePx / 2^z` world units), a cache bounded by count (twice the
@@ -1087,6 +1115,18 @@ missing tile is drawn from the nearest held tile up to 8 levels above, sampling 
 tiles up to 2 levels below drawn over that. When the screen and the floor would break the byte bound,
 the screen drops a level. While anything is wanted or fading, the host asks for another frame.
 
+**A change of level.** The level on screen stays, its tiles resampled, until every tile of the next one
+that was on screen when the zoom asked for it is in; then the whole view fades from one to the other, so
+no part of it turns before another. Tiles a pan uncovers meanwhile are not waited for. A zoom back turns
+the fade round where it stands, and one on to a third level waits for it to finish. A jump past the levels
+stand-ins are searched in (8 up, 2 down) fades tile by tile instead. Once the fade is over, nothing of it
+is left to ask for a frame.
+
+Every fade is a mix: the quads over a point carry shares of it that add up to one (`TileDraw.alpha`,
+`pass`), and the shares are added in a buffer of the layer's own (`isolate`, then `composite: 'lighter'`
+for each pass after the first), so translucent paint neither doubles nor thins on the way. The buffer covers the
+quads still fading and lasts as long as they do; a settled layer draws straight to the canvas.
+
 **A costly tile.** A tile that would pass what the frame has left is baked in parts over several
 frames (`renderer.tiles.begin(size)`: each part draws over a multisampled buffer the bake holds, and
 `finish` keeps the whole), its stand-in drawn until then. Each part is a square of the tile, culled and
@@ -1097,6 +1137,13 @@ part-baked tile, or another tile coming first, starts it over. A bake prunes its
 visibility index's tree at a coarser zoom when one is kept, rather than building one for its own
 octave: wider boxes prune less but never wrongly, and a bake is drawn once.
 
+**Planes.** A layer that moves against the camera keeps its tiles in its own plane's world
+(`TileOptions.plane`: the view that plane is seen through), so a pan slides them and a zoom picks their
+level by the plane's own scale. A parallax scene layer does, and so does a tiled source of
+`createParallaxLayer`, which asks for the canvas's tiles with `RenderLayer.tilesWithin` and hands
+`dims.tiles` to `drawOneLayer`. A layer holding a node clipped or copied by a container on another
+plane draws live: what cuts the node moves against it, so no picture of it outlasts a camera.
+
 **Edits.** A scene layer's tiles are staled by damage: a reach tree of the host's own reports each
 named node's own box before and after a change (boxing paint at 1/16 scale, so a `{ px }` stroke is
 boxed as wide as it can draw), and every held tile those boxes meet, padded by a texel at its level,
@@ -1106,7 +1153,22 @@ while an edit goes on, the layer is drawn live over the tile spots on screen its
 in place of every quad there, when those spots are at most a quarter of the screen's, and it rebakes
 once the damage has held still for a frame.
 
-What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21).
+What the scene's feed does not name is damage too: a node whose `alphaFor` answer moved (asked again
+when it is another function, or when a `redrawOn` source notifies), one an animator paints over, and,
+for every tile, an image, font or node shape that arrives after a bake that needed it. A node a gesture
+would add (`scene.overrides.proposed()`) is baked into no tile, since tiles outlive the gesture: the
+layer is drawn live over the spots it paints in (`TileOptions.over`) while it is proposed.
+
+**Other views.** `<SceneViewCanvas tiles tileBudget>` tiles a detached view's layers the same way: its
+walk leaves them out and puts each one, drawn from its tiles as the main canvas draws it, in its place. Tiles are textures of one
+renderer, so every view bakes its own and has its own budget and byte bound, 256 MiB unless
+`tileBudget.bytes` says less; they go with the view's renderer on unmount, and are baked again after a
+lost context comes back. Each view also keeps its own damage feed, a reach tree over the scene. A render worker
+(`<SceneViewCanvas worker tiles>`, `<SceneCanvas worker tiles>`) does the same through its renderer and its copy of
+the scene; see `renderWorker/README.md`. A tile's pixels carry no ids, so an id read draws tiled layers live.
+
+What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21), other views' part
+under "Tiled detached and worker views" (2026-12-16).
 
 ## Streaming scenes
 

@@ -8,6 +8,7 @@ import type { View } from '../../core/viewport/view';
 import type { IdBuffer, ImageRasterSize } from '@weasel-js/renderer';
 import type { Rect } from '@weasel-js/geom';
 import type { LodOptions } from '../lod/lodWalk';
+import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 
 /** A node as it crosses: its saved form, function fields as registry keys. */
 export type WireNode = SerializedNode<unknown, string, unknown>;
@@ -35,6 +36,9 @@ export interface WireOverride {
   shows?: boolean;
   data?: unknown;
 }
+
+/** A node the overrides propose as it crosses, with its place among its siblings; sent whenever `overrides` is. */
+export type WireProposed = WireNode & { index?: number };
 
 /** A container's scroll offset as it crosses. */
 export interface WireScroll {
@@ -66,6 +70,12 @@ export interface FrameInputs {
   cull?: boolean;
   /** Level of detail for the scene's groups; `null` turns it off. */
   lod?: LodOptions | null;
+  /** Whether the page's reader asks for reduced motion, which a worker cannot ask. */
+  reducedMotion?: boolean;
+  /** The scene layers the worker keeps as tiles, by id; `null` tiles none. Sent when they change: of the tiles
+   *  themselves nothing crosses but the `dirty` that asks for the frame that bakes more. */
+  tiles?: Record<string, WorkerTileOptions> | null;
+  tileBudget?: TileBudgetOptions | null;
   /** `null` clears them. */
   extraCommands?: DrawCommand[] | null;
   /** Every scrolled container, whenever any scroll changed. */
@@ -82,7 +92,7 @@ export interface FrameInputs {
 export type ToWorker =
   | { type: 'init'; canvas: OffscreenCanvas; width: number; height: number; dpr: number }
   /** `id` comes back on the frame's `drawn`. */
-  | ({ type: 'frame'; id: number; scene?: SceneDelta; overrides?: WireOverride[] } & FrameInputs)
+  | ({ type: 'frame'; id: number; scene?: SceneDelta; overrides?: WireOverride[]; proposed?: WireProposed[] } & FrameInputs)
   | { type: 'snapshot'; id: number }
   /** Answered with a `pong` of the same `id`, to tell a busy worker from a dead one. */
   | { type: 'ping'; id: number }
@@ -91,12 +101,19 @@ export type ToWorker =
   /** The ids the last frame painted over `rect`, CSS pixels from the canvas's top-left. */
   | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] };
 
+/** Which nodes the worker's view draws at a rung that skips their children, against its last frame: each that
+ *  entered one, or moved between two, with its rung, and each that left. */
+export interface LodSkipsDelta {
+  enter?: [id: string, rung: string][];
+  leave?: string[];
+}
+
 export type FromWorker =
   /** The worker took the canvas and can paint. */
   | { type: 'ready' }
   /** Frame `id` landed, or failed to paint. `lost`: some of what it carried failed to land, so
-   *  the page sends everything next. */
-  | { type: 'drawn'; id: number; lost?: true }
+   *  the page sends everything next. `lod` is present when the collapsed nodes moved. */
+  | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta }
   | { type: 'pong'; id: number }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context
    *  came back. The page schedules a frame. */

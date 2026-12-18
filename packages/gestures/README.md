@@ -100,6 +100,13 @@ The package also exports a few helpers a host needs while doing this:
 `isEditableTarget`, `focusedControlOwnsKey`, and `isInControlWithin` to leave
 keys and presses alone when they belong to a text field or a button.
 
+A widget that can hold another of its kind asks which elements are its own.
+Give every instance's root an attribute, and pass its selector as `boundary`:
+`instanceRootOf(el, boundary)` is the instance `el` belongs to,
+`ownMatches(root, selector, boundary)` lists the matching elements of `root`
+and none of a nested instance's, and `ownClosest(root, target, selector, boundary)`
+is the element of `root` an event's target lies in.
+
 ## Example
 
 Parse a route, turn it into a spec, and test an event against it:

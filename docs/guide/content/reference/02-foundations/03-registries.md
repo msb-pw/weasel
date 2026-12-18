@@ -54,6 +54,7 @@ array until the entries change.
 |---|---|
 | `push(key, value, options?)` | Registers `value` over whatever `key` holds and returns its release. Registrants stack. |
 | `set(key, value, options?)` | Replaces the key's live registrant in place, as `Map.set` does, for a registry where a second registration means "newer version" and not "override". The replacement takes the rank and the fallback mark of the one it replaces, and no conflict is recorded. Returns a release that does nothing once a later `set` replaced it. |
+| `replace(key, registrant, value)` | Puts `value` where that registrant stands, live or shadowed, keeping its place, source, rank, and fallback mark. Returns the new registrant, or `undefined` when the old one was gone. |
 | `release(key, registrant)` | Removes exactly that registrant, live or shadowed. Returns whether it was there. |
 | `delete(key)` | Drops every registrant of the key. Returns whether there was one. |
 | `clear()` | Drops everything. |
@@ -125,6 +126,7 @@ them hold one, or children of one.
 | Export | What it is |
 |---|---|
 | `createEmitter<TArgs>()` | A subscribe and notify pair for a store to build on. `subscribe(listener)` returns that subscription's own unsubscribe: a listener subscribed twice is called once per emit, and stays until both subscriptions end. `emit(...args)` calls every listener held when the call began, in subscription order. `size` is how many are held. |
+| `createChangeBatch(announce)` | The batching half of a store. `changed()` calls `announce`, or waits inside a `batch(fn)`, whose outermost call announces once when it ends. |
 | `createKeyedEmitter<K, TArgs>()` | The same semantics for listeners filed by key: `subscribe(key, listener)`, `emit(key, ...args)`, `clear(key)`, `size(key)`. A key is held only while it has listeners. |
 | `createValueStore(initial, same?)` | A store of one value (`get`, `set`, `subscribe`) that notifies only when a write changes it. `same` decides what a change is and defaults to `Object.is`. |
 
@@ -159,6 +161,7 @@ key order and drops keys holding `undefined`.
 | `hasOwnKey(table, key)` | `key in table` counting only own keys, narrowing `key` to them. |
 | `setOwn(record, key, value)` | Assigns as an own property. A plain assignment to `__proto__` would change the prototype instead. |
 | `isFiniteNumber(value)` | `Number.isFinite` as a type guard. |
+| `finiteOr(value, fallback)` | `value` when it is a finite number, else `fallback`. |
 
 ### `MIXED`
 
@@ -172,6 +175,7 @@ uses it.
 | Export | What it is |
 |---|---|
 | `after(ms, fn)` | Runs `fn` once `ms` have passed, as `setTimeout` would, but waits out an `ms` longer than one timer holds (`LONGEST_TIMER_MS`, 2^31 − 1) and never fires for `Infinity`. A negative `ms` is no wait. Returns the function that cancels it. See [§1.4](../01-orientation/04-conventions.md#frame-loops-and-timers). |
+| `createClaims()` | One slot that several owners claim. `claim(value)` returns a `Claim` whose `set(value)` changes that owner's value in place, whose `raise()` makes it the newest, and whose `release()` leaves. `current()` reads the newest owner's value and `all()` every owner's, oldest first; `subscribe(listener)` hears each change. A component claims through `useClaim`, in `@weasel-js/react`. |
 | `createHolds(begin?)` | Keys kept while anyone holds them. `hold(key)` returns that hold's own release, and the key goes when its last hold is released. `begin(key)` runs on a key's first hold, and what it returns runs after the last release. `has(key)`, `keys()` (in the order each was first held), and `size` read what is held. |
 | `createLatest()` | Guards an async answer against a later request. `take()` starts a request and returns a check that answers whether it is still the newest one started; `drop()` retires every ticket taken so far. |
 | `createPart(make)` | A reader of a part each owner gets once: the first read of an owner makes its part, and every later read returns the same one. Parts are held weakly. `make` takes the owner alone. |
@@ -201,7 +205,7 @@ hundred thousand arguments. `GRADES` is the list of grades (`info`, `success`, `
 
 ## Read from
 
-`packages/registry/src/index.ts`, `reflectable.ts`, `extensionRegistry.ts`, `emitter.ts`, `holds.ts`, `valueStore.ts`,
+`packages/registry/src/index.ts`, `reflectable.ts`, `extensionRegistry.ts`, `emitter.ts`, `holds.ts`, `claims.ts`, `valueStore.ts`,
 `deepEqual.ts`, `sameList.ts`, `compositeKey.ts`, `part.ts`, `freshId.ts`, `isPlainObject.ts`, `getOwn.ts`,
 `setOwn.ts`, `isFiniteNumber.ts`, `mixed.ts`, `after.ts`, `latest.ts`, `isDev.ts`, `warnOnce.ts`, `match.ts`,
 `xmlEscape.ts`, `codePoint.ts`, `appendAll.ts`, and `grade.ts`; `docs/conventions.md` ("Stores notify through

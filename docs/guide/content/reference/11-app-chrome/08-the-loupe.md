@@ -247,8 +247,9 @@ A source warns once in the console when a captured source is read while nothing 
 seconds with no capture landing, and when a tainted canvas answers `null`.
 
 `canvasPixelSource(source: CanvasSource, box: () => Rect | null): PixelSource` makes a canvas source one layer of a
-sampler's stack: a surface point lands on the frame's pixel laid over `box`, scaled per axis. It reads nothing while
-`box` answers `null` or has no area, and it does not hold `source`, so whatever samples a captured source calls
+sampler's stack: a surface point lands on the frame's pixel laid over `box`, scaled per axis by the frame's
+intrinsic size (`imageSizeOf(image)`, the size `drawImage` reads an image, a video, or a canvas at). It reads nothing
+while `box` answers `null` or has no area, and it does not hold `source`, so whatever samples a captured source calls
 `retain()` for as long as it reads.
 
 ### The eyedropper model
@@ -325,7 +326,8 @@ What it draws, and what it reads from the model:
   the aim.
 - **Controls** show while the pointer is within 32 px of the ring or the window is moving. The zoom sets the factor
   to the stop nearest the pointer; the pin, dragged onto the canvas, pins the aim where it lands, and a click on the
-  docked pin switches between pinned and following.
+  docked pin switches between pinned and following. A drag of either goes on however far from the ring it is taken,
+  and puts the factor or the aim back if it is canceled or the lens is hidden or disposed during it.
 
 | `LoupeHandle` member | Meaning |
 |---|---|

@@ -1,0 +1,181 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "1a878a3ffeccc3bc8696f12be337347d22e9cac9",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T14:11:40.570Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M3 Max",
+    "cores": 14,
+    "os": "Darwin 27.0.0 arm64",
+    "node": "v26.8.1",
+    "loadavg": [
+      3.03,
+      4.34,
+      4.72
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/data-formats.bench.ts",
+      "tests/perf/bench/graph-formats.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/data-formats.bench.ts > charts and sequences, 5,000 items > Diagram JSON sequence write",
+      "params": {
+        "file": "tests/perf/bench/data-formats.bench.ts",
+        "group": "charts and sequences, 5,000 items",
+        "name": "Diagram JSON sequence write"
+      },
+      "metrics": {
+        "median": {
+          "value": 1.7593749999996362,
+          "unit": "ms",
+          "stat": "median of 839 samples"
+        },
+        "min": {
+          "value": 1.7314170000008744,
+          "unit": "ms",
+          "stat": "min of 839 samples"
+        },
+        "mean": {
+          "value": 1.7887335172824734,
+          "unit": "ms",
+          "stat": "mean of 839 samples"
+        },
+        "rme": {
+          "value": 0.20610479800048892,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/data-formats.bench.ts > charts and sequences, 5,000 items > Diagram JSON gantt write",
+      "params": {
+        "file": "tests/perf/bench/data-formats.bench.ts",
+        "group": "charts and sequences, 5,000 items",
+        "name": "Diagram JSON gantt write"
+      },
+      "metrics": {
+        "median": {
+          "value": 2.1105829999996786,
+          "unit": "ms",
+          "stat": "median of 703 samples"
+        },
+        "min": {
+          "value": 2.0506249999998545,
+          "unit": "ms",
+          "stat": "min of 703 samples"
+        },
+        "mean": {
+          "value": 2.135609960170687,
+          "unit": "ms",
+          "stat": "mean of 703 samples"
+        },
+        "rme": {
+          "value": 0.23285796252842358,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/data-formats.bench.ts > charts and sequences, 5,000 items > Diagram JSON sequence read",
+      "params": {
+        "file": "tests/perf/bench/data-formats.bench.ts",
+        "group": "charts and sequences, 5,000 items",
+        "name": "Diagram JSON sequence read"
+      },
+      "metrics": {
+        "median": {
+          "value": 2.16918749999968,
+          "unit": "ms",
+          "stat": "median of 684 samples"
+        },
+        "min": {
+          "value": 2.142250000000786,
+          "unit": "ms",
+          "stat": "min of 684 samples"
+        },
+        "mean": {
+          "value": 2.19536781871345,
+          "unit": "ms",
+          "stat": "mean of 684 samples"
+        },
+        "rme": {
+          "value": 0.43715611660342907,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/data-formats.bench.ts > charts and sequences, 5,000 items > Diagram JSON gantt read",
+      "params": {
+        "file": "tests/perf/bench/data-formats.bench.ts",
+        "group": "charts and sequences, 5,000 items",
+        "name": "Diagram JSON gantt read"
+      },
+      "metrics": {
+        "median": {
+          "value": 4.675916000000143,
+          "unit": "ms",
+          "stat": "median of 313 samples"
+        },
+        "min": {
+          "value": 4.600290999999743,
+          "unit": "ms",
+          "stat": "min of 313 samples"
+        },
+        "mean": {
+          "value": 4.800993198083102,
+          "unit": "ms",
+          "stat": "mean of 313 samples"
+        },
+        "rme": {
+          "value": 0.8515419228182198,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Diagram JSON write",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Diagram JSON write"
+      },
+      "metrics": {
+        "median": {
+          "value": 1.6172710000000734,
+          "unit": "ms",
+          "stat": "median of 1230 samples"
+        },
+        "min": {
+          "value": 1.543999999999869,
+          "unit": "ms",
+          "stat": "min of 1230 samples"
+        },
+        "mean": {
+          "value": 1.6271364829268293,
+          "unit": "ms",
+          "stat": "mean of 1230 samples"
+        },
+        "rme": {
+          "value": 0.1804858036741211,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

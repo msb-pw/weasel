@@ -1,13 +1,13 @@
 import { clamp } from '@weasel-js/geom';
-import { useCallback, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { COARSE_STEPS } from '@weasel-js/ui-input';
 import { snapToStep } from '@weasel-js/quantity';
 import type { Orientation } from '../Run';
 import s from './ResizeHandle.module.css';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import { editRun, type ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { useControlEdits } from '../../useControlEdits';
-import { useEditDrag } from '../../useEditDrag';
 
 /**
  * Props for {@link ResizeHandle}. `onInput`, `onChange` and `onCancel` follow
@@ -88,29 +88,29 @@ export function ResizeHandle(props: ResizeHandleProps) {
   // Read live, so a bound or a step changed mid-drag takes effect.
   const latest = useLatest(props);
   const { shown, edits } = useControlEdits<number>(value, { onInput, onChange, onCancel });
-  const drag = useEditDrag();
+  const root = useRef<HTMLDivElement | null>(null);
 
-  const onPointerDown = useCallback((e: PointerEvent<HTMLDivElement>) => {
-    if (!isPrimaryPress(e)) return;
+  const [drags] = useState((): ControlDrag[] => [{ id: 'pane.resize', label: 'Resize', opens: 'press', begin: (press) => {
     const edit = edits.begin<number>({
       read: (size) => size,
       // Everything sent is inside the bounds as they are now, the start a cancel puts back included.
       write: (_, size) => clamp(size, latest.current.min, latest.current.max),
     });
-    if (!edit) return;
-    const axisOf = (ev: { clientX: number; clientY: number }) =>
-      ((latest.current.orientation ?? 'vertical') === 'vertical' ? ev.clientX : ev.clientY);
-    const origin = axisOf(e);
-    drag.start(e.currentTarget, e, edit, (ev) => {
+    if (!edit) return null;
+    const axisOf = (at: { x: number; y: number }) =>
+      ((latest.current.orientation ?? 'vertical') === 'vertical' ? at.x : at.y);
+    const origin = axisOf(press.at);
+    // preventDefault cancels the press's own focus change, so the handle takes focus itself.
+    press.event.preventDefault();
+    root.current?.focus({ preventScroll: true });
+    return editRun(edit, (at) => {
       const p = latest.current;
       // Measured from the press rather than the last move: adding up moves drifts once the pointer leaves the range.
-      const delta = axisOf(ev) - origin;
+      const delta = axisOf(at) - origin;
       return delta === 0 ? edit.from : settle(edit.from + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
     });
-    // preventDefault cancels the press's own focus change, so the handle takes focus itself.
-    e.preventDefault();
-    e.currentTarget.focus({ preventScroll: true });
-  }, [drag, edits, latest]);
+  } }]);
+  useControlDrags(root, drags);
 
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     const grow = orientation === 'vertical' ? 'ArrowRight' : 'ArrowDown';
@@ -131,6 +131,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
 
   return (
     <div
+      ref={root}
       className={cls}
       role="separator"
       tabIndex={0}
@@ -139,7 +140,6 @@ export function ResizeHandle(props: ResizeHandleProps) {
       aria-valuenow={shown}
       aria-valuemin={min}
       aria-valuemax={max}
-      onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
     />
   );

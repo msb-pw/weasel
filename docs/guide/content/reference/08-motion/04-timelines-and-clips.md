@@ -13,7 +13,7 @@ event handler, a clip holds a name, and a **binder** turns the names back into l
 
 | Import | Carries | Needs |
 |---|---|---|
-| `@weasel-js/animator` | `sampleTrack`, `timelineEnd`, `resolveKeyEasing`, `isBlitsEasing`, `bindClip`, `toClip`, `rangeTimeline`; the types `Track`, `SampledTrack`, `EventTrack`, `TimelineTrack`, `Keyframe`, `KeyEasing`, `BlitsEasing`, `TimelineEvent`, `EventBooking`, `EventBookingHandle`, `TimelineClock`, `NestedTimeline`, `TimelineOptions`, `TimelineHandle`, `LengthReader`, `Clip`, `ClipTimeline`, `ClipTrack`, `ClipSampledTrack`, `ClipEventTrack`, `ClipTimelineTrack`, `ClipKey`, `ClipValue`, `ClipRemap`, `ClipBinder`, and `BoundClip`. | No React. |
+| `@weasel-js/animator` | `sampleTrack`, `timelineEnd`, `nestedRun`, `resolveKeyEasing`, `isBlitsEasing`, `bindClip`, `toClip`, `rangeTimeline`; the types `Track`, `SampledTrack`, `EventTrack`, `TimelineTrack`, `Keyframe`, `KeyEasing`, `BlitsEasing`, `TimelineEvent`, `EventBooking`, `EventBookingHandle`, `TimelineClock`, `NestedTimeline`, `TimelineOptions`, `TimelineHandle`, `LengthReader`, `NestedRun`, `Clip`, `ClipTimeline`, `ClipTrack`, `ClipSampledTrack`, `ClipEventTrack`, `ClipTimelineTrack`, `ClipKey`, `ClipValue`, `ClipRemap`, `ClipBinder`, and `BoundClip`. | No React. |
 | `@weasel-js/core` | `sceneClipTargets` and `SceneClipTargetsOptions`. | As core. |
 
 `animator.timeline` is a member of the `Animator`, which `useAnimator` (`@weasel-js/animator/react`, needing React)
@@ -138,6 +138,10 @@ below the root.
 `timelineEnd(timeline, length?)` answers where a `NestedTimeline` ends: its `duration` read through `length`, else
 its last track's end. `length` is a `LengthReader`, `(duration: number) => number`; the default refuses `NaN` with a
 `RangeError` and raises a negative duration to 0.
+
+`nestedRun(track, length?)` answers how a nested timeline plays in its parent's time, for a view that draws its keys where
+they play: the `length` of all its passes, where its own clock starts and ends the first one (`from`, `to`), and its
+`speed`, below 0 where it runs backward.
 
 ## `animator.timeline`
 

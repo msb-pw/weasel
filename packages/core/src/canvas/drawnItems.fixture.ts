@@ -171,6 +171,14 @@ export function unionOfItems(items: readonly Pick<DrawnItem, 'box'>[]): Rect | n
   };
 }
 
+/** `items` cut to the clips above them, less the box of a group that clips and paints nothing: what a reader of content
+ *  bounds counts. A box the clips leave nothing of is dropped. */
+export const seenItems = (spec: Pick<DrawnSpec, 'nodes'>, items: readonly DrawnItem[]): DrawnItem[] => items.flatMap((t) => {
+  const n = spec.nodes[t.i]!;
+  const box = t.part === 'frame' && n.clip ? null : visibleBox(t);
+  return box === null ? [] : [{ ...t, box }];
+});
+
 /** `i` and everything above it. */
 export function selfAndAbove(spec: Pick<DrawnSpec, 'nodes'>, i: number): number[] {
   const out: number[] = [];

@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { auditElement } from '../frame/a11y';
 import { createA11yHighlighter } from '../frame/a11yHighlight';
+import { afterPaint } from '../frame/afterPaint';
 import { watchCssVars } from '../frame/cssVarsWatch';
 import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
@@ -25,7 +26,7 @@ import { useHostConditions } from './hostConditions';
 import { useTrialGlobals } from './StoryGlobalsContext';
 import { StoryScroller } from './StoryScroller';
 import { useStoryHost } from './storyHosts';
-import { afterPaint, useStoryShow } from './storyShow';
+import { useStoryShow } from './storyShow';
 import { TrialFramesContext } from './trialFrames';
 
 /** Props for `TrialHost`. */

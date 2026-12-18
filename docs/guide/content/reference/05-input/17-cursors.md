@@ -53,7 +53,7 @@ of:
 
 1. the affordance hit's `cursor` under the pointer;
 2. the `cursor` of the action a `pointerdown` there would route to (`Dispatcher.resolveOnly`, the same match
-   walk a real press takes);
+   walk a real press takes): an ongoing action bound to the press itself, else the one a drag would start;
 3. the `cursor` of the action a `click` there would route to;
 4. no override, so the tool's base shows.
 

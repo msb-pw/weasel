@@ -23,7 +23,8 @@ describeHold('SwatchStrip', (mount, own) => {
       'recent click': () => fireEvent.click(screen.getByRole('button', { name: '#00ff00' })),
       'recent context menu': () => fireEvent.contextMenu(screen.getByRole('button', { name: '#00ff00' })),
     },
-    changed: () => onSelect.mock.calls.length + onAltSelect.mock.calls.length > 0 || store.get()[0] !== '#00ff00ff',
+    calls: { onSelect, onAltSelect },
+    wrote: () => store.get()[0] !== '#00ff00ff',
   };
 }, { readonlyRole: false });
 

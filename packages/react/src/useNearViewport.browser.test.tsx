@@ -71,3 +71,40 @@ test('an element past the margin counts as far, and one inside it as near', asyn
   rerender(<Probe clip={false} top="700px" />);
   await expect.poll(near).toBe('true');
 });
+
+/** A tile that clips its content away whole, below `above` px of something else; `lead` px sit above the content in the tile. */
+function ClippedTile({ above, lead = 0 }: { above: number; lead?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(ref, '50%');
+  return (
+    <div>
+      <div style={{ height: above }} />
+      <div style={{ position: 'relative', width: 10, height: 100, overflow: 'hidden' }}>
+        <div style={{ height: lead }} />
+        <div style={{ marginLeft: 50, width: 120, height: 80 }} ref={ref} data-near={String(near)} />
+      </div>
+    </div>
+  );
+}
+
+test('an element its tile clips away follows the tile when something above it grows or shrinks', async () => {
+  await page.viewport(800, 600);
+  const { rerender } = render(<ClippedTile above={0} />);
+  await new Promise((done) => setTimeout(done, 300));
+  expect(near()).toBe('true');
+  rerender(<ClippedTile above={3000} />);
+  await expect.poll(near).toBe('false');
+  rerender(<ClippedTile above={100} />);
+  await expect.poll(near).toBe('true');
+});
+
+test('an element its tile clips away follows a move inside the tile, which the tile does not make', async () => {
+  await page.viewport(800, 600);
+  const { rerender } = render(<ClippedTile above={0} />);
+  await new Promise((done) => setTimeout(done, 300));
+  expect(near()).toBe('true');
+  rerender(<ClippedTile above={0} lead={3000} />);
+  await expect.poll(near).toBe('false');
+  rerender(<ClippedTile above={0} lead={50} />);
+  await expect.poll(near).toBe('true');
+});

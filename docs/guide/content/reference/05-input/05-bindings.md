@@ -95,7 +95,7 @@ Rules that bite:
   one already down when the pointer arrives presses the binding, and leaving releases it. In a text field only
   bindings declaring `inFields` hear a key, and only a chord with Ctrl or Cmd held, or F1 to F24, reaches one,
   since any other key is typing.
-- **`dragThresholdPx`** applies only on a pointer press and only when above 0; the binding's value wins over the
+- **`dragThresholdPx`** applies only to a drag, never to a `pointerDown` binding, and only when above 0; the binding's value wins over the
   invoker's.
 - **`yields`** changes nothing about dispatch: the dispatcher walks on past any action whose `enabled()`
   declines. It only excuses the pair in the conflict check ("Collisions", below).

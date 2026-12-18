@@ -13,6 +13,7 @@ import {
   Edge,
   Guide,
   HandleOverlay,
+  useOverlayDrags,
   type OverlayPoint as Point,
 } from '../GradientEditor/handleOverlay';
 import '@weasel-js/paint-kinds/mesh';
@@ -52,11 +53,13 @@ export interface MeshHandlesProps extends HoldProps {
 export function MeshHandles(props: MeshHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
+  const { onInput, onChange, onCancel } = hold.callbacks(props);
   const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
-    onInput: props.onInput && ((next) => props.onInput!(asPaint(next))),
-    onChange: (next) => props.onChange(asPaint(next)),
-    onCancel: props.onCancel,
+    onInput: onInput && ((next) => onInput(asPaint(next))),
+    onChange: (next) => onChange(asPaint(next)),
+    onCancel,
   }, { refuses: hold.refuses });
+  const drags = useOverlayDrags();
   const { edges, arms } = meshGuides(value);
   // Which points are one handle is settled when a drag starts, so a point carried onto another keeps its own
   // handle, and its focus and pointer, until the drag ends.
@@ -76,7 +79,7 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   ];
 
   return (
-    <HandleOverlay width={width} height={height} className={className} hold={hold}>
+    <HandleOverlay width={width} height={height} className={className} hold={hold} drags={drags}>
       {edges.map((edge, i) => (
         // Guides have no identity beyond their place in the walk.
         <Edge key={`e${i}`} points={[toScreen(edge[0]), toScreen(edge[1]), toScreen(edge[2]), toScreen(edge[3])]} />

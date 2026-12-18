@@ -21,7 +21,7 @@ test('a live handle shows the grab cursor', () => {
   expect(cursor()).toBe('grab');
 });
 
-test.each([['readOnly'], ['disabled']] as const)('a %s handle drops the grab cursor', (hold) => {
+test.each([['readOnly', 'default'], ['disabled', 'not-allowed']] as const)('a %s handle shows the %s cursor', (hold, shown) => {
   render(<GradientHandles value={LINEAR} toScreen={same} toLocal={same} onChange={() => {}} width={100} height={20} {...{ [hold]: true }} />);
-  expect(cursor()).toBe('default');
+  expect(cursor()).toBe(shown);
 });

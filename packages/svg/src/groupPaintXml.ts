@@ -4,7 +4,8 @@
  * leave out every attribute of it, and one that does not has to state every
  * attribute a group above it set, or it picks the group's up.
  */
-import { hasOwnKey } from '@weasel-js/registry';
+import { hasOwnKey, lossesOf } from '@weasel-js/registry';
+import { GROUP_STROKE_COVERAGE } from './coverage';
 
 import type { PaintServerRegistry } from './paintServers';
 import { paintAttrs, strokeAttrsFor, type Warn } from './strokeAttrs';
@@ -37,7 +38,10 @@ export function groupPaintAttrs(
     out.push(...attrs, ...family.filter((n) => painted.has(n) && !has.has(n)).map((n) => `${n}="${INITIAL[n]}"`));
   };
   if (node.fill && !node.inherits?.fill) own(paintAttrs(node.fill, 'fill', registry), FILL_ATTRS);
-  if (node.stroke && !node.inherits?.stroke) own(strokeAttrsFor(node.stroke, registry, warn), STROKE_ATTRS);
+  if (node.stroke && !node.inherits?.stroke) {
+    for (const { lost } of lossesOf(GROUP_STROKE_COVERAGE, node.stroke)) warn(lost);
+    own(strokeAttrsFor(node.stroke, registry, warn), STROKE_ATTRS);
+  }
   return out;
 }
 

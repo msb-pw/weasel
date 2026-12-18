@@ -1,9 +1,13 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
 import { layoutPages } from '@weasel-js/core';
-import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
-import { embedProblem, plotDataProblem, sequenceDataProblem } from './jsonPageData';
+import { diagramThemeErrors, type DataEdge, type Outline } from '@weasel-js/diagram';
+import { reviveTypedArrays, tagTypedArrays } from '@weasel-js/geom';
+import { Warnings } from '@weasel-js/registry';
+import { checkDataPageFields, checkFields, checkerOf } from './jsonFields';
+import { embedProblem, plotDataProblem, sequenceDataProblem, withoutNulls } from './jsonPageData';
+import type { CheckerOf } from './jsonPlotFields';
 import { itemIdsOf, shiftEdge } from './shiftData';
-import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
+import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, GraphPage, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
 /** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. 3 measures a
@@ -29,8 +33,9 @@ const isDiagramJson = (value: unknown): value is Partial<DiagramJson> =>
   value !== null && typeof value === 'object' && (value as { format?: unknown }).format === FORMAT;
 
 /** What keeps `page` from being drawn, as the end of a sentence, or `null` for none: an id, a finite size, and a `data`
- *  object, a graph's holding `nodes` and `edges` lists, and a sequence's or a plot's the lists it is drawn from. */
-function pageProblem(page: Record<string, unknown>, kind: PageKind, version: number): string | null {
+ *  object, a graph's holding `nodes` and `edges` lists, and a sequence's or a plot's the lists it is drawn from. A sequence's fields
+ *  are checked by `of` on the way. */
+function pageProblem(page: Record<string, unknown>, kind: PageKind, version: number, of: CheckerOf): string | null {
   const label = typeof page.id === 'string' ? `${JSON.stringify(page.id)} ` : '';
   if (typeof page.id !== 'string') return 'with no string id';
   if (page.name !== undefined && typeof page.name !== 'string') return `${label}whose name is not a string`;
@@ -40,7 +45,7 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
   }
   const data = page.data;
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return `${label}with no data object`;
-  if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label);
+  if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label, of);
   if (kind === 'plot') return plotDataProblem(data as Record<string, unknown>, label);
   if (kind === 'graph') {
     if (page.type !== undefined && typeof page.type !== 'string') return `${label}whose diagram type is not a string`;
@@ -71,7 +76,7 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
     const embeds = page.embeds;
     if (embeds !== undefined && !Array.isArray(embeds)) return `${label}whose embeds is not a list`;
     for (const e of (embeds ?? []) as unknown[]) {
-      const problem = embedProblem(e, label);
+      const problem = embedProblem(e, label, of);
       if (problem !== null) return problem;
     }
   }
@@ -93,13 +98,24 @@ function read(text: string): ImportResult {
     throw new Error(`A weasel diagram document of version ${String(json.version)}, newer than this reader's ${VERSION}`);
   }
   if (!Array.isArray(json.pages)) throw new Error('A weasel diagram document with no pages list');
-  for (const p of json.pages as unknown[]) {
+  const warnings = new Warnings();
+  const of = checkerOf(warnings);
+  for (const [i, p] of (json.pages as unknown[]).entries()) {
     if (p === null || typeof p !== 'object' || Array.isArray(p)) throw new Error('A weasel diagram document with a page that is not an object');
     const kind = (p as { kind?: unknown }).kind;
     if (kind !== undefined && !(KINDS as readonly unknown[]).includes(kind)) {
       throw new Error(`A weasel diagram document with a page of kind ${JSON.stringify(kind)}, which this reader does not know`);
     }
-    const problem = pageProblem(p as Record<string, unknown>, (kind as PageKind | undefined) ?? 'graph', json.version);
+    const problemOf = (page: unknown) => pageProblem(page as Record<string, unknown>, (kind as PageKind | undefined) ?? 'graph', json.version!, of);
+    let problem = problemOf(p);
+    if (problem !== null) {
+      // A chart's missing value is one until it is read as `NaN`.
+      const mended = restored(p);
+      if (problemOf(mended) === null) {
+        problem = null;
+        (json.pages as unknown[])[i] = mended;
+      }
+    }
     if (problem !== null) throw new Error(`A weasel diagram document with a page ${problem}`);
   }
   const cross = (json as { crossPageEdges?: unknown }).crossPageEdges;
@@ -117,7 +133,12 @@ function read(text: string): ImportResult {
   // Files written before pages had kinds hold only graphs.
   const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
-    return version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page;
+    if (page.kind !== 'graph') {
+      return withPaths(checkDataPageFields(page, of) ? restored(page) as DocumentPage : page, readPath);
+    }
+    const graph = version < 2 ? upgradeV1Page(page) as GraphPage : page;
+    const { paths, nulls } = checkFields(graph, warnings, of);
+    return paths || graph.embeds !== undefined ? withPaths(nulls ? restored(graph) as GraphPage : graph, readPath) : graph;
   });
   const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {
@@ -125,33 +146,73 @@ function read(text: string): ImportResult {
     ...(crossPageEdges !== undefined ? { crossPageEdges } : {}),
     ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
   };
-  return { document, warnings: [] };
+  return { document, warnings: warnings.all() };
+}
+
+/** `page` with the data of its chart or sequence, and of those among its shapes, {@link withoutNulls}. */
+function restored(page: unknown): unknown {
+  if (!isRecord(page)) return page;
+  const data = (item: unknown) => (isRecord(item) && 'data' in item ? { ...item, data: withoutNulls(item.data) } : item);
+  if (page.kind === 'plot' || page.kind === 'sequence') return data(page);
+  return Array.isArray(page.embeds) ? { ...page, embeds: page.embeds.map(data) } : page;
+}
+
+/** `items` with every outline path, which holds typed arrays, as `each` answers it. */
+const outlined = <T extends { readonly outline?: Outline }>(items: readonly T[], each: (outline: unknown) => unknown): readonly T[] =>
+  (items.some((n) => typeof n.outline === 'object') ? items.map((n) => (isRecord(n.outline) ? { ...n, outline: each(n.outline) as Outline } : n)) : items);
+
+/** `page` with every outline path, all that puts a typed array in a document, as `each` answers it: its shapes', and the
+ *  participants' of a sequence on it. */
+function withPaths(page: DocumentPage, each: (outline: unknown) => unknown): DocumentPage {
+  if (page.kind === 'plot') return page;
+  if (page.kind === 'sequence') {
+    const participants = outlined(page.data.participants, each);
+    return participants === page.data.participants ? page : { ...page, data: { ...page.data, participants } };
+  }
+  const nodes = outlined(page.data.nodes, each);
+  const embeds = page.embeds?.map((e) => (e.kind === 'sequence' ? { ...e, data: { ...e.data, participants: outlined(e.data.participants, each) } } : e));
+  if (nodes === page.data.nodes && embeds === undefined) return page;
+  return { ...page, data: { ...page.data, nodes }, ...(embeds !== undefined ? { embeds } : {}) };
+}
+
+/** An outline path as JSON holds it, a path again. A file saved before 2026-12-16 wrote its typed arrays as objects of their
+ *  indexes. */
+function readPath(outline: unknown): unknown {
+  const path = reviveTypedArrays(outline) as Record<string, unknown>;
+  if (path.kind !== 'polygon' || !isRecord(path.coords) || ArrayBuffer.isView(path.coords)) return path;
+  const numbers = (v: unknown) => Object.values(v as object).map(Number);
+  return { ...path, commands: Uint8Array.from(numbers(path.commands ?? {})), coords: Float32Array.from(numbers(path.coords)) };
 }
 
 /** The first id two pages share, or two nodes, edges, containers, lanes, or clusters anywhere in the document; `null` for none.
  *  A page may share an item's id, since a scene renames a page node whose id is taken. */
 function repeatedId(pages: readonly Record<string, unknown>[], version: number, crossPageEdges: unknown): string | null {
-  const ids = (list: unknown): unknown[] => (Array.isArray(list) ? list.map((item) => (isRecord(item) ? item.id : undefined)) : []);
-  const items = pages.flatMap((page) => {
-    if ((page.kind ?? 'graph') !== 'graph') return [];
+  let seen = new Set<string>();
+  let repeated: string | null = null;
+  const take = (list: unknown): void => {
+    if (!Array.isArray(list) || repeated !== null) return;
+    for (const item of list) {
+      const id = (item as { id?: unknown } | null | undefined)?.id;
+      if (typeof id !== 'string') continue;
+      const before = seen.size;
+      // One lookup an id, where asking first would take two.
+      if (seen.add(id).size === before) {
+        repeated = id;
+        return;
+      }
+    }
+  };
+  take(pages);
+  seen = new Set();
+  for (const page of pages) {
+    if ((page.kind ?? 'graph') !== 'graph') continue;
     const d = page.data as Record<string, unknown>;
-    const containers = Array.isArray(d.containers) ? d.containers : [];
-    return [
-      ...ids(d.nodes), ...ids(d.edges), ...ids(containers), ...ids(d[version < 2 ? 'groups' : 'clusters']),
-      ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])), ...ids(page.embeds),
-    ];
-  });
-  return firstRepeat(pages.map((p) => p.id)) ?? firstRepeat([...items, ...ids(crossPageEdges)]);
-}
-
-function firstRepeat(ids: readonly unknown[]): string | null {
-  const seen = new Set<string>();
-  for (const id of ids) {
-    if (typeof id !== 'string') continue;
-    if (seen.has(id)) return id;
-    seen.add(id);
+    for (const list of [d.nodes, d.edges, d.containers, d[version < 2 ? 'groups' : 'clusters']]) take(list);
+    for (const c of Array.isArray(d.containers) ? d.containers : []) if (isRecord(c)) take(c.lanes);
+    take(page.embeds);
   }
-  return null;
+  take(crossPageEdges);
+  return repeated;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -192,7 +253,7 @@ function upgradeV2CrossPageEdges(pages: readonly DocumentPage[], edges: readonly
 }
 
 function write(doc: DiagramDocument): ExportResult {
-  const json: DiagramJson = { format: FORMAT, version: VERSION, ...doc };
+  const json: DiagramJson = { format: FORMAT, version: VERSION, ...doc, pages: doc.pages.map((p) => withPaths(p, tagTypedArrays)) };
   return { text: `${JSON.stringify(json, null, 2)}\n`, warnings: [] };
 }
 

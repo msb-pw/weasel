@@ -91,16 +91,23 @@ export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly str
   ];
   // A non-finite dash is no SVG dash list, so it rides in the private namespace, each entry as written.
   if (nonFinite) out.push(`${WEASEL_NS_PREFIX}:${DASH}="${stroke.dash!.map(String).join(' ')}"`);
+  out.push(...varyingAttrs(stroke));
+  if (stroke.nib) out.push(nibAttr(stroke.nib));
+  if (stroke.align === 'inner' || stroke.align === 'outer') out.push(`${WEASEL_NS_PREFIX}:${ALIGN}="${stroke.align}"`);
+  return out;
+}
+
+/** A stroke's per-vertex widths, the taper its joins allow, and its trim, in the private namespace. */
+export function varyingAttrs(stroke: Pick<Stroke, 'vertexWidths' | 'varyingWidthJoinThreshold' | 'trim'>): string[] {
+  const out: string[] = [];
   if (stroke.vertexWidths?.length) {
     // Array.from visits a sparse list's holes, which map skips, so each writes as unset in its place.
     const list = Array.from(stroke.vertexWidths, (e) => (e === undefined ? UNSET : widthToken(e))).join(' ');
     out.push(`${WEASEL_NS_PREFIX}:${VERTEX_WIDTHS}="${list}"`);
   }
-  if (stroke.nib) out.push(nibAttr(stroke.nib));
   if (stroke.varyingWidthJoinThreshold !== undefined) {
     out.push(`${WEASEL_NS_PREFIX}:${JOIN_THRESHOLD}="${String(stroke.varyingWidthJoinThreshold)}"`);
   }
-  if (stroke.align === 'inner' || stroke.align === 'outer') out.push(`${WEASEL_NS_PREFIX}:${ALIGN}="${stroke.align}"`);
   if (stroke.trim) out.push(`${WEASEL_NS_PREFIX}:${TRIM}="${trimText(stroke.trim)}"`);
   return out;
 }
@@ -232,21 +239,22 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
   if (!stroke) return stroke;
-  // A text stroke keeps its nib here with no outline beside it.
+  const out: SvgStroke = { ...stroke };
+  // A text stroke keeps these with no outline beside it.
   const [angle, ratio] = (attrOf(el, NIB) ?? '').trim().split(/\s+/).map(Number);
-  const nibbed = Number.isFinite(angle) && Number.isFinite(ratio) ? { ...stroke, nib: { angle, ratio } } : stroke;
-  if (!Number.isFinite(width)) return withPrivateMarkers(el, nibbed);
-  const out: SvgStroke = { ...nibbed, width: typeof stroke.width === 'number' ? width : { px: width } };
+  if (Number.isFinite(angle) && Number.isFinite(ratio)) out.nib = { angle: angle!, ratio: ratio! };
   const list = attrOf(el, VERTEX_WIDTHS);
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
   const threshold = parseFloat(attrOf(el, JOIN_THRESHOLD) ?? '');
   if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
+  const trim = trimOfText(attrOf(el, TRIM) ?? '');
+  if (trim) out.trim = trim;
+  if (!Number.isFinite(width)) return withPrivateMarkers(el, out);
+  out.width = typeof stroke.width === 'number' ? width : { px: width };
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
   const dash = attrOf(el, DASH)?.trim().split(/[\s,]+/).map(Number);
   if (dash && dash.length > 0) out.dash = dash;
-  const trim = trimOfText(attrOf(el, TRIM) ?? '');
-  if (trim) out.trim = trim;
   return withPrivateMarkers(el, out);
 }
 

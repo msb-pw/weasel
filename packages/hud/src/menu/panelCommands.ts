@@ -13,7 +13,8 @@ import { toIconSpec, type IconRegistry } from '@weasel-js/icons';
 import { boxShadowCommands } from '../boxShadow';
 import { iconCommands } from '../glyph';
 import type { HudDrawCtx, WidgetBounds } from '../widget';
-import { colorCommands, numberCommands, swatchCommand, textCommands, typingCommands, valueRowWidth } from './valueRows';
+import { startX } from '../measureEnv';
+import { colorCommands, endAlign, numberCommands, swatchCommand, textCommands, typingCommands, valueEdge, valueRowWidth } from './valueRows';
 import { textLine, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
 import { cutEdges, rowWindow, scrollMarkCommands, type PanelView } from './menuScroll';
@@ -54,9 +55,9 @@ const rect = (x: number, y: number, width: number, height: number, color: string
   kind: 'path', path: { kind: 'rect', x, y, width, height }, fill: solidFill(color),
 });
 
-/** A right-pointing chevron centered on (cx, cy). The bundled atlas has no `›` glyph. */
-function caret(cx: number, cy: number, color: string): DrawCommand {
-  const s = 3;
+/** A chevron centered on (cx, cy), pointing the way a submenu opens. The bundled atlas has no `›` glyph. */
+function caret(cx: number, cy: number, color: string, rtl: boolean): DrawCommand {
+  const s = rtl ? -3 : 3;
   return {
     kind: 'path',
     path: pathFromD(`M ${cx - s / 2} ${cy - s} L ${cx + s / 2} ${cy} L ${cx - s / 2} ${cy + s}`),
@@ -112,8 +113,9 @@ export function panelCommands(
   const radius = tokenPx('--wzl-radius-md', t);
   const measure = values.measure ?? textLine;
   const { rows, metrics: m } = layout ?? measurePanel(
-    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width), exactly(b.width, b.height),
+    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width, ctx.direction), exactly(b.width, b.height),
   ).layout;
+  const rtl = m.direction === 'rtl';
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
   const shadow = boxShadowCommands(b, radius, parseBoxShadow(expandVars(PANEL_SHADOW, t)), fg,
     { x: b.x + 1, y: b.y + 1, width: b.width - 2, height: b.height - 2 });
@@ -144,8 +146,9 @@ export function panelCommands(
     const color = e.disabled || e.kind === 'color' ? muted : gradedInk(e, t) ?? fg;
     // A current row is drawn in the weight it was measured in.
     const current = e.kind === 'item' && e.current === true;
+    const labelWidth = rtl ? measure(e.label, m.font.size, ctx.defaultFont, current ? m.currentFont.weight : undefined).width : 0;
     drawn.push(textCommandFromRuns(
-      rb.x + box.label.x, rb.y + r.y,
+      rb.x + startX(box.label, labelWidth, m.direction), rb.y + r.y,
       [{ text: e.label, fill: solidFill(color) }],
       current ? { ...font, fontWeight: m.currentFont.weight } : font, undefined, r.height, 'center',
     ));
@@ -162,7 +165,7 @@ export function panelCommands(
     if (chip) {
       drawn.push(textCommandFromRuns(
         rb.x + m.padX, rb.y + r.y, [{ text: chip, fill: solidFill(muted) }],
-        { ...font, align: 'right' }, undefined, r.height, 'center', undefined, rb.width - m.padX * 2,
+        { ...font, align: endAlign(m) }, undefined, r.height, 'center', undefined, rb.width - m.padX * 2,
       ));
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
@@ -172,11 +175,11 @@ export function panelCommands(
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
       drawn.push(...(edit
-        ? typingCommands(rb, r, edit, m, ink, selection, lineOf, box.trailing?.x)
-        : textCommands(rb, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', box.trailing?.x)));
+        ? typingCommands(rb, r, edit, m, ink, selection, lineOf, valueEdge(box.trailing, m))
+        : textCommands(rb, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', valueEdge(box.trailing, m))));
     }
     const end = box.trailing;
-    if (e.kind === 'submenu' && end) drawn.push(caret(rb.x + end.x + end.width / 2, rb.y + r.y + r.height / 2, color));
+    if (e.kind === 'submenu' && end) drawn.push(caret(rb.x + end.x + end.width / 2, rb.y + r.y + r.height / 2, color, rtl));
   });
   const shown = view && { rect: b, ...view };
   const cut = shown && cutEdges(shown);

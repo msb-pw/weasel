@@ -2,10 +2,12 @@ export { createReflectable, createValuesReader } from './reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensionRegistry';
 export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions } from './extensionRegistry';
 export { createEmitter, createKeyedEmitter, type Emitter, type KeyedEmitter } from './emitter';
+export { createChangeBatch, type ChangeBatch } from './changeBatch';
 export { createValueStore, type ValueStore } from './valueStore';
 export { isDev } from './isDev';
 export { createWarnOnce } from './warnOnce';
 export { isPlainObject, isPlainPrototype } from './isPlainObject';
+export { finiteOr } from './finiteOr';
 export { isFiniteNumber } from './isFiniteNumber';
 export { deepEqual, type DeepEqualOptions } from './deepEqual';
 export { sameList } from './sameList';
@@ -24,6 +26,7 @@ export type {
   ReflectableOptions,
 } from './reflectable';
 export { after, LONGEST_TIMER_MS } from './after';
+export { createClaims, type Claim, type Claims } from './claims';
 export { createHolds, type Holds } from './holds';
 export { createLatest, type Latest } from './latest';
 export { createPart, identityKeyOf } from './part';
@@ -36,7 +39,7 @@ export { escapeAttr, escapeText, holdsNonXmlChar } from './xmlEscape';
 export { GRADES, type Grade } from './grade';
 export { cssString, cssUnescape } from './cssString';
 export {
-  bagOf, lossesOf, readsKey, vocabulary,
+  bagOf, lossReporter, lossesOf, readsKey, vocabulary,
   type Bag, type Coverage, type CoverageByKind, type FieldRule, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
 } from './coverage';
 export { Warnings } from './warnings';

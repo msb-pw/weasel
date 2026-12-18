@@ -92,7 +92,7 @@ export interface DispatchCoreSources {
   clientToLocal(): UseGestureDispatcherOptions['clientToLocal'];
   /** The dispatcher context, less the parts that depend on the routed view. */
   context(): DispatcherContext;
-  actions(): ActionsRegistry;
+  actions(): Pick<ActionsRegistry, 'activate' | 'isActive' | 'holdsKeys'>;
   /** With no canvas: stand aside while a canvas on `actions()` itself holds the keys. */
   yieldKeys?: boolean;
   /** Whether the keyboard channel is on; with it off, activating leaves the keys where they are. */
@@ -158,6 +158,15 @@ export function landedNestedIn(surface: Element | null, event: Event): boolean {
   const landed = innermostSurface(pressedElementOf(event), SURFACES);
   return landed !== null && landed !== surface;
 }
+
+// Presses a surface took as they went down to what they landed on, ahead of every surface inside it.
+const TAKEN_EARLY = new WeakSet<Event>();
+
+/** Note that a surface took the press `event` in its capture phase, so the surfaces inside it leave it. */
+export function takePressEarly(event: Event): void { TAKEN_EARLY.add(event); }
+
+/** Whether a surface around took the press `event` in its capture phase. */
+export function pressTakenEarly(event: Event): boolean { return TAKEN_EARLY.has(event); }
 
 /** Where a move of a pointer captured within `canvas` went, inside its box or out, or null for any other event:
  *  capture sends a pointer's moves to its captor wherever it goes, and defers its `pointerleave` to the release. */

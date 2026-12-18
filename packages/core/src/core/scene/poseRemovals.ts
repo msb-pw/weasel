@@ -2,9 +2,8 @@
  * The removal half of a scene's pose-write report: each node a change takes
  * off screen, read as it was shown just before it went.
  */
-import type { PoseRemoval, PoseWrite, RemovedNode } from './poseWrites';
+import type { PoseRemoval, PoseWrite, RemovedNode, ShownNode } from './poseWrites';
 import type { NodeId } from './types';
-import type { ScrollOffset } from './composeFrame';
 
 interface Parented { id: NodeId; parent: NodeId | null }
 
@@ -33,9 +32,7 @@ export interface RemovalLog<TPose, TNode> {
 interface Gone<TPose, TNode> {
   id: NodeId;
   parent: NodeId | null;
-  node: TNode;
-  pose: TPose;
-  scroll: ScrollOffset | undefined;
+  shown: ShownNode<TPose, TNode>;
   /** The pose it stored before this change, override left out. */
   before: TPose;
   children: Gone<TPose, TNode>[];
@@ -44,11 +41,11 @@ interface Gone<TPose, TNode> {
 }
 
 function asRemoved<TPose, TNode>(g: Gone<TPose, TNode>): RemovedNode<TPose, TNode> {
-  return { node: g.node, pose: g.pose, ...(g.scroll ? { scroll: g.scroll } : {}), children: g.children.map(asRemoved) };
+  return { ...g.shown, children: g.children.map(asRemoved) };
 }
 
 export function createRemovalLog<TPose, TNode>(
-  shown: (id: NodeId) => { node: TNode; pose: TPose; scroll?: ScrollOffset } | undefined,
+  shown: (id: NodeId) => ShownNode<TPose, TNode> | undefined,
 ): RemovalLog<TPose, TNode> {
   /** Each removal's root, and every node removed, root or nested. */
   const roots = new Map<NodeId, Gone<TPose, TNode>>();
@@ -73,7 +70,7 @@ export function createRemovalLog<TPose, TNode>(
         const s = shown(n.id);
         if (!s) return null;
         const before = pending.get(n.id)?.from ?? stored.get(n.id) ?? s.pose;
-        const g: Gone<TPose, TNode> = { id: n.id, parent: n.parent, node: s.node, pose: s.pose, scroll: s.scroll, before, children: [], up: undefined, how };
+        const g: Gone<TPose, TNode> = { id: n.id, parent: n.parent, shown: s, before, children: [], up: undefined, how };
         for (const c of under.get(n.id) ?? []) {
           const child = see(c);
           if (child) g.children.push(child);

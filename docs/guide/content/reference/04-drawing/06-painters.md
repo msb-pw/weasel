@@ -58,6 +58,7 @@ callback draws a main canvas and a detached view alike.
 | `scale` | the walk | `meanScale(view.scale)`: what a `{ px }` length resolves against. Absent is 1. |
 | `shapes` | the scene | The registry to resolve painters through, `nodeShapesOf(scene)`. Absent, `defaultNodeShapes`. |
 | `rung` | the level-of-detail walk | The representation chosen for the node, when it has more than one. Absent is `'full'`. |
+| `viewKey` | the level-of-detail walk | One object per view, beside `rung`, to keep a summary by. Absent for a tile or an export. |
 | `derivedPath` | the scene | The node's derived path, already where it is drawn. **Absent** for a node that derives from nothing; `null` for one that derives and has nothing to draw. |
 | `inherited` | the scene | What the node's `'inherit'` fill and stroke resolve to. Absent for a node that inherits nothing. |
 | `vertexColors(channel, base)` | `PaintOverrides` | Animated per-anchor colors: given the colors a painter would paint on `channel`, those to paint instead. Absent when nothing animates the node. |
@@ -78,7 +79,7 @@ function defaultDrawOne<TData, TLayer extends string, TPose>(
 ```
 
 1. **Find the painter**: `findNodeShape(node, ctx?.shapes)`. A group is claimed by none: its `fill`, `stroke`,
-   `path`, and `shape` are its children's.
+   `path`, and `shape` are its children's. Only the rungs of a ladder a painter matching it declares are its own.
 2. **Pick the rung.** `'box'` returns `paintLodBox`; `'none'` returns `[]`; a rung the painter's ladder names with
    a `paint` of its own returns that. Any other rung, `'full'` included, falls through.
 3. **Paint.** The painter's `paint`; with none, a group paints its box (`GroupBoxData`) and anything else paints
@@ -94,6 +95,9 @@ The painter's array is copied before the label is added, never grown in place.
 |---|---|---|
 | `background` | `Fill | null` | Fills the group's pose box, under its children. |
 | `border` | `Stroke | null` | Strokes it. |
+
+`paintsGroupBox(data, pose)` says whether a group with that data paints its box at all: it has a `background` or a
+`border`, and `pose` is a rect.
 
 `defaultPaintBounds(node, pose, view, ctx?)` is the box `defaultDrawOne`'s output fits in, which the scene
 slot's `cull` reads (`ctx` may carry `inherited`, `shapes`, and `derivedPath`). It is the painter's `bounds`, a
@@ -133,6 +137,7 @@ others, `kit:derived` wins for a derived node whose `data` also carries `path`, 
 | `ink` | `(node, pose, ctx?) => NodeInk | null` | How the silhouette is inked, for picking. Absent: `DEFAULT_INK`, `{ filled: true, outset: 0, inset: 0 }`. |
 | `bounds` | `(node, pose, ctx?) => Bounds | null` | A box enclosing every pixel `paint` can put down, stroke, markers, and miter spikes included, in `paint`'s frame before rotation. Conservative. Absent or `null`: always painted. |
 | `drawnBounds` | `(node, pose, ctx?) => Bounds | null` | The tight box `paint` covers, stroke as drawn, in `bounds`' frame; what selection chrome sits on. Absent or `null`: the pose box. |
+| `overflowBounds` | `(node, pose, ctx?) => Bounds | null` | Where the silhouette can reach past the pose box, as overflowing text's does: a box no smaller than it, found without a layout, or `null` where the pose box holds it. A pick that misses the pose box asks the silhouette only where this box is met, and the pick index boxes the node by it. |
 | `snapsToBox` | `boolean` | Snap to the pose box's edges, corners, and center rather than the silhouette. |
 | `drawsLabel` | `boolean` | `paint` draws `data.label` itself, so `defaultDrawOne` lays none over it. |
 | `outline` | `(node, pose, ctx?) => NodeOutline | null` | The geometry the node is made of where `silhouette` does not carry it, such as glyphs. Booleans, Create Outlines, and Outline Stroke read it; absent or `null`, the node is not converted to paths. |
@@ -215,6 +220,7 @@ Each takes the registry on its `ctx` or options (`shapes`), defaulting to `defau
 | `findNodeShape(node, shapes?)` | The painter that draws `node`, or `undefined`. Memoized per node on its `data`, `kind`, pose shape, and whether it derives a path. |
 | `findShapeSilhouette(node, pose, ctx?)` | The silhouette in **world** coordinates, the pose's rotation and `transform` applied, or `null`. Memoized on `data` and `pose`, except when `ctx.derivedPath` is a path. |
 | `findShapeInk(node, pose, ctx?)` | The painter's `NodeInk`, or `null`; callers substitute `DEFAULT_INK`. |
+| `findShapeOverflow(node, pose, ctx?)` | Where the silhouette can reach past the pose box, in world, as the painter's `overflowBounds` says; otherwise `null`. |
 | `findShapeBounds(node, pose, ctx?)` | The painter's `bounds`, or `null`. |
 | `findShapeDrawnBounds(node, pose, ctx?)` | The painter's `drawnBounds`, or `null`. |
 | `clipOutline(node, pose, derived?, shapes?, scale?)` | What `clip: 'outline'` clips children to, in world coordinates: the silhouette, else a group's box, else `null`. |
@@ -244,6 +250,7 @@ passes it as `ctx.rung`; the walk itself is [§4.12](12-large-scenes.md).
 | `rungs` | required | `Rung`s by ascending `fromPx`. The first is shown from 0 whatever it says. |
 | `sizeOf(node, pose)` | the pose box's longest side | World length measured against `fromPx`. `Infinity` keeps the finest rung. |
 | `hysteresis` | `DEFAULT_HYSTERESIS`, `{ up: 1.5, down: 0.67 }` | Moving up to a rung waits for `fromPx × up`; moving down off one waits for `fromPx × down`. |
+| `fadeMs` | 0 | How long a change of rung takes, in milliseconds; 0 under `prefers-reduced-motion`. |
 
 | `Rung` field | Default | Meaning |
 |---|---|---|
@@ -251,6 +258,7 @@ passes it as `ctx.rung`; the walk itself is [§4.12](12-large-scenes.md).
 | `fromPx` | required | Shown from this many device pixels up to the next rung's. |
 | `paint(node, pose, ctx?)` | the painter's `paint` | What this rung draws. |
 | `children` | `'walk'` | `'skip'` draws this rung in place of the node's children, which are not visited. |
+| `keeps(node, children, { get, selected })` | none | Under `'skip'`, the children drawn all the same, over this rung and as part of the node: a title, or a selected mark. |
 
 - **Every node also has `BUILT_IN_RUNGS`**: `'full'` (the painter's `paint`), `'box'`, and `'none'`; the last two
   skip children. `'box'` is `paintLodBox(node, pose, inherited?)`: one filled rect over the pose box, in a group's
@@ -294,9 +302,10 @@ The helpers the kit's painters and text-tools' are built from:
 | Field | What it does |
 |---|---|
 | `paint` | The box's `background`, `edge`, and `shadow`, then the glyphs, cut to the box under `overflow: 'clip'`. Memoized with the layout scale, inherited paint, and the faces and layout engines as keys. |
-| `silhouette` | The whole box when `background` resolves; otherwise the line boxes, cut to the box under `overflow: 'clip'`; `null` with no non-blank line. |
+| `silhouette` | The whole box, with any line that runs out of it, when `background` resolves; otherwise the line boxes; either cut to the box under `overflow: 'clip'`. `null` with no background and no non-blank line. |
+| `overflowBounds` | The sum of the text's own advances, wrapped at its spaces, with a margin for shaping; `null` under `overflow: 'clip'` and for text that fits. A click or a marquee on a line past the box takes the node. |
 | `ink` | Always `filled`, since the silhouette is line boxes and not glyph ink; reach is the widest stroke's. |
-| `bounds` | None: a text node is never culled. |
+| `bounds` | None: a text node is always painted, then its commands are culled by their glyphs. |
 | `drawnBounds` | With a stroke, the line boxes grown by it; joined with the shadow's box when there is one. Otherwise `null`. |
 | `outline`, `effectItems` | Glyph outlines, and grapheme clusters for a path effect. |
 | `geometryGeneration`, `silhouetteKey` | The faces and layout engines' generation; the layout scale for `{ px }` text. |

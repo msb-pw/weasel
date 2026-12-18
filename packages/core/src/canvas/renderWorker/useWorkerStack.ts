@@ -12,6 +12,7 @@ import { leaseCanvasRenderer, type CanvasRendererLease } from '../canvasRenderer
 import { layerRuns, runsKey, type LayerRun } from './layerRuns';
 import { holdRenderWorker, type AnyRenderWorker } from './liveClients';
 import { createStatusRelay } from './statusRelay';
+import { joinLodSkips } from '../lod/lodSkips';
 import type { WorkerAnimationHandle, WorkerAnimator } from './workerAnimator';
 import {
   paintPageRun, paintWorkerRun, readStackIds, snapshotStack,
@@ -164,13 +165,16 @@ export function useWorkerStack(
       },
       paint(f, topRenderer) {
         const all = runsRef.current;
+        const paintPage = (renderer: WeaselRenderer, run: LayerRun, i: number) => {
+          if (paintPageRun(renderer, run, i, f, memory.current)) frameRef.current.requestRedraw();
+        };
         all.forEach((run, i) => {
           if (run.by === 'worker') {
             const client = clients.current.get(i);
             if (client) paintWorkerRun(client, run, f);
             return;
           }
-          if (i === all.length - 1) return paintPageRun(topRenderer, run, i, f, memory.current);
+          if (i === all.length - 1) return paintPage(topRenderer, run, i);
           const canvas = canvases.current.get(i);
           if (!canvas) return;
           let lease = leases.current.get(i);
@@ -180,7 +184,7 @@ export function useWorkerStack(
             restoredOff.current.set(i, lease.subscribeRestored(() => frameRef.current.requestRedraw()));
           }
           const renderer = lease.bind(canvas, f.dims, f.options);
-          if (renderer) paintPageRun(renderer, run, i, f, memory.current);
+          if (renderer) paintPage(renderer, run, i);
         });
       },
       resumed: () => { for (const c of clients.current.values()) c.resumed(); },
@@ -191,6 +195,7 @@ export function useWorkerStack(
           const { width, height } = frameRef.current.dims();
           return snapshotStack(surfaces(), width, height);
         },
+        lodSkips: () => joinLodSkips([...clients.current.values()].map((c) => c.lodSkips?.() ?? null)),
         get status() { return relay.status(); },
         subscribeStatus: relay.subscribe,
         restart: () => setGeneration((g) => g + 1),

@@ -55,7 +55,7 @@ class SequenceReader {
   }
 
   declare(s: Extract<SeqStmt, { kind: 'participant' }>): void {
-    if (!Object.hasOwn(TYPE_OUTLINES, s.type)) this.warnings.list('Participant types Mermaid has but this reader draws as a box:', s.type);
+    if (!Object.hasOwn(TYPE_OUTLINES, s.type)) this.warnings.list('Participant types Mermaid has but this reader draws as a box', s.type);
     const outline = getOwn(TYPE_OUTLINES, s.type);
     const label = s.label === undefined ? undefined : plainText(s.label);
     const had = this.participants.get(s.id);
@@ -87,7 +87,8 @@ class SequenceReader {
         return;
       }
       case 'rect': {
-        const { color } = colorAndLabel(s.color, this.warnings);
+        // A rect holds nothing but its color, so a word that names none is one a diagram cannot draw.
+        const { color } = leadingColor(s.color) === undefined ? { color: mermaidColor(s.color || undefined, this.warnings) } : colorAndLabel(s.color, this.warnings);
         const frag: Draft = { kind: 'fragment', id: this.id('f'), type: 'region', sections: [{ steps: [] }], ...(color ? { colors: { fill: color } } : {}) };
         this.list.push(frag);
         this.open.push({ kind: 'fragment', frag, line: s.line });
@@ -131,7 +132,11 @@ class SequenceReader {
   }
 
   numbering(args: readonly string[], line: number): void {
-    if (args[0]?.toLowerCase() === 'off') {
+    const off = args[0]?.toLowerCase() === 'off';
+    if (this.counts.m > 0 && !(off && this.autonumber === undefined)) {
+      this.warnings.add('Messages are numbered all or none; numbering that started, stopped, or restarted partway was applied to them all.');
+    }
+    if (off) {
       this.autonumber = undefined;
       return;
     }
@@ -144,9 +149,8 @@ class SequenceReader {
 
 /** Reads a Mermaid sequence diagram. Throws, naming the line, on text that is not one. */
 export function readMermaidSequence(text: string): ImportResult {
-  const parsed = parseSequence(text);
   const r = new SequenceReader();
-  for (const d of parsed.dropped) r.warnings.add(d);
+  const parsed = parseSequence(text, r.warnings);
   for (const s of parsed.stmts) r.stmt(s);
   const unclosed = r.open.at(-1);
   if (unclosed !== undefined) throw lineError('Mermaid', unclosed.line, `this ${unclosed.kind === 'box' ? 'box' : unclosed.frag.type} is never closed with "end"`);

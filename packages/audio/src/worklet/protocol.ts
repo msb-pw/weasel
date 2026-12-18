@@ -1,7 +1,14 @@
 import type { KernelNoise, KernelNote } from '../voiceKernel';
+import type { StealPolicy } from '../voicePool';
 
 /** The name the voice processor registers under in an `AudioWorkletGlobalScope`. */
 export const VOICE_PROCESSOR = 'weasel-voices';
+
+/** A voice processor's `processorOptions`: the bus's voice limit, and whom it steals at it. */
+export interface VoiceProcessorOptions {
+  limit: number;
+  steal: StealPolicy;
+}
 
 /** What a voice starts with. Times are context seconds. */
 interface VoiceStart {
@@ -25,13 +32,24 @@ export type ToProcessor =
   | { kind: 'pan'; id: number; value: number }
   | { kind: 'retune'; id: number; rate: number; detune: number }
   | { kind: 'release'; id: number }
-  /** Silence the voice at `at`, or before it starts if that is earlier. */
-  | { kind: 'stop'; id: number; at: number }
+  /** Silence the voice at `at`, or before it starts if that is earlier. `by`
+   *  is the voice stealing its place: if that one has already started, the
+   *  processor made room for it then, and answers `kept` instead. */
+  | { kind: 'stop'; id: number; at: number; by?: number }
+  /** A node voice holds one of the bus's slots from `at` to `until`, `Infinity`
+   *  when its end is not known. Sent again when either changes. */
+  | { kind: 'hold'; id: number; at: number; until: number }
+  /** A node voice gave its slot up. */
+  | { kind: 'free'; id: number }
   | { kind: 'dispose' };
 
-/** What a voice processor posts back: a voice has stopped making sound, for
- *  good — it played out, or reached its stop. */
-export interface FromProcessor {
-  kind: 'ended';
-  id: number;
-}
+/** What a voice processor posts back about voice `id`. */
+export type FromProcessor =
+  /** It has stopped making sound, for good: it played out, reached its stop,
+   *  or was stolen as another started. */
+  | { kind: 'ended'; id: number }
+  /** It started past the voice limit, because node voices fill the bus and
+   *  only the main thread can stop one. */
+  | { kind: 'over'; id: number }
+  /** A steal posted for it came too late to be needed, and it plays on. */
+  | { kind: 'kept'; id: number };

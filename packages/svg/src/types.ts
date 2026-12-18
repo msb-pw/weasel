@@ -358,9 +358,10 @@ export interface ParseResult {
   title?: string;
   /**
    * An entry for each document `<marker>` a stroke references under a key the
-   * marker registry does not know, keyed as the strokes in `nodes` now name
-   * them. Nothing draws them until they are registered (`registerMarker`),
-   * which `unpackSvgFiles` does.
+   * marker registry does not know, under the key the strokes in `nodes` give
+   * it. Those strokes carry the marker themselves (`MarkerRef`'s `drawing`)
+   * and draw it as they are; registering an entry here (`registerMarker`) is
+   * for using it by key on other strokes.
    */
   markers?: MarkerEntry[];
   /**

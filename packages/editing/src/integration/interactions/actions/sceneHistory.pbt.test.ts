@@ -249,11 +249,20 @@ class Redo implements fc.Command<Model, Real> {
   toString(): string { return 'Redo'; }
 }
 
-/** Apply one op and then its inverse, recording neither: the scene must come back exactly. */
+/** A scene like `r`'s, with no history. */
+function copyOf(r: Real): Real {
+  const copy = makeReal();
+  copy.scene.loadState(JSON.parse(JSON.stringify(r.scene.toJSON())));
+  return copy;
+}
+
+/** Apply one op and then its inverse, recording neither: the scene must come back exactly. A delete runs on a copy: the
+ *  node its inverse puts back is one nobody recorded, which the history rightly won't take for the one it added. */
 class OpThenInverse implements fc.Command<Model, Real> {
   constructor(readonly which: number, readonly pick: number, readonly to: number | null, readonly pose: RectPose) {}
   check(): boolean { return true; }
-  run(_m: Model, r: Real): void {
+  run(_m: Model, real: Real): void {
+    const r = this.which % 4 === 1 ? copyOf(real) : real;
     const op = this.op(r);
     if (!op) return;
     const before = snap(r.scene);

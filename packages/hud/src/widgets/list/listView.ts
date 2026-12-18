@@ -14,8 +14,8 @@ export interface ListView {
   measure(): RowListLayout & { height: number };
   /** A height given fixes the list's height; one left out has it follow its rows. */
   setBounds(b: Omit<WidgetBounds, 'height'> & { height?: number }): void;
-  /** The theme a draw uses: a new one measures the list again. */
-  theme(ctx: Pick<HudDrawCtx, 'tokens' | 'defaultFont'>): boolean;
+  /** The theme and direction a draw uses: a new one measures the list again. */
+  theme(ctx: ListViewCtx): boolean;
   /** What the list draws changed: its height follows, and its scroll holds within its rows. */
   refit(): boolean;
   /** Scroll by `delta`, held within the rows. */
@@ -29,6 +29,9 @@ export interface ListView {
   /** The rows run past the bounds. */
   overflows(): boolean;
 }
+
+/** What a list's layout reads of a draw. */
+type ListViewCtx = Pick<HudDrawCtx, 'tokens' | 'defaultFont' | 'direction'>;
 
 let builtIn: ResolvedTheme | null = null;
 
@@ -52,7 +55,7 @@ export function createListView(
   let bounds: WidgetBounds = { x: at.x, y: at.y, width: at.width, height: at.height };
   let fixedHeight = at.fixedHeight;
   let scrollTop = 0;
-  let lastCtx: Pick<HudDrawCtx, 'tokens' | 'defaultFont'> | null = null;
+  let lastCtx: ListViewCtx | null = null;
 
   const measure = () => {
     const ctx = lastCtx ?? { tokens: builtInTokens(), defaultFont: DEFAULT_FONT_FAMILY };
@@ -88,8 +91,8 @@ export function createListView(
       refit();
     },
     theme(ctx) {
-      if (lastCtx?.tokens === ctx.tokens && lastCtx.defaultFont === ctx.defaultFont) return false;
-      lastCtx = { tokens: ctx.tokens, defaultFont: ctx.defaultFont };
+      if (lastCtx?.tokens === ctx.tokens && lastCtx.defaultFont === ctx.defaultFont && lastCtx.direction === ctx.direction) return false;
+      lastCtx = { tokens: ctx.tokens, defaultFont: ctx.defaultFont, ...(ctx.direction ? { direction: ctx.direction } : {}) };
       return refit();
     },
     refit,

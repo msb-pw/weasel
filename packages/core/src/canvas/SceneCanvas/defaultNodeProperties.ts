@@ -73,19 +73,25 @@ function settleStrokeDash<N extends { pose: unknown; data: unknown }>(next: N, p
 
 type MarkerField = 'markerStart' | 'markerMid' | 'markerEnd';
 
+/** The option a marker no registry holds reads as: no key is spelled with a space. */
+const DRAWN_MARKER = ' drawn';
+
 /** `Stroke.markerStart` / `markerMid` / `markerEnd` — a `MarkerRef` — read and
- *  written as its key, with the empty string standing for no marker. A marker
- *  held with a `size` keeps it when another key is chosen. */
+ *  written as its key, with the empty string standing for no marker and
+ *  `DRAWN_MARKER` for one that carries its own drawing. A marker held with a
+ *  `size` keeps it when another key is chosen. */
 function markerEncoding(field: MarkerField): PrefEnumEncoding {
   return {
     read: (ref) => {
       if (typeof ref === 'string') return ref;
+      if (ref && typeof ref === 'object' && 'drawing' in ref && ref.drawing) return DRAWN_MARKER;
       if (ref && typeof ref === 'object' && 'key' in ref) return String((ref as { key: string }).key);
       return '';
     },
     write: (value, stroke) => {
       if (value === '') return undefined;
       const held = stroke?.[field];
+      if (value === DRAWN_MARKER) return held;
       const size = held && typeof held === 'object' ? (held as { size?: unknown }).size : undefined;
       return size === undefined ? value : { key: value, size };
     },
@@ -142,6 +148,8 @@ function markerOptions(): MarkerOptions {
       options: [
         { value: '', label: 'None', icon: icon('markerNone') },
         ...listMarkers().map((m) => ({ value: m.id, label: m.id, icon: getOwn(MARKER_ICONS, m.id) })),
+        // Shown for a head the stroke carries itself, and never chosen: there is nothing to draw it from.
+        { value: DRAWN_MARKER, label: 'Custom', disabled: true },
       ],
     };
   }

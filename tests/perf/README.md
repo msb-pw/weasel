@@ -686,7 +686,8 @@ the scene-bench config, reads only what the merge-base before the index had, and
 
     onto do --kind bench -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/visibility.bench.ts
 
-`VIS_GROUPS=small,closing,edits,memory` picks groups. On msb-uai (Apple M3 Max) on 2026-11-19, medians
+`VIS_GROUPS=small,closing,edits,memory,bounds` picks groups; `bounds` times boxing the content, a selection and
+a region's SVG at 10k nodes, and `VIS_ONLY`, a pattern, picks cases in it. On msb-uai (Apple M3 Max) on 2026-11-19, medians
 of 200 frames (300 for a drag), merge-base `4d40952c` against the branch at `f9760950`:
 
 | case | before (ms) | after (ms) |
@@ -708,6 +709,96 @@ is walked whole. The index holds about 218 bytes a node. The edits themselves co
 batch about 0.7 ms either side. `animation-stress.spec.ts`, the one perf spec that drives a `SceneCanvas`,
 read a 448.5 ms mean cycle before and 448.4 after on the same node; it does not cull. The runs are in
 `tests/perf/recorded/visibility-2026-11-19/`.
+
+## A region render
+
+`scene/region-render.bench.ts` times planning a region (`planPixelRender`) and writing its PDF, for one page and for all
+ten of a 50,500-node document and for documents wholly on the page, and canvas frames of text. `ab.mjs` runs a bench
+like it, one that writes its records to `$WEASEL_PERF_OUT`, against two versions of some packages' sources by turns in
+one job:
+
+    onto do --kind bench --solo --out region-ab -- node tests/perf/ab.mjs --base <sha> --packages core,renderer --out region-ab -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/region-render.bench.ts
+
+Before and after a region render culled to its region, medians of fifteen runs a side on msb-uai (Apple M3 Max),
+2026-12-16, the runs in `tests/perf/recorded/region-render-2026-12-16/`:
+
+| case | before (ms) | after (ms) | commands before | after |
+|---|---:|---:|---:|---:|
+| 50,500 nodes: one page, the document's first render | 74.9 | 67.9 | 50,000 | 5,000 |
+| 50,500 nodes: one page, again | 45.1 | 4.0 | 50,000 | 5,000 |
+| 50,500 nodes: ten pages, the first render | 482 | 223 | 500,000 | 50,000 |
+| 50,500 nodes: the ten-page PDF | 3549 | 539 | 26.1 MB | 2.6 MB |
+| 1,000 nodes, all on the page: the PDF | 7.01 | 6.65 | 47.9 KB | 47.9 KB |
+| 100 / 1,000 / 10,000 nodes, all on the page | 0.073 / 0.671 / 7.01 | 0.076 / 0.684 / 6.94 | | same |
+| a culled canvas frame, 1,000 nodes in view, built and drawn: no text / a fifth text / all text | 1.08 / 1.59 / 3.36 | 1.07 / 1.59 / 3.36 | | same |
+| a canvas frame built and drawn, 100 of 10,000 labels in view | 35.4 | 8.0 | 10,000 | 121 |
+
+A node whose pose box stands in the view is kept on that alone, and a text placed in view is kept unmeasured, so where
+everything is on the page culling costs under 5%. `cullDrawCommands` itself spends 5 ns a text command in view.
+"Drawn" is against a context that records, so it has no GPU time in it.
+
+## A click over text
+
+`scene/text-pick.bench.ts` times clicks, marquees and lassos over 10,000 nodes and over 4,000 paragraphs packed edge to
+edge, in a scene never drawn and in one the renderer has drawn once, through `ab.mjs` with
+`--packages core,text,text-tools,editing,renderer`. Before and after a pick found the glyphs that overflow a text box,
+medians of fifteen runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/text-pick-2026-12-16/`.
+Figures are never drawn, then drawn once, in ms:
+
+| case | before | after |
+|---|---:|---:|
+| the first pick: rects | 13.7, 12.4 | 7.4, 6.5 |
+| the first pick: labels that fit | 14.7, 16.6 | 12.4, 14.3 |
+| the first pick: labels that overflow | 15.1, 16.7 | 12.9, 15.3 |
+| the first pick: dense paragraphs | 6.97, 7.67 | 6.90, 7.36 |
+| the pick that builds the index: rects | 19.1, 12.0 | 16.1, 9.9 |
+| the pick that builds the index: labels that fit | 11.8, 15.9 | 12.1, 16.6 |
+| the pick that builds the index: labels that overflow | 12.1, 16.3 | 12.6, 17.6 |
+| the pick that builds the index: dense paragraphs | 5.41, 6.46 | 5.07, 6.42 |
+| a pick somewhere new: labels that fit | 0.050, 0.046 | 0.017, 0.014 |
+| a pick somewhere new: dense paragraphs | 0.059, 0.058 | 0.044, 0.044 |
+| a marquee over nine: labels that fit | 0.134, 0.132 | 0.100, 0.097 |
+| a marquee over nine: dense paragraphs | 0.581, 0.551 | 0.547, 0.527 |
+
+No pick lays out a text it does not reach: where a text can overflow to is the sum of its characters' advances
+(`textLineBounds`), read once and kept with its data. Only the build over labels that do overflow, in a drawn scene,
+costs more than 5% more, 1.3 ms once for 10,000; each click there finds three labels where it found one. Order matters to
+these cases: run alone, the cold ones read differently, so compare whole runs.
+
+## Cubic crossings
+
+`scene/crossings.bench.ts` times `crossingsAmong`, which every boolean on curves finds its crossings with, through
+`ab.mjs` as above with `--packages geom`. Before and after a piece of a cubic was split once for every curve it
+crosses, medians of five runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/crossings-2026-12-16/`.
+Each case found the same crossings on both sides:
+
+| case | crossings | before (ms) | after (ms) |
+|---|---:|---:|---:|
+| 200 cubics over one another | 15,505 | 212.9 | 92.4 |
+| 20 cubics over one another | 116 | 1.65 | 0.93 |
+| 2 cubics | 2 | 0.024 | 0.019 |
+| 4,000 short cubics, few crossing | 2,058 | 44.9 | 44.9 |
+| 60 arches at shallow angles | 3,540 | 1100 | 143 |
+| 400 loops | 400 | 6.5 | 4.9 |
+
+## A clipped ribbon
+
+`scene/trimmed-ribbon.bench.ts` times drawing a stroke too large to batch, trimmed and not, against a context that
+records, through `ab.mjs` with `--packages stroke,renderer`. Before and after its lengths were counted along each subpath
+(2026-12-16, the runs in `tests/perf/recorded/trimmed-ribbon-2026-12-16/`), every frame of a kept ribbon read within 3%, which
+is the spread of its runs, and a first draw, which builds the ribbon, 6 to 11% less. A trim across many subpaths takes up to two draws
+more: 4 for 2 on 200 subpaths. No GPU time is measured.
+
+## Ghosts
+
+`scene/ghost.bench.ts` times a frame of the two ghost layers on the CPU: drags of 1, 1k and 10k roots, of a group of 10k,
+and of a group with 64 copies, and the same nodes leaving after a delete:
+
+    onto do --kind bench --solo -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/ghost.bench.ts
+
+Its figures on teitou (Apple M5 Max) on 2026-12-16, before and after ghosts called the painter's walk, are in
+`docs/superpowers/specs/2026-12-15-drawn-walk-design.md` ("Stage 3's measurement"), the runs in
+`tests/perf/recorded/drawn-ghosts-2026-12-16/`.
 
 ## Level of detail
 
@@ -733,6 +824,42 @@ So 101k nodes collapsed into 1000 boxes cost less than 1000 rects alone, inside 
 The scenes with no ladders read 7–13% faster after, in one run each side; nothing in the change makes
 them faster, so that is the node's noise, and the per-node cost the rung check adds is below it. The runs
 are in `tests/perf/recorded/lod-2026-11-21/`.
+
+### Every view, a large diagram and a dense chart
+
+The bench also draws the scenes with no ladders as each kind of view draws them, with a record of its own, then a diagram
+of 1000 containers holding ten boxes each and a chart of a bar and a line series. `ab.mjs` ran it on teitou (Apple M5 Max)
+on 2026-12-17, before every view kept a record and before diagrams and charts had ladders (`12600662a6`) and after, ten runs a
+side by turns, 400 frames a case (60 for the large diagram and charts):
+
+    onto do --kind bench --solo --out lod-ab -- env WEASEL_DEV_SOURCE=1 LOD_FRAMES=400 node tests/perf/ab.mjs --runs 10 --base <sha> --packages core,diagram,plot --out lod-ab -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/lod.bench.ts
+
+Medians are of the runs' medians, means of their means, in ms of building commands, no GL:
+
+| case | median before | after | | mean before | after | |
+|---|---:|---:|---:|---:|---:|---:|
+| main view, no ladders, 1k | 0.508 | 0.528 | +4.0% | 0.522 | 0.532 | +2.1% |
+| main view, no ladders, 10k | 5.366 | 5.412 | +0.9% | 5.573 | 5.581 | +0.1% |
+| main view, no ladders, 100k, 1% on screen | 1.117 | 1.092 | −2.2% | 1.153 | 1.132 | −1.9% |
+| detached view, no ladders, 1k | 0.450 | 0.454 | +0.8% | 0.469 | 0.463 | −1.4% |
+| detached view, no ladders, 10k | 4.751 | 4.727 | −0.5% | 4.940 | 5.007 | +1.4% |
+| detached view, no ladders, 100k, 1% on screen | 1.111 | 1.067 | −4.0% | 1.115 | 1.127 | +1.0% |
+| worker view, no ladders, 1k | 0.483 | 0.482 | −0.2% | 0.499 | 0.505 | +1.3% |
+| worker view, no ladders, 10k | 5.010 | 5.145 | +2.7% | 5.456 | 5.325 | −2.4% |
+| worker view, no ladders, 100k, 1% on screen | 1.532 | 1.483 | −3.2% | 1.536 | 1.528 | −0.5% |
+| 1000 containers at 8 px, drawn as boxes | 37.240 | 0.820 | −97.8% | 36.675 | 0.831 | −97.7% |
+| 1000 containers at 39 px, drawn as headers | 37.366 | 3.561 | −90.5% | 36.620 | 3.698 | −89.9% |
+| 20 of those containers at 260 px, in full | 28.542 | 29.832 | +4.5% | 28.765 | 30.013 | +4.3% |
+| a chart of 40k values, 0.05 px each | 41.839 | 0.072 | −99.8% | 42.371 | 0.085 | −99.8% |
+| a chart of 4k values, 0.5 px each | 3.080 | 0.048 | −98.5% | 3.587 | 0.054 | −98.5% |
+| a chart of 200 values, in full | 0.163 | 0.177 | +8.3% | 0.163 | 0.181 | +11.1% |
+
+A kind with a ladder pays for it where it draws in full: each node looks its painter up once more to size it, 0.014 ms on
+the small chart here and up to 0.045 in the shorter run below. The chart's figures are for bins already made. A zoom that
+crosses a bin size makes them again: with a new size every frame the 40k chart took a median of 2.075 ms against 37.958
+(means 2.114 and 37.946), five runs a side, in `recorded/lod-2026-12-17-rebin/`. That case in
+`recorded/lod-2026-12-17/`, 74.029 against 109.858, cycled four zooms where the visibility index keeps three, so it times
+rebuilding the index on both sides. A fade draws both rungs while it lasts; the bench does not time one, nor memory.
 
 ## A tiled backdrop
 
@@ -778,6 +905,38 @@ average of 16) and after (`56938f09`), medians in ms:
 | 100k flat, one node dragged | 1.442 | 1.458 |
 
 Within −7% to +4% either way, which is this node's noise: nothing measurable. Those runs are beside it.
+
+### Tiled detached and worker views
+
+`tile-views.spec.ts` takes the same kind of path, 300 frames of zoom to 16× and back and 100 of pan over 100k rects at
+1280 × 800, dpr 2, one step a screen refresh, through the main canvas's `drawLayers`, a `<SceneViewCanvas>` and a
+worker-painted view, each live (culled) and with `tiles`. The main and detached times end in a `gl.finish`; a worker's
+runs from the page sending a frame to hearing it was drawn, so it leaves the GPU out. `ab.mjs` ran it on msb-uai on 2026-12-16,
+before detached and worker views could tile (`6899a4e0`, where they ignore `tiles`) and after, five runs a side by
+turns. Each figure is the median of the runs' medians, then the middle run's 95th percentile and its frames over
+16.7 ms, of 400:
+
+    onto do --kind bench --solo --gui --out tile-views-ab -- env WEASEL_DEV_SOURCE=1 node tests/perf/ab.mjs --base <sha> --packages core,tiles,parallax --out tile-views-ab -- npx playwright test --config tests/perf/playwright.config.ts tile-views
+
+| view | before (ms) | p95 | over 16.7 | after (ms) | p95 | over 16.7 | median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| detached, `tiles` asked for | 9.235 | 73.1 | 119 | 4.645 | 11.1 | 5 | −49.7% |
+| worker, `tiles` asked for | 11.970 | 74.2 | 126 | 10.455 | 12.4 | 7 | −12.7% |
+| detached, live | 9.210 | 72.8 | 120 | 9.290 | 71.4 | 125 | +0.9% |
+| worker, live | 11.050 | 75.2 | 131 | 10.860 | 81.0 | 124 | −1.7% |
+| main canvas, live | 8.590 | 65.8 | 112 | 8.825 | 66.2 | 113 | +2.7% |
+| main canvas, tiled, `fadeMs: 0` | 3.925 | 10.5 | 1 | 3.505 | 10.7 | 1 | −10.7% |
+| main canvas, tiled | 4.245 | 10.5 | 0 | 4.310 | 10.9 | 1 | +1.5% |
+
+The gain is in the frames that were slow: averaged over all frames a tiled detached view went from 20.3 ms to 5.9, a worker view
+from 23.2 to 9.3. The rows with nothing to gain moved within the spread of their own runs (the tiled main canvas's medians
+range over 1.1 to 1.8 ms a side). Averaged over all frames the main canvas's tiled layer rose 6.0% with its fade, 4.60 ms to
+4.88, against 1.9% without: a frame in a fade adds two levels' quads in a buffer, and a settled one does not.
+Building an untiled view's commands (`visibility.bench.ts`, small and closing cases, same node and commits, five runs a
+side) moved −3.0% to +1.8%. The raw runs are in `recorded/tile-views-2026-12-16/`.
+
+A view holds at most its `tileBudget.bytes` of tiles, 256 MiB unless set, beside its own reach tree of the scene; the
+bench does not measure either.
 
 ## A streamed scene
 
@@ -991,7 +1150,7 @@ the entry chunk's hash against the build you mean before believing a grep over i
 | `tessellate.bench.ts` | `tessellate` over curve count and `flattenTolerance`; `getMesh` cache hit vs miss; `tessellateStroke` over curve count |
 | `text-layout.bench.ts` | `layoutRuns` over glyph count, wrapped and unwrapped, and over run count at fixed glyph count; `cachedLayoutRuns` hit vs miss vs moving origin |
 | `scene-ops.bench.ts` | `add` / `add`+`remove` / `setPose` over container-chain depth; `renderOrder()` over node count, over depth, and over layer count at 10k nodes |
-| `hit-test.bench.ts` | `hitTestArea` over node count and query-rect size, for rect poses and for 24-gon silhouettes; `aabbOfPose`; `pointInPath` over vertex count |
+| `hit-test.bench.ts` | `hitTestArea` over node count and query-rect size, for rect poses and for 24-gon silhouettes; `aabbOfPose`; `pointInPath` over vertex count; a point pick under 64 copies |
 | `pose-overrides.bench.ts` | a frame of the paint walk (`buildSceneViewCommands`), and of `effectivePose` alone, at 1k and 10k nodes with 0%, 10% and 100% of them carrying a pose override |
 | `animator-on-blits.bench.ts` | a frame of N tweens and of N springs, as the animator runs them and as blits would (a voice per animation, and one voice for every node), at 1k and 10k nodes; starting them, at 100, 300 and 1k |
 | `derived-path.bench.ts` | a frame of `resolveDerivedPath` over diagram size, as it runs now (memo hit) and with the resolve-and-value-compare pass a pull-invalidation scheme would need |
@@ -1078,3 +1237,22 @@ the *ratio* between rows and the *shape* of a curve against its axis — that
 tessellation is linear in curve count, that a layout cache hit is three orders
 of magnitude cheaper than a miss. A regression shows up as a changed ratio, not
 a changed number.
+
+## A snap frame
+
+`scene/snap.bench.ts` times one frame of a snap session, gathering and resolving, through `ab.mjs` with
+`--packages core,kernel3d,guides,measure,diagram`. Before and after sources culled by reach on screen rather than by a world
+radius, medians of five runs a side on msb-uai, 2026-12-16, the runs in `tests/perf/recorded/snap-2026-12-16/`. "Steep" looks
+down at 0.6 rad and "low" at 0.1:
+
+| case | before (ms) | after (ms) |
+|---|---:|---:|
+| 2D point, 5,000 rects | 2.957 | 2.964 |
+| 2D point, 2,000 guides, all out of reach | 0.042 | 0.035 |
+| 3D move, 50 boxes in a lattice: steep / low | 3.04 / 1.81 | 3.65 / 1.82 |
+| 3D move, 10,000 boxes in a lattice: steep / low | 14.9 / 14.7 | 15.4 / 17.3 |
+| 3D move, 10,000 boxes scattered: steep / low | 77.1 / 72.6 | 74.9 / 79.2 |
+| 3D point, 10,000 boxes scattered: steep / low | 25.9 / 25.2 | 26.2 / 27.4 |
+
+Every other 2D case, a move or a point over 10 to 5,000 rects, read within 5%. A 3D frame that costs more weighs targets deeper in
+the view, which the world radius left out.

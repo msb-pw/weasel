@@ -73,6 +73,7 @@ interface PoseOverride<TPose, TData = unknown> {
 | `commit()` | Publishes this frame's in-place mutations: invalidates the painter memo for every overridden node, then notifies subscribers. |
 | `subscribe(fn)` | Notified after every write. The canvas repaints from it, with no scene version bump. |
 | `getGeneration()` | A counter that rises with every write, for an observer that polls. |
+| `proposed()` | The nodes holds show that the scene does not have, such as those a gesture would add. Only what draws the scene reads them. |
 | `hold()` | A new claim for a writer that publishes whole frames. See [Holds](#holds). |
 
 The intended shape of a frame: `set` each node once, mutate the entries in place each frame, and `commit()`
@@ -132,15 +133,16 @@ function publishPreviews<TData, TLayer extends string, TPose>(
 ): () => void;
 ```
 
-Publishes every in-flight handle's `previewPose` and `previewData` to the scene's overrides through one hold,
-each time the dispatcher notifies, and releases them when the handles end. A handle's proposal otherwise
+Publishes every in-flight handle's `previewPose`, `previewData`, and `previewAdds` to the scene's overrides
+through one hold, each time the dispatcher notifies, and releases them when the handles end. A handle's proposal otherwise
 shows only in its preview ghost; published, the scene's other readers see it: a path effect over a path
 whose anchors are being dragged, text laid along it, a second view of the same scene.
 
 - It returns the unsubscribe, which also releases what is still published.
 - Previewed data is shown as the fields it changes from what the node stored when the preview began, laid
   over what the node stores now. Data that is not a plain object is shown as it is.
-- A handle with `previewHidesSource: false` previews a copy and is left out.
+- A handle with `previewHidesSource: false` previews a copy, so its poses and data are left out; the nodes it
+  would add are not.
 - On an id another writer already overrides, the preview is a ply over it.
 - The dispatcher notifies after a handle's `onEnd`, so a commit has landed before its preview goes.
 

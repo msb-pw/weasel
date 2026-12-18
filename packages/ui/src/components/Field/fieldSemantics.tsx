@@ -1,7 +1,4 @@
-import {
-  createContext, Fragment, isValidElement, useCallback, useContext, useId, useLayoutEffect, useState, type ReactElement,
-  type ReactNode,
-} from 'react';
+import { createContext, Fragment, isValidElement, useContext, useId, useLayoutEffect, type ReactElement, type ReactNode } from 'react';
 import { describedBy } from '../Disabled/HoldReason';
 
 /**
@@ -24,6 +21,8 @@ export interface FieldSemantics {
    * so the label can follow it. Returns the call that withdraws that claim.
    */
   claim?: (id: string | null) => () => void;
+  /** Told that the control's element has mounted, so the label can read what kind of element it names. */
+  arrived?: () => void;
 }
 
 const FieldContext = createContext<FieldSemantics | null>(null);
@@ -101,21 +100,9 @@ export function useFieldControl(own: OwnFieldSemantics = {}): FieldControlAttrs 
     if (claim === undefined || claimed === undefined) return undefined;
     return claim(claimed);
   }, [claim, claimed]);
+  const arrived = field?.arrived;
+  useLayoutEffect(() => { arrived?.(); }, [arrived, target]);
   return attrs;
-}
-
-/**
- * The id a field's label points at, and the `claim` its control moves it with: the latest claim still standing, or
- * `fallback` while there is none.
- */
-export function useLabelTarget(fallback: string): [string | null, (id: string | null) => () => void] {
-  const [claims, setClaims] = useState<ReadonlyArray<{ id: string | null }>>([]);
-  const claim = useCallback((id: string | null) => {
-    const entry = { id };
-    setClaims((c) => [...c, entry]);
-    return () => setClaims((c) => c.filter((e) => e !== entry));
-  }, []);
-  return [claims.length > 0 ? claims[claims.length - 1]!.id : fallback, claim];
 }
 
 /** The ids a field draws its parts with: the control's, and its label's, description's and error's where it has them. */

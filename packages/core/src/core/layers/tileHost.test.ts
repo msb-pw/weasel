@@ -77,7 +77,7 @@ describe('a tiled layer', () => {
     frame(tiledLayer({ tilePx: 64, maxLevel: 1, bounds: () => [0, 0, 100, 100] }, draws), host, view);
     expect(draws).toEqual(['live']);
     let asked = 0;
-    const out = frame(tiledLayer({ tilePx: 64, maxLevel: 10, bounds: () => (asked++, [0, 0, 100, 100]) }, draws), host, view);
+    const out = frame(tiledLayer({ tilePx: 64, fadeMs: 0, maxLevel: 10, bounds: () => (asked++, [0, 0, 100, 100]) }, draws), host, view);
     expect(kinds(out)).toContain('"kind":"tile"');
     expect(asked).toBeGreaterThan(0);
   });

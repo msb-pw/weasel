@@ -1,6 +1,7 @@
 /** A gradient element's own `<stop>`s, read as SVG resolves them, and written so they read back. */
 import { sampleGradientStops, type ColorSpace, type GradStop } from '@weasel-js/core';
-import { ownValue, resolveCurrentColor, specifiedOf } from './cascade';
+import { resolveCurrentColor } from './cascade';
+import { ownOf, ownRaw } from './own';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { trimNumber } from './transform';
@@ -26,11 +27,11 @@ export function readStops(el: Element, onWarn?: (m: string) => void): GradStop[]
     // it; the kit sorts its stops, which would put that one first instead.
     const offset = Math.max(floor, Math.min(1, Number.isFinite(offsetRaw) ? offsetRaw : 0));
     floor = offset;
-    const own = specifiedOf(c, 'stop-color') ?? '#000000';
+    const own = ownRaw(c, 'stop', 'stop-color') ?? '#000000';
     const colorAttr = /currentcolor/i.test(own) ? resolveCurrentColor(own, styleAt(c)) ?? own : own;
     const parsed = readProperty('stop-color', colorAttr, onWarn);
     if (parsed) {
-      const alpha = (ownValue(c, 'stop-opacity') ?? 1) * parsed.alpha;
+      const alpha = (ownOf(c, 'stop', 'stop-opacity') ?? 1) * parsed.alpha;
       stops.push({ offset, color: alpha < 1 ? applyAlpha(parsed.color, alpha) : parsed.color });
     } else {
       onWarn?.(`gradient stop has unrecognized stop-color: ${colorAttr}`);

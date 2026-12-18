@@ -9,6 +9,7 @@ import { useEntryDraft } from './entryDraft';
 import { useEntryMoves, useListFocus } from './listEntries';
 import s from './ListEditor.module.css';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 
 export type { ListEntryKind };
 
@@ -78,7 +79,7 @@ export function ListEditor(props: ListEditorProps): ReactNode;
 export function ListEditor<T>(props: ItemListEditorProps<T>): ReactNode;
 export function ListEditor<T>({
   value,
-  onChange,
+  onChange: report,
   placeholder,
   empty = 'None',
   addLabel = 'Add',
@@ -95,6 +96,7 @@ export function ListEditor<T>({
 }: ListEditorProps<T>) {
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
+  const { onChange } = useHeldCallbacks(access)({ onChange: report });
   const focus = useListFocus(value);
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
   const entries = useEntryDraft(value, onChange, settleWhenIdle, disabled);
@@ -122,9 +124,7 @@ export function ListEditor<T>({
     } else entries.keyDown(e);
   };
   const name = (i: number): string => `${ariaLabel ?? 'Entry'} ${i + 1}`;
-  const set = (at: number, next: T): void => {
-    if (!disabled) entries.write(list.map((v, j) => (j === at ? next : v)));
-  };
+  const set = (at: number, next: T): void => entries.write(list.map((v, j) => (j === at ? next : v)));
 
   return holdScope(hold, (
     <div className={[s.editor, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>

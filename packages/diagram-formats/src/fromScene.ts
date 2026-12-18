@@ -13,7 +13,8 @@ import { plotRootOf } from '@weasel-js/plot';
 import { getOwn } from '@weasel-js/registry';
 import { graphPageSettingsOf } from './graphPageMeta';
 import { plotPageOf } from './plotPages';
-import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes, type ReadNode, type ReadScene } from './sceneReaders';
+import { kindOf, readCluster, readEdge, readRegion, readShape, type EndLabelNodes } from './sceneReaders';
+import type { ReadNode, ReadScene } from './sceneNodes';
 import { exportPageOf } from './exportPage';
 import { pageRootsOf } from './pageRoots';
 
@@ -138,7 +139,7 @@ export function documentFromScene<TData, TLayer extends string>(
       continue;
     }
     if (kind === 'shape') bucket.nodes.push(readShape(s, node, page, theme));
-    else if (kind === 'cluster') bucket.clusters.push(readCluster(s, node));
+    else if (kind === 'cluster') bucket.clusters.push(readCluster(s, node, theme));
     else if (isContainerOrPool(node)) bucket.containers.push(readRegion(s, node, page, theme));
   }
 

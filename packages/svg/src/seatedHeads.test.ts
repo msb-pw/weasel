@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boundsOfPath, getMarker, pathFromD, registerMarker, type PolygonPath,
+  boundsOfPath, markerOf, pathFromD, registerMarker, type PolygonPath,
 } from '@weasel-js/core';
 import { pathLengthTable, pathToD } from '@weasel-js/geom';
 import { parseSvg } from './parse';
@@ -98,9 +98,7 @@ describe('svg export seats an inset head on the cut shaft', () => {
     });
     const svg = serializeSvg([arc({ paint: INK, width: 2, markerEnd: 'seat-probe' })]);
     dispose();
-    const { nodes, markers } = parseSvg(svg);
-    const ref = (nodes[0] as SvgPathNode).stroke?.markerEnd as string;
-    const entry = markers?.find((m) => m.id === ref) ?? getMarker(ref);
+    const entry = markerOf((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.markerEnd);
     expect(entry?.inset).toBe(4);
     const b = boundsOfPath(entry!.path({ size: 1, stroke: { paint: INK } }));
     expect(b.x + b.width).toBeCloseTo(0, 6);
@@ -140,9 +138,7 @@ describe('svg export seats an inset head on the cut shaft', () => {
     // Turned a quarter, the marker's own -y runs back along the shaft, so the head's back sits 2 along it.
     expect(Number(attr(def, 'refX'))).toBeCloseTo(0, 6);
     expect(Number(attr(def, 'refY'))).toBeCloseTo(2, 6);
-    const { nodes, markers } = parseSvg(svg);
-    const ref = (nodes[0] as SvgPathNode).stroke?.markerEnd as string;
-    const entry = markers?.find((m) => m.id === ref) ?? getMarker(ref);
+    const entry = markerOf((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.markerEnd);
     const b = boundsOfPath(entry!.path({ size: 1, stroke: { paint: INK } }));
     expect(b.x + b.width).toBeCloseTo(0, 6);
     expect(b.y + b.height / 2).toBeCloseTo(0, 6);

@@ -166,8 +166,9 @@ other.
 | Helper | Does |
 |---|---|
 | `createLazySnapSession(dep, req)` | A session that calls `begin` on its first `at` or `angle`, so a press that never moves reads nothing of the scene. Null without a dep. The move and the clone use it. |
-| `pointSnap()` | A drawing tool's point-by-point snapping: `place(dep, p, mods, origin?)` runs a one-frame `point` session, `trail(dep, p, origin?)` keeps one open for the cursor while `dep` and `origin` stand, and `stop()` ends it. |
+| `pointSnap()` | A drawing tool's point-by-point snapping: `place(dep, p, mods, origin?)` runs a one-frame `point` session, `trail(dep, p, origin?, mods?)` keeps one open for the cursor while `dep` and `origin` stand, snapping with `mods` held (none by default), and `stop()` ends it. |
 | `createSpanSnap(dep, constrain?, common?)` | A two-point gesture (a line, a measurement, a box): `start`, `carry`, `end`, `anchor`, `startHeld`, `landingAt`, `close`. The end's session has the snapped start as its `origin`; a new `constrain` value reopens it. `common` (`parent`) goes into every request. |
+| `createSnapReach2d(reachPx, pxPerUnit?)` | The reach fields of `SnapCollect` for a 2D host of its own, or a test that calls `collect`. |
 | `createPointerSnapSession(req, { sources, view, reachPx?, store? })` | A session for a host with no scene: a `point` gesture's pointer is snapped, and every gesture is held to `H`. |
 | `gatherSnapCandidates`, `resolveHolding`, `resolvedSnapMarks`, `snapSourcesFor` | The parts of a host's own session over `resolveSnap`: ask the sources, resolve without members that do not hold, read the marks, and filter sources by gesture. |
 
@@ -199,7 +200,11 @@ offered is dropped.
 | `ids`, `parent` | The subject; for a gesture with none, the container its node lands in. |
 | `exclude` | Nodes that offer no targets. |
 | `origin`, `also` | From the request. |
-| `reachPx`, `reachWorld(px)` | The reach that applies to this source, and screen px as world units, to cull by. |
+| `reachPx` | The reach that applies to this source, in screen px. |
+| `reachBounds(probe)` | A `SnapExtent` (`{ min, max }`) holding everywhere the probe can land within reach: to query an index with, or to test a line or plane against. Sides may be infinite, and `min` is past `max` when nothing is in reach. |
+| `inReach(probe, target)` | Whether a target, a point or a `SnapExtent`, is where the probe could land within reach. |
+| `drawnAs(id)` | The level-of-detail rung the gesture's view draws a node at: `'box'` for its pose box in place of its geometry, `null` for one not drawn. Absent with no level of detail. |
+| `drawnGeneration` | Moves when an answer of `drawnAs` may have. |
 | `scene` | Absent in a host with no 2D scene. |
 | `frameOf(id)` | A node's own frame (`SnapFrame`, `toWorld` and `toLocal`); undefined for a node with no box. |
 | `plane` | The parallax plane the probes are in; a target the camera draws is carried into it. |
@@ -217,8 +222,11 @@ to, color? }`, or `{ kind: 'gap' | 'distance', from, to, value, color? }`.
 
 Rules a source follows:
 
-- **Cull by reach.** Yield only what `q.reachWorld(q.reachPx)` could reach. The resolver drops the rest anyway;
-  culling is for cost.
+- **Cull by reach.** Yield only what `q.inReach` or `q.reachBounds` takes in. The resolver drops the rest anyway;
+  culling is for cost. Ask them of the locus itself, not of geometry it was derived from: in 3D they hold a probe to
+  the plane or line the gesture moves it on. Both may take in a little more than the reach, never less.
+- **Offer only what is drawn.** Skip a node `q.drawnAs?.(id) === null`, and key targets kept between frames on
+  `drawnGeneration` too.
 - **Assume no order.** A source does not know what else is registered and cannot win by running first.
 - **Re-solve curves each frame.** A target that depends on the probe (nearest on a stroke, a tangent) is a point
   locus for the probe's current position.

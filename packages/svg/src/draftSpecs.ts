@@ -9,7 +9,9 @@ import {
   type PathEffectDerivations,
   type PoseComposition,
   type Scene,
+  type SceneRegistry,
 } from '@weasel-js/core';
+import { getOwn } from '@weasel-js/registry';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgKitLeafData } from './fromKit';
 import type { SvgSceneDraft } from './unpack';
@@ -23,6 +25,11 @@ export interface SvgDraftSpecsOptions<TLayer extends string> {
   /** The derivations a path effect is made live with: the scene's, `registeredPathEffects(scene.registry)`.
    *  Without them every effect opens as the paths it was written as. */
   pathEffects?: PathEffectDerivations | null;
+  /** The scene's registry (`scene.registry`), which a container's layout, and a pose taken from its children, are found in
+   *  by the key the document names. Without it neither is. */
+  registry?: Pick<SceneRegistry<SvgDraftPose>, 'layout' | 'derivePose'>;
+  /** Hears each key the document names and `registry` does not have. */
+  onWarn?: (message: string) => void;
 }
 
 /** A node spec {@link svgDraftSpecs} returns, ready for `scene.add` or `ops.insert`. */
@@ -38,6 +45,7 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * `pathEffects` can derive it and each source is a leaf or an effect opened live earlier in the
  * drafts; the paths it was written as are left out. Otherwise it opens as a group of those paths,
  * and as nothing when it holds none.
+ * `pickable`, `units`, and `lod` are carried over as they are.
  * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
  * {@link addSvgDrafts} applies them, and locks the nodes whose drafts were locked.
  */
@@ -59,6 +67,7 @@ export function svgDraftSpecs<TData, TLayer extends string>(
       id: d.id as NodeId,
       parent: d.parentId as NodeId | null,
       ...(d.hidden ? { hidden: true } : {}),
+      ...statedOf(d, opts),
     };
     if (d.kind === 'group' && d.effect) {
       const sources = d.effect.sources;
@@ -90,6 +99,18 @@ export function svgDraftSpecs<TData, TLayer extends string>(
   return localizeWorldPoses(specs, opts.composition);
 }
 
+/** The fields of `d`'s node that the document states, those it names by a key looked up. */
+function statedOf(d: SvgSceneDraft<unknown>, { registry, onWarn }: Pick<SvgDraftSpecsOptions<string>, 'registry' | 'onWarn'>) {
+  const layout = d.layout === undefined ? undefined : getOwn(registry?.layout ?? {}, d.layout);
+  const derivePose = d.derivePose === undefined ? undefined : getOwn(registry?.derivePose ?? {}, d.derivePose);
+  if (d.layout !== undefined && !layout) onWarn?.(`the layout "${d.layout}" is not in this scene's registry; its container opens without one`);
+  if (d.derivePose !== undefined && !derivePose) onWarn?.(`"${d.derivePose}" is not in this scene's registry; the group it names it for keeps the box it was saved with`);
+  return {
+    ...(d.pickable === false ? { pickable: false } : {}), ...(d.units ? { units: d.units } : {}), ...(d.lod ? { lod: d.lod } : {}),
+    ...(layout ? { layout } : {}), ...(derivePose ? { dependsOn: 'children' as const, derivePose } : {}),
+  };
+}
+
 /** Options for {@link addSvgDrafts}. */
 export interface AddSvgDraftsOptions<TLayer extends string> {
   /** The layer every node goes on. */
@@ -97,6 +118,8 @@ export interface AddSvgDraftsOptions<TLayer extends string> {
   /** Put each root on the page the document wrote it in, where the scene has that page. Without, or where
    *  the document names none, each root goes on the page holding it. */
   pages?: boolean;
+  /** Hears what the document names and the scene has nothing for: a container's layout it registers no such key for. */
+  onWarn?: (message: string) => void;
 }
 
 /**
@@ -112,6 +135,7 @@ export function addSvgDrafts<TData, TLayer extends string>(
 ): NodeId[] {
   const specs = svgDraftSpecs(drafts, {
     layer: opts.layer, composition: scene.composition, pathEffects: registeredPathEffects(scene.registry),
+    registry: scene.registry, ...(opts.onWarn ? { onWarn: opts.onWarn } : {}),
   });
   const pageOf = new Map(opts.pages ? drafts.flatMap((d) => (d.page === undefined ? [] : [[d.id, d.page] as const])) : []);
   const ids = addOnPages(scene, specs, { pageOf: (id) => pageOf.get(id) });

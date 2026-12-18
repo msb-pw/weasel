@@ -16,6 +16,8 @@ export function bindOpToAdapter(op: Op, adapter: unknown): Op {
     get label() { return op.label; },
     get coalesceKey() { return op.coalesceKey; },
     get elideNoop() { return op.elideNoop; },
+    get sessionOnly() { return op.sessionOnly; },
+    get replayMemory() { return op.replayMemory; },
     apply: () => op.apply(adapter),
     // What the op says it caused replays against the same adapter.
     ...(op.caused && { caused: () => op.caused!().map((c) => bindOpToAdapter(c, adapter)) }),
@@ -68,6 +70,8 @@ export function bindOpToHistoryAdapter(op: Op, accessor: () => (() => unknown) |
     get label() { return op.label; },
     get coalesceKey() { return op.coalesceKey; },
     get elideNoop() { return op.elideNoop; },
+    get sessionOnly() { return op.sessionOnly; },
+    get replayMemory() { return op.replayMemory; },
     apply: () => {
       const get = accessor();
       if (!get) {

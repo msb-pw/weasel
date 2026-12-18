@@ -13,7 +13,6 @@ export function readMermaidXychart(text: string): ImportResult {
   const parsed = parseXyChart(text);
   const warnings = new Warnings();
   const warn = (message: string) => warnings.add(message);
-  if (parsed.frontOther > 0) warn('Mermaid front matter other than the title was dropped.');
   let title = parsed.source.title;
   let x: XyChartData['x'];
   let y: XyChartData['y'];

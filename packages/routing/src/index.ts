@@ -171,7 +171,7 @@ export type { ModifierRole, ModifierRoles, RoleKeys, RoleRebinds } from './inter
 
 export type {
   Point2, WorldPoint, AffordanceHit, DragSample, InvocationCtx, BindingOptions, ActionDeps,
-  OverlayRole, OngoingOverlay, OngoingHandle, ImmediateInvoker, OngoingInvoker, Invoker,
+  OverlayRole, OngoingOverlay, OngoingHandle, ProposedNode, ImmediateInvoker, OngoingInvoker, Invoker,
 } from './interactions/actions/invoker';
 export {
   TOOL_OFFHAND_ID, buildToolOffhandBindings, heldKeySpec, createToolOffhandAction, offhandKeyFor,
@@ -204,7 +204,11 @@ export { tuneToolOptions } from './tools/tuneToolOptions';
 export type { ThresholdDragOptions, ThresholdDragHandle } from './interactions/thresholdDrag';
 export { startCarry } from './interactions/carry';
 export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from './interactions/carry';
-export { createSweepAction, SWEEP_SPEC } from './interactions/sweep';
+export { editRun } from './interactions/controlDrag';
+export type {
+  ControlDrag, ControlDragEnd, ControlDragRun, ControlPress, ControlRelease, EditRunOptions,
+} from './interactions/controlDrag';
+export { createSweepAction, createSweepDrag, SWEEP_SPEC } from './interactions/sweep';
 export type { SweepItem, SweepOptions, SweepPress, SweepRun } from './interactions/sweep';
 export type {
   PointerSession, PointerSessionOptions, PointerSessionCallbacks, PointerSessionCancelReason, SwallowClickOptions,
@@ -236,7 +240,7 @@ export type { ToolDef } from './tools/routeTypes';
 export { defineTool } from './tools/defineTool';
 export { toolGaps } from './tools/toolGaps';
 export {
-  createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, shareToolOptions, SHARED_TOOL_OPTIONS,
+  batchToolOptions, createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, shareToolOptions, SHARED_TOOL_OPTIONS,
   steppedOption, toolOptionActionIds, toolOptionLeaf, toolOptionNumberLeaf, toolOptionParams, toolOptionSlot, withToolOptionDefault,
 } from './tools/toolOptions';
 export type { ToolOptionsSpec, ToolOptionShare, ToolOptionStep, ToolOptionValues } from './tools/toolOptions';

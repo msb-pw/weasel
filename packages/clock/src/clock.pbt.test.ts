@@ -67,8 +67,12 @@ const syncCmd = fc.oneof(fc.constantFrom(0, 16, 16.7, 100, 1000, 1e4, 1e7), fc.d
         // The time the clock can see pass: what is left of `dt` once added to the timestamp.
         const dt = Math.max(0, m.now - m.last);
         const span = spanOf(r.handle);
+        // A ramp through 0 turns the clock round partway, and one that turns past an end of the run stops there.
+        const turns = m.ramp && m.rate * m.ramp.to < 0 ? (m.ramp.left * m.rate) / (m.rate - m.ramp.to) : Infinity;
+        const turnsAt = m.elapsed + (m.rate * turns) / 2;
         let area: number;
-        if (!m.ramp) area = m.rate * dt;
+        if (turns < dt && (turnsAt < 0 || turnsAt > span)) { area = turnsAt - m.elapsed; m.ramp = null; }
+        else if (!m.ramp) area = m.rate * dt;
         // A ramp settles once its time is up, to within the drift its frames' subtraction leaves.
         else if (dt >= m.ramp.left - 8 * Number.EPSILON * m.ramp.over) {
           area = ((m.rate + m.ramp.to) / 2) * m.ramp.left + m.ramp.to * Math.max(0, dt - m.ramp.left);

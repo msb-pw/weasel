@@ -22,6 +22,8 @@ import { workerAnimator, type WorkerAnimator } from './workerAnimator';
 import { answerImage } from './workerImages';
 import type { Rect } from '@weasel-js/geom';
 import type { LodOptions } from '../lod/lodWalk';
+import { createLodSkips, type LodSkips } from '../lod/lodSkips';
+import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 
 /** What the worker's animator follows of a page clock: a `ClockHandle` from `@weasel-js/clock`. */
 export interface FollowedClock {
@@ -42,6 +44,10 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   cull?: boolean;
   /** Level of detail for the scene's groups, as a `<SceneCanvas>` scene slot's `lod`. */
   lod?: LodOptions;
+  /** Scene layers the worker keeps as tile pyramids, by layer id, baked by its renderer in its frames. */
+  tiles?: Readonly<Partial<Record<TLayer, WorkerTileOptions>>>;
+  /** What those layers share each frame, as `<SceneCanvas tileBudget>`. */
+  tileBudget?: TileBudgetOptions;
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;
@@ -77,6 +83,8 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   /** What the canvas shows now. `null` when it shows nothing yet, or there is no answer, as for
    *  `readIds`. */
   snapshot(): Promise<ImageBitmap | null>;
+  /** Which nodes the worker's last frame drew at a rung that skips their children, or `null` before its first. */
+  lodSkips?(): LodSkips | null;
   /** How the worker stands. A failed worker is terminated already, and paints nothing more. */
   readonly status: RenderWorkerStatus;
   /** Hear when `status` changes. Returns an unsubscribe. */
@@ -161,6 +169,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const frames = createFrameWriter();
   const due = createEmitter();
   let stopped = false;
+  let skips: ReturnType<typeof createLodSkips> | null = null;
   const warnOnce = onceEach();
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
   const overdue = () => health.overdue();
@@ -200,6 +209,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     if (msg.type === 'snapshot') snapshots.settle(msg.id, msg.bitmap);
     if (stopped) return;
     if (msg.type === 'drawn') {
+      (skips ??= createLodSkips()).apply(msg.lod);
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
       if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
@@ -259,6 +269,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       if (stopped) return Promise.resolve(null);
       return snapshots.ask((id) => post({ type: 'snapshot', id }));
     },
+    lodSkips: () => skips,
     get status() { return health.status; },
     subscribeStatus: health.subscribe,
     dispose() {

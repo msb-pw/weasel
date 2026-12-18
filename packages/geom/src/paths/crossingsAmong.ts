@@ -22,12 +22,18 @@ const FLAT = 1e-6;
 const MAX_DEPTH = 40;
 const END = 1e-7;
 
-/** A piece of a segment: its controls, and the parameters on the whole segment it runs between. */
+/** A piece of a segment: its controls, and the parameters on the whole segment it runs between. What splitting asks
+ *  of it is worked out once, since a segment crossing many others is split in the same places for each. */
 interface Piece {
-  c: C;
-  t0: number;
-  t1: number;
+  readonly c: C;
+  readonly t0: number;
+  readonly t1: number;
+  readonly box: Box;
+  flatness?: number;
+  halves?: readonly [Piece, Piece];
 }
+
+const pieceOf = (c: C, t0: number, t1: number): Piece => ({ c, t0, t1, box: boxOf(c), flatness: undefined, halves: undefined });
 
 /**
  * Every crossing between two of `segs`, and of a curved segment with itself.
@@ -37,7 +43,8 @@ interface Piece {
  * refined on the curves and kept only where the curves themselves meet.
  */
 export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
-  const boxes = segs.map((s) => boxOf(s.c));
+  const whole = segs.map((s) => pieceOf(s.c, 0, 1));
+  const boxes = whole.map((p) => p.box);
   const out: CubicCrossing[] = [];
   const pairs = boxPairs(boxes);
   let next = 0;
@@ -50,7 +57,7 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
       const found: Pt[] = seg.line !== sb.line
         ? seg.line ? lineCurveCrossings(seg.c, sb.c) : lineCurveCrossings(sb.c, seg.c).map(([t, s]) => [s, t])
         : [];
-      if (seg.line === sb.line) split(seg, sb, { c: seg.c, t0: 0, t1: 1 }, { c: sb.c, t0: 0, t1: 1 }, within, 0, found);
+      if (seg.line === sb.line) split(seg, sb, whole[a]!, whole[b]!, within, 0, found);
       keep(found, seg.c, sb.c, a, b, out);
     }
   });
@@ -89,7 +96,7 @@ function selfCrossings(seg: CubicSegment, i: number, out: CubicCrossing[]): void
   const ts = [...new Set([0, ...cubicAxisExtremaTs(c[0], c[2], c[4], c[6]), ...cubicAxisExtremaTs(c[1], c[3], c[5], c[7]), 1])]
     .sort((p, q) => p - q);
   if (ts.length < 4) return;
-  const pieces: Piece[] = ts.slice(1).map((t1, k) => ({ c: subCubic(c, ts[k]!, t1), t0: ts[k]!, t1 }));
+  const pieces: Piece[] = ts.slice(1).map((t1, k) => pieceOf(subCubic(c, ts[k]!, t1), ts[k]!, t1));
   const box = boxOf(c);
   const within = withinFor(box, box);
   const found: Pt[] = [];
@@ -155,9 +162,9 @@ interface Within {
 /** The crossings of pieces `pa` of `sa` and `pb` of `sb`, onto `found`. */
 function split(sa: CubicSegment, sb: CubicSegment, pa: Piece, pb: Piece, within: Within, depth: number, found: Pt[]): void {
   const { tol } = within;
-  if (!boxesMeet(boxOf(pa.c), boxOf(pb.c), tol)) return;
-  const flatA = sa.line || flatnessOf(pa.c) <= tol;
-  const flatB = sb.line || flatnessOf(pb.c) <= tol;
+  if (!boxesMeet(pa.box, pb.box, tol)) return;
+  const flatA = sa.line || (pa.flatness ??= flatnessOf(pa.c)) <= tol;
+  const flatB = sb.line || (pb.flatness ??= flatnessOf(pb.c)) <= tol;
   if ((flatA && flatB) || depth >= MAX_DEPTH) {
     const hit = linesCross([pa.c[0], pa.c[1]], [pa.c[6], pa.c[7]], [pb.c[0], pb.c[1]], [pb.c[6], pb.c[7]]);
     if (hit === null) return;
@@ -166,15 +173,19 @@ function split(sa: CubicSegment, sb: CubicSegment, pa: Piece, pb: Piece, within:
     if (at) found.push(at);
     return;
   }
-  const as = flatA ? [pa] : halves(pa);
-  const bs = flatB ? [pb] : halves(pb);
-  for (const x of as) for (const y of bs) split(sa, sb, x, y, within, depth + 1, found);
+  const as = flatA ? null : halvesOf(pa), bs = flatB ? null : halvesOf(pb);
+  for (let i = 0; i < (as ? 2 : 1); i++) {
+    const x = as ? as[i]! : pa;
+    for (let j = 0; j < (bs ? 2 : 1); j++) split(sa, sb, x, bs ? bs[j]! : pb, within, depth + 1, found);
+  }
 }
 
-function halves({ c, t0, t1 }: Piece): [Piece, Piece] {
-  const [l, r] = splitCubicAt(...c, 0.5);
+function halvesOf(p: Piece): readonly [Piece, Piece] {
+  if (p.halves) return p.halves;
+  const { c, t0, t1 } = p;
+  const [l, r] = splitCubicAt(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], 0.5);
   const mid = (t0 + t1) / 2;
-  return [{ c: l as C, t0, t1: mid }, { c: r as C, t0: mid, t1 }];
+  return p.halves = [pieceOf(l as C, t0, mid), pieceOf(r as C, mid, t1)];
 }
 
 /** The farthest either inner control of `c` lies from its chord, or from its start when the chord has no length. */
@@ -230,8 +241,12 @@ function refine(a: C, b: C, guess: Pt, reach: number): Pt | null {
       db = derivative(b, t);
     const det = -da[0] * db[1] + db[0] * da[1];
     if (Math.abs(det) < 1e-18) break;
-    s = Math.min(1, Math.max(0, s - (-db[1] * f[0] + db[0] * f[1]) / det));
-    t = Math.min(1, Math.max(0, t - (-da[1] * f[0] + da[0] * f[1]) / det));
+    const nextS = Math.min(1, Math.max(0, s - (-db[1] * f[0] + db[0] * f[1]) / det));
+    const nextT = Math.min(1, Math.max(0, t - (-da[1] * f[0] + da[0] * f[1]) / det));
+    // As near as the curves' own rounding lets it come, which far from the origin is further than the bound above.
+    if (nextS === s && nextT === t) break;
+    s = nextS;
+    t = nextT;
     f = gap(s, t);
   }
   const end = Math.hypot(...f);

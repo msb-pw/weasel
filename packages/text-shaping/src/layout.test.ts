@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { loadFontOutlines, registerFontOutlines } from '@weasel-js/font';
 import { bidi } from '@weasel-js/bidi';
 import {
-  layoutRuns, paintRuns, registerShaper, resolveRuns, resolveTextStyle, DEFAULT_TEXT_FILL,
+  layoutRuns, paintRuns, registerShaper, resolveRuns, resolveTextStyle, textLineBounds, textLineBoxes, DEFAULT_TEXT_FILL,
   type LayoutRunsOptions,
 } from '@weasel-js/text';
 import { loadShaper, type TextShaper } from './index';
@@ -40,6 +40,21 @@ const drawnGids = (painted: ReturnType<typeof paintRuns>): number[][] =>
     .map((g) => g.key.split('#')[1].split(';').map((part) => Number(part.split('@')[0])));
 
 describe('layout shaped by HarfBuzz', () => {
+  it('stays within the bounds found without a layout, which leave a joined script to one', () => {
+    const texts = ['AB Cab cba', 'a\nBCA cab', 'abc '.repeat(30)];
+    for (const text of texts) for (const wrap of [false, true]) {
+      const pose = { x: 5, y: 7, width: 300, height: 100, text, style: { fontFamily: 'shape-latn', fontSize: 40, wrap } };
+      const b = textLineBounds(pose)!;
+      for (const l of textLineBoxes(pose)) {
+        expect(l.x).toBeGreaterThanOrEqual(b.x);
+        expect(l.y).toBeGreaterThanOrEqual(b.y);
+        expect(l.x + l.width).toBeLessThanOrEqual(b.x + b.width);
+        expect(l.y + l.height).toBeLessThanOrEqual(b.y + b.height + 1e-9);
+      }
+    }
+    expect(textLineBounds({ x: 0, y: 0, width: 9, height: 9, text: 'بب', style: { fontFamily: 'shape-ar' } })).toBeNull();
+  });
+
   it('joins Arabic: each beh of بب draws a different form from a beh alone', () => {
     const alone = drawnGids(lay('ب', 'shape-ar').painted);
     const pair = drawnGids(lay('بب', 'shape-ar').painted);

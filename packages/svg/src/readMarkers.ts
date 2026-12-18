@@ -1,23 +1,25 @@
 /** Ingesting `<marker>` defs the kit has no entry for. */
 
 import {
-  type Path,
   type PolygonPath,
-  PATH_L,
-  PATH_M,
-  PATH_Z,
   getMarker,
   resolveMarkerSize,
+  type MarkerDrawing,
   type MarkerEntry,
+  type MarkerRef,
 } from '@weasel-js/core';
-import { joinPaths, worldCoords, type Rect } from '@weasel-js/geom';
+import { asPolygonPath, joinPaths, pathToD, worldCoords } from '@weasel-js/geom';
+import { markerFromDrawing } from '@weasel-js/stroke';
 import { deepEqual } from '@weasel-js/registry';
 import type { Matrix, SvgNode, ScreenLength } from './types';
-import { multiply, parseTransform } from './transform';
+import { multiply } from './transform';
+import { transformOf } from './cssGeometry';
+import { noteDropped } from './dropped';
+import { ownOf } from './own';
 import { styleAt } from './styleAt';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import type { GradientTable } from './readGradients';
-import { deriveStyle, ownValue, styleValue, type StyleContext } from './cascade';
+import { deriveStyle, styleValue, type StyleContext } from './cascade';
 import { markerSide } from './lengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from './lowerLeaf';
@@ -26,6 +28,12 @@ import { shortHash } from './markerDefs';
 import { isHiddenElement } from './hiddenElement';
 import { userScaleOf } from './userScale';
 import { tagOf, taggedIn } from './svgTag';
+
+/** A document's marker as a reference carries it. */
+interface DrawnMarker {
+  key: string;
+  drawing: MarkerDrawing;
+}
 
 type MarkerRole = 'start' | 'mid' | 'end';
 const MARKER_FIELDS = [
@@ -36,11 +44,11 @@ const MARKER_FIELDS = [
 
 /**
  * Resolve every marker reference the tree holds that no registered entry
- * answers to, by reading the document's own `<marker>` into a `MarkerEntry`.
- * The reference is rewritten to the entry's key; one the document does not
+ * answers to, by reading the document's own `<marker>` into the reference as
+ * its `drawing`, and answer an entry for each. One the document does not
  * define, or defines with nothing drawable, warns and is dropped.
  *
- * An entry is minted per reference rather than per `<marker>`, because two
+ * A drawing is minted per reference rather than per `<marker>`, because two
  * things SVG decides at the use site are fixed in the kit's entry: a
  * `userSpaceOnUse` marker's size relative to the stroke referencing it, and
  * an `orient="auto"` marker at a start, which the kit always reverses.
@@ -57,7 +65,7 @@ export function ingestMarkers(
     const id = all[i].getAttribute('id');
     if (id && !defs.has(id)) defs.set(id, all[i]);
   }
-  const minted = new Map<string, MarkerEntry | null>();
+  const minted = new Map<string, DrawnMarker | null>();
   // A document this package wrote names a kit marker by its key; any other document's def of that id is its own.
   const ours = declaresWeaselNamespace(root.ownerDocument?.documentElement ?? root);
 
@@ -84,18 +92,20 @@ export function ingestMarkers(
         // units: a sized def is drawn in user space at one unit per resolved size.
         if (getMarker(keyed.key) === undefined && !minted.has(keyed.key)) {
           const unit = keyed.size === undefined ? w : resolveMarkerSize({ key: keyed.key, size: keyed.size }, 1);
-          const entry = markerEntryFrom(el, id, role, unit, gradients, onWarn);
-          minted.set(keyed.key, entry && { ...entry, id: keyed.key });
+          const drawn = drawnMarkerFrom(el, id, role, unit, gradients, onWarn);
+          minted.set(keyed.key, drawn && { ...drawn, key: keyed.key });
         }
-        if (minted.get(keyed.key) === null) delete stroke[field];
-        else if (keyed.size === undefined) stroke[field] = keyed.key;
-        else stroke[field] = { key: keyed.key, size: typeof keyed.size === 'number' ? keyed.size * s : keyed.size };
+        const drawn = minted.get(keyed.key);
+        const size = typeof keyed.size === 'number' ? keyed.size * s : keyed.size;
+        if (drawn === null) delete stroke[field];
+        else if (drawn === undefined && size === undefined) stroke[field] = keyed.key;
+        else stroke[field] = { key: keyed.key, ...(size !== undefined ? { size } : {}), ...(drawn ? { drawing: drawn.drawing } : {}) } satisfies MarkerRef;
         continue;
       }
       const cacheKey = `${id}\u0000${role}\u0000${w}\u0000${s}`;
-      if (!minted.has(cacheKey)) minted.set(cacheKey, markerEntryFrom(el, id, role, w, gradients, onWarn, s));
-      const entry = minted.get(cacheKey)!;
-      if (entry) stroke[field] = entry.id;
+      if (!minted.has(cacheKey)) minted.set(cacheKey, drawnMarkerFrom(el, id, role, w, gradients, onWarn, s));
+      const drawn = minted.get(cacheKey)!;
+      if (drawn) stroke[field] = { key: drawn.key, drawing: drawn.drawing } satisfies MarkerRef;
       else delete stroke[field];
     }
   };
@@ -116,7 +126,7 @@ export function ingestMarkers(
   nodes.forEach(visit);
 
   const out = new Map<string, MarkerEntry>();
-  for (const entry of minted.values()) if (entry) out.set(entry.id, entry);
+  for (const drawn of minted.values()) if (drawn) out.set(drawn.key, markerFromDrawing(drawn.key, drawn.drawing));
   return [...out.values()];
 }
 
@@ -149,33 +159,22 @@ function markerInsetAttr(el: Element): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-function asPolygon(path: Path): PolygonPath {
-  if (path.kind === 'polygon') return path;
-  const { x, y, width: w, height: h } = path as Rect;
-  return {
-    kind: 'polygon',
-    commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
-    coords: new Float32Array([x, y, x + w, y, x + w, y + h, x, y + h]),
-    fillRule: 'nonzero',
-  };
-}
-
 /**
- * One `<marker>` as a `MarkerEntry` for a reference in `role` from a stroke
+ * One `<marker>` as a drawing, and the key naming it, for a reference in `role` from a stroke
  * `strokeWidth` wide.
  *
  * The content is mapped into marker units — the viewBox scaled onto
  * `markerWidth` × `markerHeight` under `preserveAspectRatio`, with
  * `refX` / `refY` moved to the origin, which is where the kit anchors every
- * entry. The key is the id plus a hash of what the entry draws, so the same
- * id in two documents never collides in the global registry, and an entry
- * this package exported reads back under the key it went out with.
+ * entry. The key is the id plus a hash of what the marker draws, so the same
+ * id in two documents names two markers, and one this package exported reads
+ * back under the key it went out with.
  *
  * All parts merge into one path painted with the first part's fill and
- * outline, since an entry has one of each. `overflow` clipping is not
+ * outline, since a drawing has one of each. `overflow` clipping is not
  * modeled.
  */
-function markerEntryFrom(
+function drawnMarkerFrom(
   el: Element,
   id: string,
   role: MarkerRole,
@@ -183,7 +182,7 @@ function markerEntryFrom(
   gradients: GradientTable,
   onWarn: (m: string) => void,
   userScale = 1,
-): MarkerEntry | null {
+): DrawnMarker | null {
   const width = markerSide(el, 'markerWidth');
   const height = markerSide(el, 'markerHeight');
   // A zero-sized viewport draws nothing.
@@ -225,13 +224,14 @@ function markerEntryFrom(
       const child = parent.children[i];
       const tag = tagOf(child);
       if (isHiddenElement(child, style)) continue;
-      const cm = multiply(m, parseTransform(child.getAttribute('transform'), onWarn));
+      const cm = multiply(m, transformOf(child, onWarn));
       const cs = deriveStyle(style, child);
-      const ca = alpha * (ownValue(child, 'opacity') ?? 1);
+      const ca = alpha * (ownOf(child, 'markerPart', 'opacity') ?? 1);
+      if (tag === 'g' || SUPPORTED_LEAF_TAGS.has(tag)) noteDropped(child, 'markerPart', cs);
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) parts.push({ path: asPolygon(path), style: cs, m: cm, alpha: ca });
+        if (path) parts.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }
@@ -257,7 +257,7 @@ function markerEntryFrom(
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }
 
-  const joined = joinPaths(parts.map((p) => p.path));
+  const joined: PolygonPath = joinPaths(parts.map((p) => p.path));
   const commands = joined.commands;
   const coords = worldCoords(joined);
   const fillRule = styleValue(first, 'fill-rule') ?? parts[0].path.fillRule ?? 'nonzero';
@@ -272,16 +272,14 @@ function markerEntryFrom(
   const key = id.endsWith(`-${hash}`) ? id : `${id}-${hash}`;
 
   return {
-    id: key,
-    reads: [],
-    path: ({ size }) => {
-      const scaled = new Float32Array(coords.length);
-      for (let i = 0; i < coords.length; i++) scaled[i] = coords[i] * size;
-      return { kind: 'polygon', commands, coords: scaled, fillRule };
+    key,
+    drawing: {
+      d: pathToD(joined),
+      ...(fillRule !== 'nonzero' ? { fillRule } : {}),
+      fill,
+      ...(outline ? { outline } : {}),
+      orient,
+      ...(inset !== 0 ? { inset } : {}),
     },
-    fill,
-    outline,
-    orient,
-    inset,
   };
 }

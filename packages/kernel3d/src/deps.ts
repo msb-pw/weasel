@@ -22,7 +22,7 @@ import { draggedOnLevel, poseFromBounds, remappedPose } from './screenPose';
 import { createSession3d } from './snap/session3d';
 import { landing3dOf, shiftedBy } from './snap/landing';
 
-import { measuredBoxAt, viewportOf, type Node3d, type World3d } from './world';
+import { lodStateOf, measuredBoxAt, viewportOf, type Node3d, type World3d } from './world';
 
 export type { Viewport3d, ViewportSource } from './project';
 export type { NodeBounds, Node3d, Scene3d, World3d } from './world';
@@ -85,7 +85,7 @@ function pickOnRay<TData, TLayer extends string>(
   const ray = rayAt(viewportOf(world, viewId), point);
   if (!ray) return null;
   // The ray spans near to far plane at t 0..1.
-  return worldPickIndex(world).nearestOnRay(ray, exclude ? new Set(exclude) : null, 1, layerIsPainted);
+  return worldPickIndex(world).nearestOnRay(ray, exclude ? new Set(exclude) : null, 1, layerIsPainted, lodStateOf(world, viewId));
 }
 
 /**
@@ -100,7 +100,7 @@ export function createPickNearest<TData, TLayer extends string>(
 ): (point: { x: number; y: number }, view?: PickingView) => NodeId[] {
   return (point, view) => {
     const ray = rayAt(viewportOf(world, view?.viewId), point);
-    return ray ? worldPickIndex(world).onRay(ray, null, 1, layerGateOf(view)) : [];
+    return ray ? worldPickIndex(world).onRay(ray, null, 1, layerGateOf(view), lodStateOf(world, view?.viewId)) : [];
   };
 }
 
@@ -134,8 +134,8 @@ export function createAreaSelect3dDep<TData, TLayer extends string>(
   };
   return {
     hitTestArea: (bounds, view) => {
-      const vp = viewportOf(world, viewId !== undefined ? viewId : view?.viewId);
-      const hits = worldPickIndex(world).inScreenRect(vp, bounds, layerGateOf(view));
+      const asking = viewId !== undefined ? viewId : view?.viewId;
+      const hits = worldPickIndex(world).inScreenRect(viewportOf(world, asking), bounds, layerGateOf(view), lodStateOf(world, asking));
       return scope ? hits.filter((id) => scope.isPointerInteractive(id)) : hits;
     },
     ...(entered ? { targetOf: (id: string) => pressTarget(tree, id, entered.get()) } : {}),

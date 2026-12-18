@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
-import { ActionsProvider } from '@weasel-js/routing/react';
-import type { Action } from '@weasel-js/routing';
+import { ActionsProvider, useControlDrags } from '@weasel-js/routing/react';
+import type { Action, ControlDrag } from '@weasel-js/routing';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
@@ -142,6 +142,31 @@ describe('useBarReorder on a straight bar', () => {
     expect(onReorder).toHaveBeenCalledWith({ arrange: ['back', 'front'] });
   });
 
+  // The bar hears the press in the capture phase, ahead of what is inside it.
+  it('a Cmd-drag moves a unit from a press on a control in it that runs a drag of its own', () => {
+    const onReorder = vi.fn();
+    const slid = vi.fn();
+    const inner: ControlDrag = { id: 'inner', label: 'inner', opens: 'press', begin: () => ({ move: slid, end: () => {} }) };
+    function Knob() {
+      const ref = useRef<HTMLDivElement>(null);
+      useControlDrags(ref, [inner]);
+      return <div ref={ref} data-testid="knob" />;
+    }
+    function Row() {
+      const root = useRef<HTMLDivElement>(null);
+      useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX });
+      return (
+        <div ref={root}>
+          {['a', 'b', 'c'].map((key) => <span key={key} {...{ [BAR_UNIT]: key, [BAR_IN]: '' }}>{key === 'a' && <Knob />}</span>)}
+        </div>
+      );
+    }
+    render(<Row />);
+    drag(screen.getByTestId('knob'), 20, [40, 110]);
+    expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'c', 'a'] });
+    expect(slid).not.toHaveBeenCalled();
+  });
+
   it('does not capture the pointer at the press', () => {
     // A proxy: jsdom's setPointerCapture retargets nothing, so the click a capture at the press would cost cannot be
     // seen here. That nothing captured until the press became a drag is what keeps that click on the button.
@@ -186,9 +211,9 @@ describe('useBarReorder keeps the places of children it does not draw', () => {
     // Drawn: a, b and d on the line; c sits in the overflow menu, unmarked.
     function Line() {
       const root = useRef<HTMLDivElement>(null);
-      const { onPointerDownCapture } = useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX, keysOf: (c) => (c === '' ? ['a', 'b', 'c', 'd'] : undefined) });
+      useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX, keysOf: (c) => (c === '' ? ['a', 'b', 'c', 'd'] : undefined) });
       return (
-        <div ref={root} onPointerDownCapture={onPointerDownCapture}>
+        <div ref={root}>
           {['a', 'b', 'd'].map((key) => (
             <button key={key} type="button" {...{ [BAR_IN]: '', [BAR_UNIT]: key }}>
               {key}
@@ -213,9 +238,9 @@ describe('useBarReorder keeps the places of children it does not draw', () => {
     };
     function Loop() {
       const root = useRef<HTMLDivElement>(null);
-      const { onPointerDownCapture } = useBarReorder({ root, order: undefined, onReorder, measure });
+      useBarReorder({ root, order: undefined, onReorder, measure });
       return (
-        <div ref={root} onPointerDownCapture={onPointerDownCapture}>
+        <div ref={root}>
           {['a', 'b', 'c'].map((key) => (
             <button key={key} type="button" {...{ [BAR_IN]: '', [BAR_UNIT]: key }}>
               {key}

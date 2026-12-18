@@ -27,6 +27,10 @@ export const checkSpeed = (speed: number): void => {
     throw new RangeError(`a clock's speed is finite and positive, not ${speed}`);
 };
 
+export const checkStep = (step: number): void => {
+  if (!(step > 0)) throw new RangeError(`a clock runs in steps of a positive number of ms, not ${step}`);
+};
+
 export const checkKeep = (keep: number): void => {
   if (!(keep > 0)) throw new RangeError(`a clock keeps a positive span of history, not ${keep}`);
 };

@@ -4,11 +4,12 @@ import type { SnapCollect } from '@weasel-js/core';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { groundGridSource } from './sources';
 import { createCamera } from '../camera';
+import { ballReach } from './reach.fixture';
 
 /** A world for a grid source, which reads only its `up`. */
 const GROUND = { viewport: () => ({ camera: createCamera({}), width: 800, height: 600 }) };
 
-const at = (p: Vec3) => ({ gesture: 'point', probes: [{ id: 'p', at: p, role: 'pointer' }], delta0: { x: 0, y: 0, z: 0 }, exclude: [], reachWorld: (px: number) => px, reachPx: 1 }) as unknown as SnapCollect<Vec3>;
+const at = (p: Vec3): SnapCollect<Vec3> => ({ gesture: 'point', probes: [{ id: 'p', at: p, role: 'pointer' }], delta0: { x: 0, y: 0, z: 0 }, exclude: [], ...ballReach(1) });
 
 describe('groundGridSource (shrunk)', () => {
   it('offers no line along an axis where lines a step apart are one number', () => {

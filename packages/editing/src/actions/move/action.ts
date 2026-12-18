@@ -1,8 +1,9 @@
 import { defineAction, type Action } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
-import { beginMove, type MoveFrame, type MoveSession } from './session';
+import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
+import { acceptFrame, cancelQuietly, closeSnappedRun, releaseMoved } from '../endRun';
+import { beginMove, type MoveFrame } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { worldLeadOf } from './delta';
@@ -55,13 +56,13 @@ export const moveAction: Action = inPlane(defineAction({
       let engaged = false;
       // Where the last frame accepted put the pointer, and its move; null until one is accepted.
       let at: { x: number; y: number } | null = null;
-      // Where the last frame was tried, accepted or not: a release there runs no frame again.
-      let tried: { x: number; y: number } | null = null;
+      // The move the last frame was tried for, accepted or not: a release there runs no frame again.
+      let tried = ctx;
       let lastMove: InvocationCtx | null = null;
       const shown = createEmitter();
       const show = (moveCtx: InvocationCtx): void => {
-        tried = moveCtx.world;
-        const next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
+        tried = moveCtx;
+        const next = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
         if (next !== frame) {
           at = moveCtx.world;
           lastMove = moveCtx;
@@ -93,15 +94,15 @@ export const moveAction: Action = inPlane(defineAction({
             // A press that never moved was never a move: its behaviors
             // started, so they are canceled, not asked to commit.
             if (reason === 'commit' && engaged) {
-              // A release past the last move gets a frame of its own, so every behavior judges the same point.
-              if (endCtx.drag && (endCtx.world.x !== tried?.x || endCtx.world.y !== tried?.y)) show(endCtx);
+              // Every behavior judges the point and the modifiers of the release.
+              if (endCtx.drag && releaseMoved(tried, endCtx, true)) show(endCtx);
               // With no frame accepted the delta is zero, so the press is where the pointer stands.
               const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
               committed = commit.committed;
               // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
               if (commit.translated) {
                 const lead = worldLeadOf(session, frame.delta.dx, frame.delta.dy);
-                recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject);
+                recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject, ctx.deps);
               }
               else if (committed) forgetTransform(session.scene);
             } else {
@@ -110,18 +111,18 @@ export const moveAction: Action = inPlane(defineAction({
             }
           } catch (err) {
             // A release that threw before the behaviors heard of it cancels them, so their timers end with the gesture.
-            if (!told) cancelQuietly(session);
+            if (!told) cancelQuietly(session.behaviors, session.gestureCtx);
             throw err;
           } finally {
             session.gestureCtx.refresh = undefined;
-            session.snap?.end();
             // After the commit, so no frame can paint the pre-drag pose between
             // the override going away and the document catching up.
-            closeRun({ hold, previews: frame.previews, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
+            closeSnappedRun(session.snap, { hold, previews: frame.previews, behaviors: session.behaviors, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
           }
         },
         previewIds: preview.previewIds,
         previewData: preview.previewData,
+        previewAdds: preview.previewAdds,
         previewOpaqueIds: () => (frame.opaque.size === 0 ? null : frame.opaque),
         overlay: () => (frame.overlays.length === 0 ? null : frame.overlays),
       };
@@ -135,12 +136,3 @@ export const moveAction: Action = inPlane(defineAction({
    */
   enabled: () => true,
 }), selectionLayer);
-
-/** Cancels the behaviors while another error is already on its way out, which wins over theirs. */
-function cancelQuietly(session: MoveSession): void {
-  try {
-    runBehaviorCancel(session.behaviors, session.gestureCtx);
-  } catch {
-    // The error that closed the gesture is the one reported.
-  }
-}

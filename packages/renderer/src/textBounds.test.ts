@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
+import { registerFont, warmFonts, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { mat3 } from '@weasel-js/geom';
 import type { TextDrawCommand } from './DrawCommand';
+import { cullDrawCommands } from './cullDrawCommands';
 import { textBox, textLayerBox } from './textBounds';
 import { laidOutText } from './textLayout';
 import { textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
@@ -40,6 +41,41 @@ describe('textBox', () => {
     const ruleEnd = last.x + last.step;
     expect(last.step - last.advance).toBe(32);
     expect(textBox(cmd, mat3.identity())!.maxX).toBeGreaterThanOrEqual(ruleEnd);
+  });
+});
+
+describe('cullDrawCommands on text', () => {
+  const PAGE = { x: 0, y: 0, width: 100, height: 100 };
+  const kept = (cmd: TextDrawCommand, m = mat3.identity()) => cullDrawCommands([cmd], m, PAGE, 1).length === 1;
+
+  it('drops text whose glyphs miss the screen, and keeps text that overflows onto it', () => {
+    // Placed left of the screen in a box a unit wide, its glyphs run on past it.
+    expect(kept({ ...underlined(0), x: -20, y: 10, width: 1, height: 1 })).toBe(true);
+    expect(kept({ ...underlined(0), x: -500, y: 10 })).toBe(false);
+    expect(kept({ ...underlined(0), x: 10, y: 400 })).toBe(false);
+  });
+
+  it('bounds text by where its transform puts it, each time it is asked', () => {
+    const cmd = { ...underlined(0), x: 10, y: 400 };
+    expect(kept(cmd)).toBe(false);
+    expect(kept(cmd, mat3.translated(mat3.identity(), 0, -380))).toBe(true);
+    expect(kept(cmd)).toBe(false);
+  });
+
+  it('keeps text a stroke reaches in from', () => {
+    const cmd = { ...underlined(0), x: -70, y: 10 };
+    const stroke = { paint: { kind: 'solid' as const, color: '#000' }, width: 60 };
+    expect(kept(cmd)).toBe(false);
+    expect(kept({ ...cmd, runs: cmd.runs.map((r) => ({ ...r, stroke })) })).toBe(true);
+  });
+
+  it('keeps text wherever it is while its face has yet to load, so drawing it asks for the face', async () => {
+    _resetFontRegistryForTests();
+    void registerFont('inter', { weight: 400, style: 'normal' }, '/fonts/inter/inter.json', '/fonts/inter/inter.png', { lazy: true });
+    const cmd = { ...underlined(0), x: -500, y: 10 };
+    expect(kept(cmd)).toBe(true);
+    await warmFonts(['inter']);
+    expect(kept(cmd)).toBe(false);
   });
 });
 

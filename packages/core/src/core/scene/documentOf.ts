@@ -9,6 +9,7 @@
  * the document, because the view it is handed holds no overrides.
  */
 import { createPart } from '@weasel-js/registry';
+import { NONE_PROPOSED } from './poseHold';
 import type { NodeId, PoseHold, PoseOverride, PoseOverrides } from './types';
 
 const refuse = (): never => {
@@ -26,6 +27,7 @@ const DOCUMENT_OVERRIDES: PoseOverrides<never, never> = Object.freeze({
   clearAll: refuse,
   commit: refuse,
   subscribe: () => () => {},
+  proposed: () => NONE_PROPOSED,
   getGeneration: () => 0,
   hold: (): PoseHold<never, never> => refuse(),
 });

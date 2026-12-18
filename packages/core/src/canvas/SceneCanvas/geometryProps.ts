@@ -16,7 +16,8 @@ export interface SceneCanvasGeometry {
    *  layer gate of whichever view asks, when it hides anything. */
   pickEvery?: (world: WorldPoint, view?: PickingView) => string | string[] | null;
   /** A node's box in its own layer's world, as its pose is stored; a node on a parallax plane is boxed where the
-   *  plane draws it, as the default box is. */
+   *  plane draws it, as the default box is. It answers a container and what it holds as one box, so a fit counts that
+   *  box whole, what the container's clip cuts away included. */
   boundsOf?: (id: string) => Bounds | null;
   /**
    * What "the pointer is on this node" means for the default body-pick.

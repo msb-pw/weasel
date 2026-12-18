@@ -11,8 +11,11 @@ export interface DiagramLabel {
    *  fraction of the route's length. `{ near }` is the point on the route
    *  nearest `near`, in world coordinates — where `layered` leaves a label
    *  room — so a bend added or removed elsewhere leaves the label on the
-   *  stretch it was on. */
-  at: 'start' | 'mid' | 'end' | number | { near: Vec2 };
+   *  stretch it was on. `laidOut` marks a point a layout chose rather than an
+   *  author: whoever moves the label gives a new `at` without it. A point
+   *  with no mark, as in a file saved before there was one, counts as the
+   *  author's. */
+  at: 'start' | 'mid' | 'end' | number | { near: Vec2; laidOut?: true };
   /** World units between the route and the label's near side, to the **left
    *  of the direction of travel** — above a left-to-right edge. Default 0,
    *  which centers the label on the line. */
@@ -39,6 +42,13 @@ export interface LabelSpot {
 
 /** Where an edge label sits when neither the edge nor the scene says. */
 export const LABEL_PLACEMENT: DiagramLabel = { at: 'mid', offset: 9 };
+
+/** `label` as its author placed it: at the middle where a layout chose the point, and without the spot placement moved
+ *  it to. */
+export function authoredLabel(label: DiagramLabel): DiagramLabel {
+  const { placed: _p, ...own } = label;
+  return typeof own.at === 'object' && own.at.laidOut === true ? { ...own, at: 'mid' } : own;
+}
 
 /** The label trait on a node's data, or `null`. */
 export function diagramLabelOf(node: { data: unknown }): DiagramLabel | null {

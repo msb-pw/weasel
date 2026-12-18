@@ -10,7 +10,7 @@ describe('painted', () => {
   it('throws on a color the canvas cannot parse, rather than reading the ground back', () => {
     expect(() => painted('var(--wzl-accent)', 'magenta')).toThrow(/cannot parse/);
     expect(() => painted('', 'magenta')).toThrow(/cannot parse/);
-    expect(() => painted('red', 'light-dark(red, blue)')).toThrow(/cannot parse/);
+    expect(() => painted('red', 'var(--wzl-surface)')).toThrow(/cannot parse/);
   });
 
   it('throws on a translucent ground unless given the backdrop under it', () => {

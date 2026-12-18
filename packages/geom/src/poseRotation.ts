@@ -50,7 +50,7 @@ export function rotatePathAbout(path: Path, cx: number, cy: number, rotation: nu
 
 /** A rect's four corners as a closed polygon, measured from an origin where they lie far out. */
 function rectCorners({ x, y, width, height }: RectPath): PolygonPath {
-  return new PathBuilder().autoOrigin()
+  return new PathBuilder()
     .moveTo(x, y)
     .lineTo(x + width, y)
     .lineTo(x + width, y + height)

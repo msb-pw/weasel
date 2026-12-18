@@ -32,6 +32,16 @@ tester.run('release-own-hold', rule, {
     'const refOf = (id) => (el) => { if (el) m.set(id, el); else m.delete(id); };',
     // Put and taken within the returned function's own run.
     'function add(x) { return () => { s.add(x); s.delete(x); }; }',
+    // A list filtered by a token of the call's own, by a key of the value, or by another argument.
+    'function add(x) { const mine = { x }; list = [...list, mine]; return () => { list = list.filter((e) => e !== mine); }; }',
+    'function add(x) { list = [...list, x]; return () => { list = list.filter((e) => e.id !== x.id); }; }',
+    'function add(x, y) { list = [...list, x]; return () => { list = list.filter((e) => e !== y); }; }',
+    'function add(x) { list = [...list, x]; return () => { if (last !== mine) return; list = list.filter((e) => e !== x); }; }',
+    // Filtered without being written back, or written to another list.
+    'function add(x) { list = [...list, x]; return () => list.filter((e) => e !== x); }',
+    'function add(x) { list = [...list, x]; return () => { rest = list.filter((e) => e !== x); }; }',
+    // A list that is the argument alone, not one it joined.
+    'function only(x) { list = [x]; return () => { list = list.filter((e) => e !== x); }; }',
   ],
   invalid: [
     { code: 'function add(x) { s.add(x); return () => { s.delete(x); }; }', errors: byValue },
@@ -51,5 +61,18 @@ tester.run('release-own-hold', rule, {
     // A comparison with the value itself, or with a literal, guards nothing.
     { code: 'function add(x) { s.add(x); return () => { if (last === x) last = null; s.delete(x); }; }', errors: byValue },
     { code: 'function add(x) { s.add(x); return () => { s.delete(x); if (s.size === 0) stop(); }; }', errors: byValue },
+    // A list rebuilt without the value.
+    { code: 'function add(x) { list = [...list, x]; return () => { list = list.filter((e) => e !== x); }; }', errors: byValue },
+    { code: 'function add(x) { list = [x, ...list]; return () => { list = list.filter((e) => x != e); }; }', errors: byValue },
+    { code: 'function add(x) { list.push(x); return () => { list = list.filter((e) => e !== x); }; }', errors: byValue },
+    {
+      code: 'const add = useCallback((x) => { live.current = [...live.current, x]; return () => { live.current = live.current.filter((e) => e !== x); }; }, []);',
+      errors: byValue,
+    },
+    { code: 'function add(x) { setList((l) => [...l, x]); return () => setList((l) => l.filter((e) => e !== x)); }', errors: byValue },
+    {
+      code: 'function add(x) { list = [...list, x]; return () => { list = list.filter((e) => e !== x); setAny(list.length > 0); }; }',
+      errors: byValue,
+    },
   ],
 });

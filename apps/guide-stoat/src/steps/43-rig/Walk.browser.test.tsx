@@ -41,7 +41,7 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, WATCH_MS));
 /** The example, with readers for what it shows. Every control is found afresh on each use, in the timeline's pane. */
 function mount() {
   const app = render(<Walk />);
-  const timeline = app.getByRole('region', { name: 'Timeline' });
+  const timeline = app.getByRole('group', { name: 'Timeline' });
   const readout = app.getByRole('group', { name: 'Readout' });
   const position = () => within(timeline).getByRole('slider', { name: 'Playhead' });
   return {

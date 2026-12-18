@@ -1,12 +1,9 @@
-import { publishLayer, type LayerEntry } from './layerHost';
+import type { Edit } from '@weasel-js/ui-input';
+import type { LayerEntry } from './layerHost';
 import type { LayerCtx, LayerGesture, ModelPoint, PlotPoint } from './layerTypes';
 
-/** One layer's committed edit: what it published, and the state it began from. */
-export interface LayerEdit {
-  entry: LayerEntry;
-  next: unknown;
-  prev: unknown;
-}
+/** Opens the edit a layer's handler is offered, or null where the layer takes none. */
+export type OpenEdit = (entry: LayerEntry) => Edit<unknown> | null;
 
 /** Where a press or a context menu landed, in both spaces. */
 export interface LayerPoint {
@@ -15,49 +12,48 @@ export interface LayerPoint {
 }
 
 /**
- * The `commit` a layer's handler is handed, and the edit it leaves behind. A commit is published as it is made, so
- * a layer drawing a one-shot edit and a gesture's first frame alike show it at once.
+ * Runs a layer's handler over `edit`, with the `commit` it is handed. A commit is an input of the edit as it is made,
+ * so a layer drawing a one-shot edit and a gesture's first frame alike show it at once.
  */
-function committer(entry: LayerEntry, prev: unknown) {
-  let edit: LayerEdit | null = null;
-  return {
-    commit(next: unknown) {
-      edit = { entry, next, prev };
-      publishLayer(entry, next);
-    },
-    edit: (): LayerEdit | null => edit,
-  };
+function offer<R>(edit: Edit<unknown>, handler: (commit: (next: unknown) => void) => R): { answer: R; made: { next: unknown } | null } {
+  let made: { next: unknown } | null = null;
+  try {
+    const answer = handler((next) => {
+      made = { next };
+      edit.input(next);
+    });
+    return { answer, made };
+  } catch (err) {
+    edit.cancel();
+    throw err;
+  }
 }
 
-/**
- * Offer a context-menu gesture to the topmost layer claiming the point, and
- * return the edit it committed, if any. The edit's state is published as it is committed, as a pointer edit's is.
- */
+/** Offer a context-menu gesture to the topmost layer claiming the point, as an edit of its own. */
 export function dispatchContextMenu(
   layers: readonly LayerEntry[],
   at: LayerPoint,
   e: MouseEvent,
   ctx: LayerCtx,
-): LayerEdit | null {
+  open: OpenEdit,
+): void {
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
     const { layer, state } = entry;
     const hit = layer.hitTest?.(state, at.plot, ctx);
     if (!hit) continue;
-    const c = committer(entry, state);
-    layer.onContextMenu?.(state, hit, e, ctx, { ...at, commit: c.commit });
-    return c.edit();
+    const edit = open(entry);
+    if (!edit) return;
+    offer(edit, (commit) => layer.onContextMenu?.(state, hit, e, ctx, { ...at, commit }));
+    edit.commit();
+    return;
   }
-  return null;
 }
 
-/** What a press did: the layer that took it, the gesture it started, and the edit it committed on the way. */
+/** What a press did: the layer that took it, and the gesture it started on the edit still open. */
 export interface PressOutcome {
   entry: LayerEntry;
-  /** A layer's hit test claimed the point; otherwise a layer took it as a press in empty space. */
-  claimed: boolean;
-  gesture: LayerGesture<unknown> | null;
-  edit: LayerEdit | null;
+  drag: { gesture: LayerGesture<unknown>; edit: Edit<unknown> } | null;
 }
 
 /** Whether `p` lies on the drawn plot: a plot sized unlike its CSS box leaves margins around it. */
@@ -68,55 +64,63 @@ function onPlot(p: PlotPoint, ctx: LayerCtx): boolean {
 /**
  * Offer a press to the topmost layer claiming the point, which takes it whatever it does with it. With no claim,
  * each layer is offered it as a press in empty space, top to bottom, until one starts a gesture or commits an edit;
- * a press off the drawn plot is in no space a layer owns.
+ * a press off the drawn plot is in no space a layer owns. The edit opens ahead of the layer's handler, so what the
+ * press itself changed, a point it inserted say, is part of the drag that follows; with no drag, it ends here.
  */
 export function dispatchPress(
   layers: readonly LayerEntry[],
   at: LayerPoint,
   e: PointerEvent,
   ctx: LayerCtx,
+  open: OpenEdit,
 ): PressOutcome | null {
+  /** Null where the handler neither started a gesture nor changed anything. */
+  const press = (
+    entry: LayerEntry, handler: (commit: (next: unknown) => void) => LayerGesture<unknown> | void | undefined,
+  ): PressOutcome | null => {
+    const edit = open(entry);
+    if (!edit) return null;
+    const { answer, made } = offer(edit, handler);
+    if (answer) return { entry, drag: { gesture: answer, edit } };
+    edit.commit();
+    return made && { entry, drag: null };
+  };
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
     const hit = entry.layer.hitTest?.(entry.state, at.plot, ctx);
     if (!hit) continue;
-    const c = committer(entry, entry.state);
-    const gesture = entry.layer.onPointerDown?.(entry.state, hit, e, ctx, { ...at, commit: c.commit });
-    return { entry, claimed: true, gesture: gesture || null, edit: c.edit() };
+    return press(entry, (commit) => entry.layer.onPointerDown?.(entry.state, hit, e, ctx, { ...at, commit })) ?? { entry, drag: null };
   }
   if (!onPlot(at.plot, ctx)) return null;
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
     if (!entry.layer.onEmptyPointerDown) continue;
-    const c = committer(entry, entry.state);
-    const gesture = entry.layer.onEmptyPointerDown(entry.state, at.model, e, ctx, { ...at, commit: c.commit });
-    const edit = c.edit();
-    if (gesture || edit) return { entry, claimed: false, gesture: gesture || null, edit };
+    const taken = press(entry, (commit) => entry.layer.onEmptyPointerDown!(entry.state, at.model, e, ctx, { ...at, commit }));
+    if (taken) return taken;
   }
   return null;
 }
 
 /**
- * Offer a key to each layer, top to bottom, until one prevents its default. Each edit a layer commits goes to
- * `onEdit` before the next layer is asked, with what `before` read just ahead of that layer's turn. `before` is
- * handed the edits already made by this key, which a consumer's state does not show until it renders again.
+ * Offer a key to each layer, top to bottom, until one prevents its default, each as an edit of its own that ends
+ * before the next layer is asked. `open` is handed the states the key has already committed, which a consumer does not
+ * show until it renders again.
  */
-export function dispatchKey<B>(
+export function dispatchKey(
   layers: readonly LayerEntry[],
   e: KeyboardEvent,
   ctx: LayerCtx,
-  before: (made: readonly LayerEdit[]) => B,
-  onEdit: (before: B, edit: LayerEdit) => void,
+  open: (entry: LayerEntry, made: ReadonlyMap<LayerEntry, unknown>) => Edit<unknown> | null,
 ): void {
-  const made: LayerEdit[] = [];
+  const all = new Map<LayerEntry, unknown>();
   for (let i = layers.length - 1; i >= 0; i--) {
     const entry = layers[i];
     if (!entry.layer.onKeyDown) continue;
-    const prior = before(made);
-    const c = committer(entry, entry.state);
-    entry.layer.onKeyDown(entry.state, e, ctx, { commit: c.commit, group: entry.el });
-    const edit = c.edit();
-    if (edit) { onEdit(prior, edit); made.push(edit); }
+    const edit = open(entry, all);
+    if (!edit) continue;
+    const { made } = offer(edit, (commit) => entry.layer.onKeyDown!(entry.state, e, ctx, { commit, group: entry.el }));
+    edit.commit();
+    if (made) all.set(entry, made.next);
     if (e.defaultPrevented) return;
   }
 }

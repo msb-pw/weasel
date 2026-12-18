@@ -6,11 +6,11 @@ import { parseSvg } from './parse';
 import { scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, insertLayerOf, unionAabb, type IngestCtx, type Op, type PoseComposition, type RectPose, type Stroke,
+  arrivalBounds, dwarn, insertLayerOf, unionAabb, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { SvgDraftPose } from './draftPose';
-import { lockedSpecIds, svgDraftSpecs } from './draftSpecs';
+import { lockedSpecIds, svgDraftSpecs, type SvgDraftSpecsOptions } from './draftSpecs';
 import * as coreOps from '@weasel-js/core/ops';
 import { readFileText } from './fileText';
 import type { SceneFrameFields } from './sceneMetaNode';
@@ -22,7 +22,7 @@ const VIEWPORT_FIT = 0.9;
  * Apply the fit-clamp scale to the lengths a draft holds in data rather than
  * in its pose, which `place` does not reach: stroke width and dashes on any
  * draft (a group's, which the leaves inheriting it draw with, included), a
- * group's border, and a text leaf's font size, letter spacing, padding, and frame.
+ * group's border, the smallest size a resize leaves it, and a text leaf's font size, letter spacing, padding, and frame.
  */
 function scaleDraftData(
   data: Record<string, unknown>,
@@ -32,6 +32,8 @@ function scaleDraftData(
   const out = { ...data };
   if (typeof out.stroke === 'object' && out.stroke) out.stroke = scaleStroke(out.stroke as Stroke, scale);
   if (typeof out.border === 'object' && out.border) out.border = scaleStroke(out.border as Stroke, scale);
+  const { minSize } = out as { minSize?: MinSize };
+  if (minSize) out.minSize = { width: minSize.width * scale, height: minSize.height * scale };
   if (typeof out.text === 'string') {
     out.style = scaleTextStyle(out.style as TextStyle | undefined, scale);
     if (out.runs) out.runs = scaleRuns(out.runs as StyledRun[], scale);
@@ -41,12 +43,11 @@ function scaleDraftData(
   return out;
 }
 
-/** A text frame's edge width, shadow offset and blur, and minimum size, scaled. */
-function scaledFrame({ edge, shadow, minSize }: SceneFrameFields, scale: number): SceneFrameFields {
+/** A text frame's edge width, and its shadow's offset and blur, scaled. */
+function scaledFrame({ edge, shadow }: SceneFrameFields, scale: number): SceneFrameFields {
   return {
     ...(edge ? { edge: { ...edge, width: edge.width * scale } } : {}),
     ...(shadow ? { shadow: { ...shadow, x: shadow.x * scale, y: shadow.y * scale, blur: shadow.blur * scale } } : {}),
-    ...(minSize ? { minSize: { width: minSize.width * scale, height: minSize.height * scale } } : {}),
   };
 }
 
@@ -114,10 +115,18 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         height: p.height * scale,
       });
 
-      const placed = drafts.map((d) => ({
-        ...d, pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
-      }) as typeof d);
-      const specs = svgDraftSpecs(placed, { layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose> });
+      const onWarn = (w: string): void => dwarn('ingest', `svg "${file.name}":`, w);
+      const placed = drafts.map((d) => {
+        // A layout's own gaps and tracks are its registered object's, so it would space what it holds at full size.
+        const { layout, ...rest } = d;
+        if (layout !== undefined && scale !== 1) onWarn(`the layout "${layout}" is left off a container shrunk to fit`);
+        return {
+          ...rest, ...(layout !== undefined && scale === 1 ? { layout } : {}), pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
+        } as typeof d;
+      });
+      const specs = svgDraftSpecs(placed, {
+        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
+      });
       // A draft can still draw nothing: a path effect with no derivation and no paths it was written as.
       if (specs.length === 0) {
         console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);

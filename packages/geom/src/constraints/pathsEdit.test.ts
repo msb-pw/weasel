@@ -147,7 +147,7 @@ describe('constrainPathsEdit', () => {
     expect(r.items[1].unsatisfied).toEqual([0]);
   });
   it('takes a constraint that held to the precision a path stores, far from the origin', () => {
-    const path = new PathBuilder().moveTo(100000.1, 100000.2).lineTo(100030.3, 100040.9).lineTo(100060, 100000)
+    const path = new PathBuilder().setOrigin(0, 0).moveTo(100000.1, 100000.2).lineTo(100030.3, 100040.9).lineTo(100060, 100000)
       .build() as PolygonPath;
     const [a, b] = pathAnchorPoints(path);
     // Off by less than a float32 step at 1e5, as a length solved exactly and then stored with no origin would be.
@@ -162,7 +162,7 @@ describe('constrainPathsEdit', () => {
 
   it('judges a constraint between pinned anchors far from the origin the same way after the solve as before', () => {
     // Stored as float32, the segment is 3.1 long to within the 1.6e-3 a float32 step at 4e4 allows.
-    const path = new PathBuilder().moveTo(40000, 0).lineTo(40003.1, 0).lineTo(40003.1, 50).build() as PolygonPath;
+    const path = new PathBuilder().setOrigin(0, 0).moveTo(40000, 0).lineTo(40003.1, 0).lineTo(40003.1, 50).build() as PolygonPath;
     const constraints: PathConstraint[] = [
       { kind: 'fixed', anchor: 0 },
       { kind: 'fixed', anchor: 1 },

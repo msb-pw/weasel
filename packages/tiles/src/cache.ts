@@ -13,7 +13,8 @@ export interface HeldTile<K, P> {
   bytes: number;
   stale: boolean;
   /** The frame it was last drawn in. One not drawn since it arrived counts as drawn the frame before its
-   *  arrival: it ranks with the tiles just drawn, but trim keeps it only once it is drawn. */
+   *  arrival, and one held for a pan or zoom to come as drawn the frame before this one: it ranks with the
+   *  tiles just drawn, but trim keeps it only once it is drawn. */
   drawnAt: number;
   /** When it arrived, on the frame clock, for its fade; a rebake keeps the arrival of the tile it replaced. */
   bornAt: number;

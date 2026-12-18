@@ -84,23 +84,33 @@ describe('merging contributions', () => {
 
 describe("a region's runs", () => {
   it(
-    'hold each group together where it first appears, keep each ungrouped entry in place, put end runs last, and are each told apart',
+    'hold each group together where it first appears, keep each ungrouped entry in place, put start runs first and end runs last, and are each told apart',
     () => {
       const t = tally();
       fc.assert(
         fc.property(fc.uniqueArray(entry, { selector: (c) => c.id, maxLength: 7 }), (list) => {
           const runs = groupsOf(list as ContributionBase[]);
           // Model: walk the list, opening a run at an ungrouped entry or a group's first entry, then move the runs
-          // any member marked `end` after the rest.
-          const want: { group: string | undefined; ids: string[]; end: boolean }[] = [];
+          // any member marked `start` ahead of the rest, and of the others those any member marked `end` after it.
+          const want: { group: string | undefined; ids: string[]; start: boolean; end: boolean }[] =
+            [];
           for (const c of list) {
             const open = c.group === undefined ? undefined : want.find((w) => w.group === c.group);
             if (open) {
               open.ids.push(c.id);
+              open.start ||= c.start === true;
               open.end ||= c.end === true;
-            } else want.push({ group: c.group, ids: [c.id], end: c.end === true });
+            } else
+              want.push({
+                group: c.group,
+                ids: [c.id],
+                start: c.start === true,
+                end: c.end === true,
+              });
           }
-          const laid = [...want.filter((w) => !w.end), ...want.filter((w) => w.end)];
+          const place = (w: (typeof want)[number]) => (w.start ? 0 : w.end ? 2 : 1);
+          const laid = [0, 1, 2].flatMap((at) => want.filter((w) => place(w) === at));
+          if (want.some((w) => w.start && w.end)) t.count('asks for both ends');
           expect(runs.map((r) => r.entries.map((c) => c.id))).toEqual(laid.map((w) => w.ids));
           const told = runs.map((r) => r.id);
           expect(new Set(told).size).toBe(told.length);
@@ -110,6 +120,7 @@ describe("a region's runs", () => {
         runs(RUNS),
       );
       t.atLeast('id and group share a name', RUNS / 20);
+      t.atLeast('asks for both ends', RUNS / 20);
     },
     timeoutFor(RUNS, 1),
   );

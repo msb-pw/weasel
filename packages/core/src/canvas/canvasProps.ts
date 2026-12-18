@@ -12,6 +12,7 @@ import type { CanvasDebugSink, DebugFlags } from '../debug/types';
 import type { ToolsApi } from '../tools/overlayBinding';
 import type { DrawnBoundsScene } from './drawnBounds';
 import type { CanvasBackend } from './canvasBackend';
+import type { RungId } from 'core/scene/nodeLod';
 import type { GestureSource } from './gestureBounds';
 import type { CanvasLayers } from './layerSlots';
 import type { CanvasViewState } from './useCanvasView';
@@ -237,6 +238,10 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    * report "no gesture in flight" and never fire.
    */
   gestureSource?: GestureSource;
+
+  /** A reader of how a view of this canvas draws each node now, for its chrome: `viewId` names a declared view, and
+   *  `null` this canvas's own. See `ChromeState.drawnNow`. */
+  drawnNow?: (viewId: string | null) => (id: string) => RungId | null;
 
   /**
    * Fill for the full canvas surface, drawn as a screen-space layer beneath every other

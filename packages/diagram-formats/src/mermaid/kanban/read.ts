@@ -64,13 +64,14 @@ export function readKanban(text: string): ImportResult {
     });
     tallest = Math.max(tallest, height);
     if (c.meta.length > 0) warnings.add('Mermaid kanban column metadata was dropped.');
-    return { id: lane, label: decodeEntities(c.text, true), size: COLUMN_WIDTH, ...(members.length > 0 ? { members } : {}) };
+    return { id: lane, label: decodeEntities(c.text, true), size: COLUMN_WIDTH, laidOut: COLUMN_WIDTH, ...(members.length > 0 ? { members } : {}) };
   });
   const board = freshId(BOARD_ID, ids, { from: 2, bare: true });
   const name = readPageName(source, warnings);
+  const size = { width: COLUMN_WIDTH * Math.max(1, lanes.length), height: HEADERS + GAP + tallest };
   const pool: DataContainer = {
     id: board, role: 'pool', axis: 'x', lanes, ...(name !== undefined ? { label: name } : {}),
-    box: { x: PAGE_MARGIN, y: PAGE_MARGIN, width: COLUMN_WIDTH * Math.max(1, lanes.length), height: HEADERS + GAP + tallest },
+    box: { x: PAGE_MARGIN, y: PAGE_MARGIN, ...size }, laidOut: size,
   };
   const page = graphPage({ ...(name !== undefined ? { name } : {}), nodes, edges: [], containers: [pool] });
   return { document: { pages: [{ ...page, notation: 'kanban' }] }, warnings: warnings.all() };

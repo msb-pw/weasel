@@ -43,6 +43,12 @@ describe('charts, shrunk', () => {
     finite({ kind: 'radar', axes: [{ id: '' }, { id: 'a' }], curves: [{ id: 'a', values: [-1e308] }] });
   });
 
+  it('draws a radar\'s rings when its values near the double range', () => {
+    const axes = ['a', 'b', 'c'].map((id) => ({ id }));
+    finite({ kind: 'radar', axes, curves: [{ id: 'a', values: [MAX] }], min: -9.508291938412844e288 });
+    finite({ kind: 'radar', axes, curves: [{ id: 'a', values: [MAX] }], min: -MAX, graticule: 'polygon' });
+  });
+
   it('lays out sankey flows whose sum is past the double range, and every node inside a narrow box', () => {
     finite({ kind: 'sankey', links: [{ source: 'a', target: 'a', value: 9.9792015476736e291 }, { source: 'a', target: 'a', value: MAX }] });
     const layout = sankeyLayout({ kind: 'sankey', links: [{ source: 'a', target: 'b', value: 0 }] }, { x: 0, y: 0, width: 1, height: 1 });

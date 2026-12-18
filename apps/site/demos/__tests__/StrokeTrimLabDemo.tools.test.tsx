@@ -11,7 +11,7 @@ vi.mock('@weasel-js/labkit', async (importOriginal) => {
   return {
     ...labkit,
     TrialSceneCanvas: (props: ComponentProps<typeof Inner>) => (
-      <Inner {...props} onToolsCreated={(t) => { seen.tools = t; props.onToolsCreated?.(t); }} />
+      <Inner {...props} onToolsCreated={(t, entries) => { seen.tools = t; props.onToolsCreated?.(t, entries); }} />
     ),
   };
 });

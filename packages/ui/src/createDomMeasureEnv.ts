@@ -5,7 +5,7 @@ import { measureContextIn } from './measureContext';
 
 /**
  * A DOM {@link MeasureEnv}: tokens as `element` computes them, so a theme or a per-instance override in scope there
- * is read, and text measured by the browser's own fonts on a canvas. Measure from any element inside the themed
+ * is read, text measured by the browser's own fonts on a canvas, and the direction it computes. Measure from any element inside the themed
  * root, mounted or not yet laid out. In a document with no window (one `createHTMLDocument` made) no token or family
  * is set.
  */
@@ -18,6 +18,9 @@ export function createDomMeasureEnv(element: Element): MeasureEnv {
     },
     family() {
       return style?.fontFamily || undefined;
+    },
+    direction() {
+      return style?.direction === 'rtl' ? 'rtl' : 'ltr';
     },
     text(text, font) {
       const context = measureContextIn(element.ownerDocument);

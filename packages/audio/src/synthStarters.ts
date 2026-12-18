@@ -52,8 +52,12 @@ function synthStart(
     amp.release(at);
     filter?.release(at);
     stopAll(at + env.release / 1000);
+    voice.until = at * 1000 + env.release;
   };
-  if (gate !== undefined) stopAll(t0 + (gate + env.release) / 1000);
+  if (gate !== undefined) {
+    stopAll(t0 + (gate + env.release) / 1000);
+    voice.until = t0 * 1000 + gate + env.release;
+  }
   return nodes.length === 1 ? nodes[0] : sourceGroup(nodes);
 }
 

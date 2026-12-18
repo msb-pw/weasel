@@ -10,23 +10,9 @@
   touch-action: none;
 }
 
-/* Held: nothing on it moves, so nothing invites a press. */
-.root[data-held] {
-  --rp-track-cursor: default;
-}
-
-.root[data-held] .thumb {
-  cursor: default;
-}
-
 .root[data-held='disabled'] {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
-  --rp-track-cursor: not-allowed;
-}
-
-.root[data-held='disabled'] .thumb {
-  cursor: not-allowed;
 }
 
 /* Under `snap: 'strict'` every stop is a detent the thumb rests on: the marks run
@@ -54,7 +40,7 @@
   border: var(--rp-track-border) solid var(--wzl-border);
   border-radius: var(--wzl-radius-sm);
   box-shadow: var(--wzl-bevel-sunken, none);
-  cursor: var(--rp-track-cursor, crosshair);
+  cursor: var(--_held-cursor, var(--rp-track-cursor, crosshair));
   /* No `overflow: hidden` here — thumbs at extreme values would get
    * clipped at the track edges. The gradient/track-paint clip is
    * applied to `.trackInner` instead, which lets thumbs spill freely. */
@@ -111,7 +97,7 @@
   background: color-mix(in srgb, var(--wzl-fg) 50%, transparent);
   border: 1px solid var(--wzl-border-strong);
   border-radius: var(--wzl-radius-sm);
-  cursor: ew-resize;
+  cursor: var(--_held-cursor, ew-resize);
   /* Frosted-glass over the (often colorful) track. Cheap on modern GPUs;
    * gracefully degrades to just the partial-alpha background on engines
    * without backdrop-filter support. */
@@ -312,7 +298,7 @@
   stroke: transparent;
   stroke-width: calc(var(--rp-band-reach) + 2 * var(--wzl-slider-track-slop));
   pointer-events: stroke;
-  cursor: var(--rp-track-cursor, crosshair);
+  cursor: var(--_held-cursor, var(--rp-track-cursor, crosshair));
 }
 
 .bandEdge {

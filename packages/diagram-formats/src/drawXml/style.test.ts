@@ -18,6 +18,12 @@ describe('parseStyle', () => {
     expect(parseStyle('image=data:a=b;').values.get('image')).toBe('data:a=b');
   });
 
+  it('leaves out the space around a part, and keeps what is inside one', () => {
+    const style = parseStyle(' ellipse ; a = b c ; =x;d=\n;two words;;  ;e=1=2;tail');
+    expect(style.names).toEqual(['ellipse', 'two words', 'tail']);
+    expect([...style.values]).toEqual([['a ', ' b c'], ['', 'x'], ['d', ''], ['e', '1=2']]);
+  });
+
   it('lets a later pair win', () => {
     expect(parseStyle('rounded=0;rounded=1').values.get('rounded')).toBe('1');
   });

@@ -105,6 +105,38 @@ test('a report queued before unmount leaves no scroll listener and wakes no obse
   expect(observes).toBe(after);
 });
 
+test('looks at every clipped element on one shared timer, and asks the observer only about one that crossed', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const asked: Element[] = [];
+    const reports: ((entries: Entry[]) => void)[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: Entry[]) => void) { reports.push(cb); }
+        observe(el: Element) { asked.push(el); }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const { container, unmount } = render(<><Probe /><Probe /><Probe /></>);
+    const tiles = [...container.children];
+    const tops = [10, 10, 10];
+    tiles.forEach((tile, i) => { tile.getBoundingClientRect = () => rect(tops[i]!, tops[i]! + 80) as DOMRect; });
+    act(() => { for (const cb of reports) cb([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(10, 90) }]); });
+    expect(vi.getTimerCount()).toBe(1);
+    asked.length = 0;
+    tops[1] = 5000;
+    vi.advanceTimersByTime(1000);
+    expect(asked).toEqual([tiles[1]]);
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('observes an element that mounts after the hook, and the one that replaces it', () => {
   const observed: Element[] = [];
   vi.stubGlobal(

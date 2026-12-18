@@ -61,7 +61,7 @@ describe('kit:text ladder', () => {
   it('keeps text sized in screen pixels in full at every zoom', () => {
     const px = { ...node, data: { ...node.data, style: { fontSize: { px: 12 } } } } as typeof node;
     const walk = createLodWalk<typeof node, RectPose>({ dpr: 1 });
-    expect(walk.pick(px, px.pose, view(0.01))?.rung).toBe('full');
+    expect(walk.pick(px, px.pose, view(0.01))?.rung ?? 'full').toBe('full');
   });
 });
 

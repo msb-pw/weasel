@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { activeNear, focusIsNowhere } from './focusNear';
 
 /** A row as the keeper sees it: its id, and in a tree the id of the row it sits under. */
 export interface FocusRow {
@@ -47,8 +48,7 @@ export function useRemovedRowFocus<E extends HTMLElement>(
     held.current.clear();
     if (lost.length === 0) return;
     // Something else took focus in the same commit: leave it there.
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
+    if (!focusIsNowhere(lost[0]![1])) return;
     const moved = lost.find(([id, was]) => els.current.has(id) && els.current.get(id) !== was);
     if (moved) {
       focus(moved[0], els.current);
@@ -67,7 +67,7 @@ export function useRemovedRowFocus<E extends HTMLElement>(
       return;
     }
     const was = els.current.get(id);
-    if (was?.contains(was.ownerDocument.activeElement)) {
+    if (was?.contains(activeNear(was))) {
       held.current.set(id, was);
       // A row's own component can redraw it in a commit this hook's owner sits out; settle once that commit ends.
       queueMicrotask(() => settle(drawn.current));

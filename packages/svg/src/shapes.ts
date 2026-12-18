@@ -48,7 +48,7 @@ export function rectElementToPath(
   const ky = KAPPA * ay;
   const x2 = x + width;
   const y2 = y + height;
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   b.moveTo(x + ax, y);
   b.lineTo(x2 - ax, y);
   b.curveTo(x2 - ax + kx, y, x2, y + ay - ky, x2, y + ay);
@@ -69,7 +69,7 @@ export function ellipseToPath(
 ): Path {
   const kx = KAPPA * rx;
   const ky = KAPPA * ry;
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   b.moveTo(cx + rx, cy);
   b.curveTo(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry);
   b.curveTo(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy);
@@ -91,7 +91,7 @@ export function lineToPath(
   x1: number, y1: number, x2: number, y2: number,
   m: Matrix = IDENTITY_MATRIX,
 ): Path {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   b.moveTo(x1, y1);
   b.lineTo(x2, y2);
   return transformPath(b.build(), m);
@@ -133,7 +133,7 @@ export function polylineToPath(
   if (points.length === 0) {
     return { kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' };
   }
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   b.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) b.lineTo(points[i].x, points[i].y);
   return transformPath(b.build(), m);
@@ -147,7 +147,7 @@ export function polygonToPath(
   if (points.length === 0) {
     return { kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' };
   }
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   b.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) b.lineTo(points[i].x, points[i].y);
   b.close();

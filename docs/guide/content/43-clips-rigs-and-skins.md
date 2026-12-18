@@ -75,8 +75,9 @@ transport (Play and Pause, Reverse, Loop, and a rate), a ruler whose playhead dr
 of key marks for each track, labeled by the track's `label`. It reads the handle on the engine's frame loop, the
 `useVisibleRaf` of Chapter 4, and a key dragged, stepped, or inserted in a row is written through `handle.edit`, so
 the running walk changes and the file does not. `AnimatedTransport` (`@weasel-js/ui/components/Transport`) is the
-transport row alone, for an app with no lanes to show. The timeline has no landmark of its own, so the example puts
-it in a `section` named Timeline, as it puts the canvas in one named Walker:
+transport row alone, for an app with no lanes to show. A timeline is a `group` named by its
+`label` or `aria-label`, or Timeline with neither, so only the canvas needs a name from the example, which puts it
+in a `section` named Walker:
 
 ```tsx
 --8<-- "stoat/src/steps/43-rig/Walk.tsx:scene-canvas"

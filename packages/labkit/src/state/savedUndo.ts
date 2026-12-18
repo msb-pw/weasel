@@ -24,13 +24,12 @@ export interface SavedTrialUndo {
   own?: unknown;
 }
 
-/** `history` as a trial's record saves it, without the layer-list and guide steps, whose state is not saved:
- *  undefined with nothing to undo or redo. */
+/** `history` as a trial's record saves it: undefined with nothing to undo or redo. */
 export function savedTrialHistory(
   history: History,
   serializer: Serializer,
 ): SerializedHistory | undefined {
-  const out = withoutSessionSteps(history.serialize());
+  const out = history.serialize();
   if (out.undoStack.length === 0 && out.redoStack.length === 0 && !out.branches) return undefined;
   const serialize = serializer?.serialize;
   return serialize ? withEditStates(out, (state) => serialize(state)) : out;
@@ -60,7 +59,8 @@ const SESSION_OPS: ReadonlySet<string | undefined> = new Set([TRIAL_LAYERS_OP, T
 const isSessionStep = (e: SerializedHistoryEntry): boolean =>
   e.forwardOps.length > 0 && e.forwardOps.every((o) => SESSION_OPS.has(o.name));
 
-/** `saved` without the entries that step only what the trial does not save: its layers and its guides. */
+/** `saved` without the entries that step only what the trial does not save, its layers and its guides: a snapshot
+ *  written before those ops were `sessionOnly` may hold one, which nothing rebuilds. */
 export function withoutSessionSteps<T extends SerializedHistory>(saved: T): T {
   const keep = (entries: SerializedHistoryEntry[]) => entries.filter((e) => !isSessionStep(e));
   return {
@@ -113,7 +113,7 @@ function withTrialEdits(
   const op = (o: SerializedOp): SerializedOp => {
     if (o.name !== TRIAL_EDIT_OP) return o;
     const args = map(o.args as TrialEditArgs);
-    return args === o.args ? o : { name: o.name, args };
+    return args === o.args ? o : { ...o, args };
   };
   const entry = (e: SerializedHistoryEntry): SerializedHistoryEntry => ({
     ...e,

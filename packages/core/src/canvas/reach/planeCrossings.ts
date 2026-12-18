@@ -1,0 +1,69 @@
+/**
+ * Which nodes are drawn through a clip or a copy made on another parallax plane. Such a node moves against
+ * what cuts it as the camera moves, so no picture of its layer holds from one view to the next and its layer
+ * cannot be kept as tiles.
+ */
+import type { Node, Scene } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
+import type { ParallaxOptions, ScalarOrXY } from 'core/viewport/parallax';
+
+type AnyNode = Node<unknown, string, unknown>;
+
+/** The crossing nodes of a scene, checked one at a time as the scene's changes name them. */
+export interface PlaneCrossings {
+  /** Take in what `id` is now. Costs nothing while no layer is a plane. */
+  check(id: string): void;
+  /** The scene's layers may have changed: read them again before the next check. */
+  layersMoved(): void;
+  /** Whether a node on `layer` crosses planes. */
+  on(layer: string): boolean;
+}
+
+const pair = (v: ScalarOrXY): string => (typeof v === 'number' ? `${v},${v}` : `${v.x},${v.y}`);
+/** A name equal for two layers that move together under every camera. */
+const planeKey = (p: ParallaxOptions | undefined): string =>
+  (p === undefined ? '' : `${pair(p.pan)} ${pair(p.zoom ?? 1)} ${pair(p.anchor ?? 0)}`);
+
+export function createPlaneCrossings<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>): PlaneCrossings {
+  /** Each layer's plane, or null while none is one. */
+  let planes: Map<string, string> | null | undefined;
+  const crossing = new Set<string>();
+  const nodeAt = (id: string) => scene.get(asNodeId(id)) as AnyNode | undefined;
+  const planesNow = () => {
+    if (planes === undefined) {
+      planes = scene.layers.some((l) => l.parallax) ? new Map(scene.layers.map((l) => [l.id, planeKey(l.parallax)])) : null;
+    }
+    return planes;
+  };
+  const crosses = (node: AnyNode, by: ReadonlyMap<string, string>): boolean => {
+    const own = by.get(node.layer);
+    for (let up = node.parent; up !== null;) {
+      const above = nodeAt(up);
+      if (above === undefined) return false;
+      const cuts = above.clip !== undefined || above.clipFromPose !== undefined || above.copiesFromPose !== undefined;
+      if (cuts && by.get(above.layer) !== own) return true;
+      up = above.parent;
+    }
+    return false;
+  };
+  return {
+    check(id) {
+      const by = planesNow();
+      if (by === null) return;
+      const node = nodeAt(id);
+      if (node && crosses(node, by)) crossing.add(id);
+      else crossing.delete(id);
+    },
+    layersMoved() { planes = undefined; },
+    on(layer) {
+      const by = planesNow();
+      if (by === null || crossing.size === 0) return false;
+      for (const id of crossing) {
+        const node = nodeAt(id);
+        if (!node || !crosses(node, by)) crossing.delete(id);
+        else if (node.layer === layer) return true;
+      }
+      return false;
+    },
+  };
+}

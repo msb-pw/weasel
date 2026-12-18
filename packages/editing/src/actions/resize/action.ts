@@ -1,7 +1,8 @@
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
-import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, runBehaviorSettled, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
+import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
 import type { PoseHold } from '@weasel-js/core';
+import { abandonStart, acceptFrame, cancelQuietly, closeSnappedRun, releaseMoved } from '../endRun';
 import { commitResize } from './commit';
 import { nextFrame } from './frame';
 import { beginResize, type ResizeFrame, type ResizeSession } from './session';
@@ -53,11 +54,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
         const { subject, hold, preview } = openRun(ctx, session, () => frame.previews);
         const sample = (moveCtx: InvocationCtx): void => {
           last = moveCtx;
-          const accepted = session.gestureCtx.current;
-          const next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
-          // A frame refused as nonfinite leaves the constraints reading the box the last one accepted.
-          if (next === frame) session.gestureCtx.current = accepted;
-          frame = next;
+          frame = acceptFrame(frame, session.gestureCtx, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
           hold.set(preview.poses());
         };
         return {
@@ -71,8 +68,6 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
             // Whether the constraints were told the gesture ended, by onEnd or onCancel.
             let told = false;
             try {
-              // A release past the last move, or with other modifiers held, gets a frame of its own, so the box
-              // lands where and as it let go.
               if (reason === 'commit' && endCtx.drag && releaseMoved(last ?? ctx, endCtx, last !== null)) sample(endCtx);
               told = true;
               if (reason === 'commit' && commit !== undefined) {
@@ -95,18 +90,15 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
               } else runBehaviorCancel(session.constraints, session.gestureCtx);
             } catch (err) {
               // A release whose last frame threw cancels the constraints, so what they started ends with the gesture.
-              if (!told) cancelQuietly(session);
+              if (!told) cancelQuietly(session.constraints, session.gestureCtx);
               throw err;
             } finally {
-              try {
-                session.snap.end();
-              } finally {
-                closeRun({ hold, previews: frame.previews, behaviors: session.constraints, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
-              }
+              closeSnappedRun(session.snap, { hold, previews: frame.previews, behaviors: session.constraints, ctx: session.gestureCtx, lifecycle: session.lifecycle }, committed);
             }
           },
           previewIds: preview.previewIds,
           previewData: preview.previewData,
+          previewAdds: preview.previewAdds,
         };
       },
     },
@@ -119,22 +111,6 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
   }, selectionLayer);
 }
 
-/** Whether a release at `end` differs from the frame `last` sampled: by its point, or, once a move has
- *  sampled one, by its modifiers. */
-function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: boolean): boolean {
-  if (end.world.x !== last.world.x || end.world.y !== last.world.y) return true;
-  const a = last.modifiers;
-  const b = end.modifiers;
-  return sampled && (a.alt !== b.alt || a.shift !== b.shift || a.meta !== b.meta || a.ctrl !== b.ctrl);
-}
-
-/** Cancels the constraints while another error is already on its way out, which wins over theirs. */
-function cancelQuietly(session: ResizeSession): void {
-  try {
-    runBehaviorCancel(session.constraints, session.gestureCtx);
-  } catch { /* the error that closed the gesture is the one reported */ }
-}
-
 /** What a begun resize holds open until it ends, its `onRunStart` fired. */
 function openRun(ctx: InvocationCtx, session: ResizeSession, previews: () => Map<NodeId, unknown>) {
   let hold: PoseHold<unknown> | undefined;
@@ -145,25 +121,8 @@ function openRun(ctx: InvocationCtx, session: ResizeSession, previews: () => Map
     session.lifecycle.start(session.writeIds as readonly string[]);
     return { subject, hold, preview };
   } catch (err) {
-    abandonStart(session, hold);
+    abandonStart(session.snap, { hold, behaviors: session.constraints, ctx: session.gestureCtx, lifecycle: session.lifecycle });
     throw err;
-  }
-}
-
-/** Closes a resize whose start threw after the press began it, with no handle yet to close it by: as a cancel
- *  would, every step running whatever the one before it throws. The start's own error is the one reported. */
-function abandonStart(session: ResizeSession, hold: PoseHold<unknown> | undefined): void {
-  const steps = [
-    () => session.snap.end(),
-    () => runBehaviorCancel(session.constraints, session.gestureCtx),
-    () => hold?.drop(),
-    () => runBehaviorSettled(session.constraints, session.gestureCtx, false),
-    () => session.lifecycle.end(false),
-  ];
-  for (const step of steps) {
-    try {
-      step();
-    } catch { /* as above */ }
   }
 }
 

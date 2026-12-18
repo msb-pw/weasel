@@ -126,16 +126,17 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
  */
 export const ItemList = forwardRef(function ItemList(
   {
-    rows, empty, className, selectionMode, onAction, onNudge, onSelectRange, dropIndex, overlay,
-    containerProps, ghost, cuts, onCutsChange, renderGroup, cutLabel, cutBusy, minGroup, axis = 'y', ...own
+    rows, empty, className, selectionMode, dropIndex, overlay,
+    containerProps, ghost, cuts, renderGroup, cutLabel, cutBusy, minGroup, axis = 'y', ...own
   }: ItemListProps,
   ref: Ref<HTMLDivElement>,
 ) {
   const hasTrailing = rows.some((r) => isDrawn(r.trailing));
-  const activatable = onAction !== undefined || onCutsChange !== undefined;
+  const activatable = own.onAction !== undefined || own.onCutsChange !== undefined;
   const mode = listMode({ selectionMode, activatable, controls: hasTrailing });
   const interactive = mode !== 'list';
   const hold = useControlHold(own, { readonlyRole: mode === 'grid' });
+  const { onAction, onNudge, onSelectRange, onCutsChange } = hold.callbacks(own, { looks: ['onAction', 'onSelectRange'] });
   const looks = !hold.disabled;
 
   const [container, setContainer] = useState<HTMLDivElement | null>(null);

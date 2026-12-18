@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason, createActionDeps } from '@weasel-js/routing';
 import {
-  type AnyScene, inkBoxes, isAnnotationLayer, isAnnotationNode, lastTransform, type NodeId, loadScene, type SnapCollect,
+  type AnyScene, createSnapReach2d, inkBoxes, isAnnotationLayer, isAnnotationNode, lastTransform, type NodeId, loadScene, type SnapCollect,
 } from '@weasel-js/core';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import { measureBetween, measurementOf } from './measurement';
@@ -20,7 +20,7 @@ function endsNear(scene: AnyScene, at: Pt, reach: number, reachPx?: number): Pt[
   const source = measureEndSource(reachPx === undefined ? {} : { reachPx });
   const q: SnapCollect = {
     gesture: 'point', probes: [{ id: 'pointer', at, role: 'pointer' }], delta0: { x: 0, y: 0 }, exclude: [],
-    reachWorld: (px) => px, reachPx: source.reachPx ?? reach, scene,
+    ...createSnapReach2d(source.reachPx ?? reach), scene,
   };
   return [...source.collect(q)].map((c) => c.locus.at);
 }
@@ -193,7 +193,7 @@ describe('transform by the measurement', () => {
     rig.ms.picked.set(rig.ids()[0]!);
     rig.run(MEASURE_ACTION_IDS.moveBy);
     expect(rig.pose(rig.box)).toMatchObject({ x: 30, y: 40 });
-    expect(lastTransform(rig.scene)).toEqual({ kind: 'translate', dx: 30, dy: 40 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'translate', dx: 30, dy: 40, lead: { to: { x: 30, y: 40 } } });
     rig.scene.undo();
     expect(rig.pose(rig.box)).toMatchObject({ x: 0, y: 0 });
   });

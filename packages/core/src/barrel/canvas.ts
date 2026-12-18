@@ -49,6 +49,7 @@ export {
   findNodeShape,
   findShapeSilhouette,
   findShapeInk,
+  findShapeOverflow,
   findShapeBounds,
   DEFAULT_INK,
   shapeCoversPoint,
@@ -70,22 +71,28 @@ export type {
 } from '../canvas/NodeShape';
 // Level of detail: a node's representation chosen by its size on screen.
 export { rungIndexAt, BUILT_IN_RUNGS, DEFAULT_HYSTERESIS } from '../canvas/lod/ladder';
-export type { Ladder, Rung, RungId, NodeLod, LodHysteresis } from '../canvas/lod/ladder';
+export type { KeepReads, Ladder, Rung, RungId, NodeLod, LodHysteresis } from '../canvas/lod/ladder';
 export { createLodState } from '../canvas/lod/lodState';
-export type { LodState, LodPick, LodWalkRecord } from '../canvas/lod/lodState';
+export type { LodState, LodDrawn, LodFade, LodPick, LodWalkRecord } from '../canvas/lod/lodState';
+export type { LodSkips } from '../canvas/lod/lodSkips';
 export { createLodWalk, poseSizeOf } from '../canvas/lod/lodWalk';
-export type { LodWalk, LodOptions, LadderNode } from '../canvas/lod/lodWalk';
+export type { LodWalk, LodClock, LodOptions, LadderNode } from '../canvas/lod/lodWalk';
 export { paintLodBox, LOD_BOX_FILL } from '../canvas/lod/lodBox';
+export { drawnAsIn } from '../core/scene/drawnAs';
+export type { DrawnRungs } from '../core/scene/nodeLod';
+// What of a node is drawn, for a host that walks the scene itself.
+export { drawnParts, partsAtRung, DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from '../core/scene/drawnParts';
+export type { DrawnParts, PartsNode } from '../core/scene/drawnParts';
 // A node kind's outline as paths, and the generation its geometry moves on.
 export { NodeOutlineError, contentKeysOf, findNodeOutline, sceneNodeOutline, geometryGenerationOf } from '../canvas/nodeOutline';
 export type { NodeOutline, NodeOutlineCtx, PaintedPath } from '../canvas/nodeOutline';
-export { drawnBoundsOf, drawnAabbOf, inkExtentsOf, findShapeDrawnBounds } from '../canvas/drawnBounds';
+export { drawnBoundsOf, drawnAabbOf, contentBoxes, inkExtentsOf, findShapeDrawnBounds } from '../canvas/drawnBounds';
 export { inheritedPaintIn, paintAbove, withInheritedPaintBounds, withInheritedPaints } from '../canvas/inheritedPaints';
 export { inheritedPaintOf, inheritsPaint, withInheritedPaint } from '../core/scene/inheritedPaint';
 export type { ResolvedPaintFields } from '../core/scene/inheritedPaint';
-export type { DrawnBoundsOptions, DrawnBoundsScene } from '../canvas/drawnBounds';
+export type { DrawnBoundsOptions, DrawnBoundsScene, ContentBoxes, PaintsOwn } from '../canvas/drawnBounds';
 export { drawnBoundsScene } from '../canvas/derivedPath';
-export { carriedBounds, sceneContentBounds } from '../canvas/contentBounds';
+export { carriedBounds, sceneContentBounds, type ContentBoundsOptions } from '../canvas/contentBounds';
 export { paintedSceneLayers } from '../canvas/sceneLayerPaint';
 export type { ViewLayerPaint } from '../canvas/sceneLayerPaint';
 export type { InkExtents } from '../core/geometry/inkExtents';
@@ -184,11 +191,11 @@ export type { WeaselProviderProps } from '../WeaselProvider';
 // ─── Layer primitives: RenderLayer, ordered children ────────────────────────
 export * from '../core/layers/render';
 export { DEFAULT_TILE_PX, DEFAULT_TILE_BUDGET } from '../core/layers/tiles';
-export type { TileOptions, TileDamage, TileBudgetOptions } from '../core/layers/tiles';
+export type { TileOptions, TileDamage, TileBudgetOptions, WorkerTileOptions } from '../core/layers/tiles';
 export { createTileHost } from '../core/layers/tileHost';
 export type { TileHost, TileBaker, TileHostStats } from '../core/layers/tileHost';
 export { tileHostOf } from '../canvas/tileHosts';
-export { createSceneTileSources, type SceneTileSource } from '../canvas/reach/tileDamage';
+export { createSceneTileSources, type SceneTileSource, type SceneTileSources } from '../canvas/reach/tileDamage';
 export { streamScene } from '../core/stream/streamScene';
 export type { SceneSource, SceneCell, SceneStream, StreamSceneOptions } from '../core/stream/streamScene';
 export { useSceneStream } from '../core/stream/useSceneStream';
@@ -232,5 +239,6 @@ export {
 } from '../canvas/reach/reachTypes';
 export type { PickBroad, PickCandidate } from '../canvas/pickWalk';
 export type { ClipBearing } from '../canvas/ownClip';
+export type { CopyBearing } from '../canvas/copiesAbove';
 export { findMountedCanvas, mountedCanvasRegistry, type MountedCanvas } from '../canvas/mountedCanvases';
 export { arrivalBounds } from '../domains/ingestion/placement';

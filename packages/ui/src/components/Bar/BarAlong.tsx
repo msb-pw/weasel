@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import type { TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -13,6 +13,7 @@ import { barRoot, type BarLineProps } from './BarLine';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { BarOverflow } from './BarOverflow';
 import { BAR_ITEM, BAR_LEAD, BAR_MORE, fitting } from './useBarOverflow';
+import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
 import { useBarLead } from './barLeadHandle';
@@ -63,13 +64,15 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const more = rest.length > 0 || (unknown && folded);
 
   const order = [...(leading != null ? [BAR_LEAD] : []), ...line.map((item) => item.key), ...(more ? [BAR_MORE] : [])];
-  const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: order.map((key) => lengths.get(key) ?? 0), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined });
+  const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: order.map((key) => lengths.get(key) ?? 0), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined,
+    // A press on a dock's handle moves the bar, so it does not also scroll the run.
+    ownsPress: (target) => leading?.handle === true && target.closest(`[${BAR_LEAD}]`) !== null });
   const place = (i: number) => {
     const spot = along.place(i);
     return { ...spot, className: s.item!, side: sideAtRun(run, spot.at) };
   };
   const first = leading != null ? 1 : 0;
-  const reorder = useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p, about) => positionAt(along.band.current ?? el, run, p, about) });
+  useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p, about) => positionAt(along.band.current ?? el, run, p, about) });
   const keys = useBarReorderKeys({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical: false, dir: screenDirection(run) });
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal', itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
@@ -81,12 +84,6 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   }, [dropped]);
   // Its items lie along the run, not in its box, so the run is what they overflow.
   const fit = useFitScope(rootRef, { overflows: (el) => drawnLength(el, gap) > run.length + RUN_SLACK });
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
-    reorder.onPointerDownCapture(e);
-    // A press on a dock's handle moves the bar, so it does not also scroll the run.
-    if (leading?.handle && (e.target as Element).closest?.(`[${BAR_LEAD}]`)) return;
-    along.rootProps.onPointerDownCapture(e);
-  };
 
   const runItems = (
     <>
@@ -104,7 +101,6 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     <Root
       {...rootAttrs}
       {...along.rootProps}
-      onPointerDownCapture={onPointerDownCapture}
       onKeyDownCapture={keys.onKeyDownCapture}
       onKeyDown={props.roving ? (e) => rove.onKeyDown(e, screenDirection(run)) : undefined}
       ref={(el: HTMLElement | null) => {
@@ -112,6 +108,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
         roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
       }}
       className={[s.root, props.sm && f.sm, className].filter(Boolean).join(' ')}
+      {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-shape={shape.kind}
       data-overflow={menu ? 'menu' : undefined}
       role={role}

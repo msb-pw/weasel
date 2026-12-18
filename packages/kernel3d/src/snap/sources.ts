@@ -3,10 +3,10 @@
  *  the ground. */
 
 import type { SnapCollect, SnapMark, SnapSource, SourceCandidate } from '@weasel-js/core/engine';
-import { add, distance, dot, len, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
+import { add, dot, len, scale, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { unitUpFor } from '../camera';
 import type { World3d } from '../world';
-import { padQuery, snapBoxes } from './boxIndex';
+import { snapBoxes } from './boxIndex';
 import { planeBasis } from './plane';
 import { boxCorner } from './probes3d';
 
@@ -18,27 +18,26 @@ const BITS = [1, 2, 4] as const;
 const UNIT: Record<Axis, Vec3> = { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } };
 const ACROSS: Record<Axis, readonly Vec3[]> = { x: [UNIT.y, UNIT.z], y: [UNIT.x, UNIT.z], z: [UNIT.x, UNIT.y] };
 
-/** The boxes within `r` of a probe on every axis, a superset of those within `r` of it. */
-function boxesNear<TData, TLayer extends string>(world: World3d<TData, TLayer>, q: SnapCollect<Vec3>, r: number): Aabb[] {
-  return snapBoxes(world, q.exclude, q.probes.map(({ at: p }) => padQuery([p.x - r, p.y - r, p.z - r, p.x + r, p.y + r, p.z + r])));
-}
-
-/** The boxes reaching within `r` of a probe along some axis: every box with a side or center plane in reach. */
-function boxesInSlabs<TData, TLayer extends string>(world: World3d<TData, TLayer>, q: SnapCollect<Vec3>, r: number): Aabb[] {
-  const slabs = q.probes.flatMap(({ at: p }) => AXES.map((axis) => {
-    const lo = [-Infinity, -Infinity, -Infinity];
-    const hi = [Infinity, Infinity, Infinity];
-    const k = AXES.indexOf(axis);
-    lo[k] = p[axis] - r;
-    hi[k] = p[axis] + r;
-    return padQuery([...lo, ...hi]);
+/** The boxes that meet the bounds of some probe's reach, a superset of those in it. */
+function boxesNear<TData, TLayer extends string>(world: World3d<TData, TLayer>, q: SnapCollect<Vec3>): Aabb[] {
+  return snapBoxes(world, q.exclude, q.probes.map((p) => {
+    const { min, max } = q.reachBounds(p);
+    return [min.x, min.y, min.z, max.x, max.y, max.z];
   }));
-  return snapBoxes(world, q.exclude, slabs);
 }
 
-function distanceToBox(p: Vec3, box: Aabb): number {
-  const d = (a: Axis) => Math.max(box.min[a] - p[a], 0, p[a] - box.max[a]);
-  return Math.hypot(d('x'), d('y'), d('z'));
+/** The boxes that meet some probe's reach along one axis at least: every box with a side or center plane in reach. */
+function boxesInSlabs<TData, TLayer extends string>(world: World3d<TData, TLayer>, q: SnapCollect<Vec3>): Aabb[] {
+  const slabs = q.probes.flatMap((p) => {
+    const { min, max } = q.reachBounds(p);
+    return AXES.map((axis, k) => {
+      const slab = [-Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity];
+      slab[k] = min[axis];
+      slab[k + 3] = max[axis];
+      return slab;
+    });
+  });
+  return snapBoxes(world, q.exclude, slabs);
 }
 
 const centerOf = (box: Aabb): Vec3 => scale(add(box.min, box.max), 0.5);
@@ -54,23 +53,22 @@ export function boxSnapSource<TData, TLayer extends string>(world: World3d<TData
     id: 'box',
     roles: ['geometry', 'pointer'],
     *collect(q) {
-      const r = q.reachWorld(q.reachPx);
-      for (const box of boxesNear(world, q, r)) {
+      for (const box of boxesNear(world, q)) {
         for (const p of q.probes) {
-          if (distanceToBox(p.at, box) <= r) yield* boxLoci(p.id, p.at, box, r);
+          if (q.inReach(p, box)) yield* boxLoci(p.id, box, (part) => q.inReach(p, part));
         }
       }
     },
   };
 }
 
-function* boxLoci(probe: string, at: Vec3, box: Aabb, r: number): Generator<Candidate> {
+function* boxLoci(probe: string, box: Aabb, inReach: (part: Vec3 | Aabb) => boolean): Generator<Candidate> {
   for (let i = 0; i < 8; i++) {
     const c = boxCorner(box, i);
-    if (distance(at, c) <= r) yield { probe, locus: { at: c, dirs: [] }, mark: { kind: 'point', at: c, glyph: 'corner' } };
+    if (inReach(c)) yield { probe, locus: { at: c, dirs: [] }, mark: { kind: 'point', at: c, glyph: 'corner' } };
   }
   const center = centerOf(box);
-  if (distance(at, center) <= r) {
+  if (inReach(center)) {
     yield { probe, locus: { at: center, dirs: [] }, mark: { kind: 'point', at: center, glyph: 'center' } };
   }
   for (let i = 0; i < 8; i++) {
@@ -79,7 +77,7 @@ function* boxLoci(probe: string, at: Vec3, box: Aabb, r: number): Generator<Cand
       const a = boxCorner(box, i);
       const b = boxCorner(box, i | bit);
       const dir = sub(b, a);
-      if (isZero(dir) || distanceToBox(at, { min: a, max: b }) > r) continue;
+      if (isZero(dir) || !inReach({ min: a, max: b })) continue;
       yield { probe, locus: { at: a, dirs: [dir], span: [[0, 1]] }, mark: { kind: 'line', from: a, to: b } };
     }
   }
@@ -90,7 +88,7 @@ function* boxLoci(probe: string, at: Vec3, box: Aabb, r: number): Generator<Cand
       const far = boxCorner(box, base | b1 | b2);
       const d1 = sub(boxCorner(box, base | b1), o);
       const d2 = sub(boxCorner(box, base | b2), o);
-      if (isZero(d1) || isZero(d2) || distanceToBox(at, { min: o, max: far }) > r) continue;
+      if (isZero(d1) || isZero(d2) || !inReach({ min: o, max: far })) continue;
       yield {
         probe,
         locus: { at: o, dirs: [d1, d2], span: [[0, 1], [0, 1]] },
@@ -115,11 +113,11 @@ export function alignPlaneSource<TData, TLayer extends string>(world: World3d<TD
     id: 'align-plane',
     roles: ['box', 'pointer'],
     *collect(q) {
-      const r = q.reachWorld(q.reachPx);
-      for (const [axis, planes] of planesOf(boxesInSlabs(world, q, r))) {
+      const reaches = q.probes.map((p) => ({ p, ...q.reachBounds(p) }));
+      for (const [axis, planes] of planesOf(boxesInSlabs(world, q))) {
         for (const [value, ends] of planes) {
-          for (const p of q.probes) {
-            if (Math.abs(p.at[axis] - value) > r) continue;
+          for (const { p, min, max } of reaches) {
+            if (!(value >= min[axis] && value <= max[axis])) continue;
             yield {
               probe: p.id,
               locus: { at: ends[0] ?? { ...p.at, [axis]: value }, dirs: ACROSS[axis] },
@@ -182,7 +180,9 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
     if (!Number.isSafeInteger(k)) return [];
     // Each line is its own index times the pitch, so one line has one coordinate from either side.
     const near = k * opts.step;
-    return [near, (c >= near ? k + 1 : k - 1) * opts.step];
+    const next = (c >= near ? k + 1 : k - 1) * opts.step;
+    // A safe index can still step by less than its product's last place. A line past the largest number is no line.
+    return near === next ? [] : [near, next].filter(Number.isFinite);
   };
   return {
     id: 'ground-grid',

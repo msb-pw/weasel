@@ -23,4 +23,22 @@ describe('createPointerFollower', () => {
     old.move();
     expect(onMove).not.toHaveBeenCalled();
   });
+
+  it('follows the modifiers with the pointer, and swaps to another source of them', () => {
+    const onMove = vi.fn();
+    const follower = createPointerFollower(onMove);
+    const at = store(), keys = store(), other = store();
+    follower.follow(at.value, keys.value as never);
+    keys.move();
+    at.move();
+    expect(onMove).toHaveBeenCalledTimes(2);
+    follower.follow(at.value, other.value as never);
+    expect(follower.held()).toBe(other.value);
+    keys.move();
+    expect(onMove).toHaveBeenCalledTimes(2);
+    follower.unfollow();
+    other.move();
+    expect(follower.held()).toBeNull();
+    expect(onMove).toHaveBeenCalledTimes(2);
+  });
 });

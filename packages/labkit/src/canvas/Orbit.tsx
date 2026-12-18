@@ -15,7 +15,7 @@ import {
   createCameraRigActions,
   type OrbitLimits,
 } from '@weasel-js/kernel3d';
-import { useKitSettings, watchResize } from '@weasel-js/react';
+import { claimAttribute, useKitSettings, watchResize } from '@weasel-js/react';
 import {
   type ReactNode,
   type RefObject,
@@ -109,14 +109,8 @@ export function Orbit({
   const area = useMemo(() => ({ current: areaEl }), [areaEl]);
   const touch = touchMode(resolveGestures(gestures, { home: true }));
   useEffect(() => {
-    if (!areaEl) return;
     // A caller's viewport may carry a touch policy of its own, which it gets back.
-    const before = areaEl.getAttribute('data-lk-touch');
-    areaEl.setAttribute('data-lk-touch', touch);
-    return () => {
-      if (before === null) areaEl.removeAttribute('data-lk-touch');
-      else areaEl.setAttribute('data-lk-touch', before);
-    };
+    return areaEl ? claimAttribute(areaEl, 'data-lk-touch', touch).release : undefined;
   }, [areaEl, touch]);
 
   const surface = useSurfaceOptional();

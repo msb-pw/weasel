@@ -3,10 +3,12 @@ import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 import { dropSide, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList } from '../../useReorderDragList';
 import { useRemovedRowFocus } from '../../useRemovedRowFocus';
 import { useTintColorCss } from '../appearance';
 import { holdScope, type HoldProps, useControlAccess } from '../Disabled';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { EffectCard } from './EffectCard';
 import s from './EffectList.module.css';
 
@@ -52,6 +54,23 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
   className?: string;
 }
 
+/** Gives focus back to the element it is called with once `items` changes: a browser drops focus from a node a reorder
+ *  moves in the DOM. The owner can commit the move later, or never; focus moved elsewhere meanwhile stays there. */
+function useRefocusMoved(items: readonly unknown[]): (el: HTMLElement) => void {
+  const refocus = useRef<{ el: HTMLElement; items: readonly unknown[] } | null>(null);
+  useLayoutEffect(() => {
+    const mark = refocus.current;
+    if (!mark) return;
+    if (mark.items === items) {
+      if (activeNear(mark.el) !== mark.el) refocus.current = null;
+      return;
+    }
+    refocus.current = null;
+    if (mark.el.isConnected && focusIsNowhere(mark.el)) mark.el.focus();
+  });
+  return (el) => { refocus.current = { el, items }; };
+}
+
 /**
  * An ordered list of effects or operations that run top to bottom, each drawn as a card
  * in its kind's color. A card is dragged by its number, or moved with Alt+Up / Alt+Down from anywhere in it;
@@ -64,20 +83,18 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
 export function EffectList<T extends EffectListItem>({
   items,
   kinds,
-  onChange,
   selected = null,
-  onSelectionChange,
   renderBody,
   renderHeaderEnd,
   renamable = true,
-  onDuplicate,
   removable = true,
   'aria-label': ariaLabel,
   className,
-  ...hold
+  ...own
 }: EffectListProps<T>) {
-  const access = useControlAccess(hold);
+  const access = useControlAccess(own);
   const held = access.state !== 'enabled';
+  const { onChange, onSelectionChange, onDuplicate } = useHeldCallbacks(access)(own, { looks: ['onSelectionChange'] });
   const tintCss = useTintColorCss();
   const reorderItems = useMemo(() => items.map((it) => ({ id: it.id, label: it.name })), [items]);
   const kindList = useMemo(() => Object.values(kinds), [kinds]);
@@ -86,12 +103,9 @@ export function EffectList<T extends EffectListItem>({
     selectedIds: [],
     onReorder: ([id], to) => {
       const from = items.findIndex((it) => it.id === id);
-      if (!held && from >= 0) onChange(moveItems(items, [from], to));
+      if (from >= 0) onChange(moveItems(items, [from], to));
     },
-    // A press can start before the list is disabled and end after.
-    onPress: (id) => {
-      if (access.state !== 'disabled') onSelectionChange?.(selected === id ? null : id);
-    },
+    onPress: (id) => onSelectionChange?.(selected === id ? null : id),
   });
   const { targetIndex, draggedIds } = drag.state;
   // A card removed with focus in it hands focus to the remove button of the card that takes its place, else its number.
@@ -101,19 +115,7 @@ export function EffectList<T extends EffectListItem>({
     (removes.current.get(id) ?? numbers.current.get(id))?.focus();
   });
 
-  // A browser drops focus from a node the reorder moves in the DOM. The owner can commit the move later, or never.
-  const refocus = useRef<{ el: HTMLElement; items: readonly T[] } | null>(null);
-  useLayoutEffect(() => {
-    const mark = refocus.current;
-    if (!mark) return;
-    const active = document.activeElement;
-    if (mark.items === items) {
-      if (active !== mark.el) refocus.current = null;
-      return;
-    }
-    refocus.current = null;
-    if (mark.el.isConnected && (!active || active === document.body)) mark.el.focus();
-  });
+  const refocus = useRefocusMoved(items);
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
     // A list nested in a card's body has already taken the keys for its own card, held or not.
@@ -122,28 +124,28 @@ export function EffectList<T extends EffectListItem>({
     if (by === null) return;
     e.preventDefault();
     if (held) return;
-    if (drag.nudge(item.id, i, by)) refocus.current = { el: e.target as HTMLElement, items };
+    if (drag.nudge(item.id, i, by)) refocus(e.target as HTMLElement);
   };
   const patch = (id: string, next: Partial<EffectListItem>): void => {
-    if (!held) onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
+    onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
   };
   const solo = (id: string): void => {
-    if (held) return;
     const changes = soloChanges(new Map(items.map((it) => [it.id, it.on])), new Set([id]));
     onChange(items.map((it) => (Object.hasOwn(changes, it.id) ? { ...it, on: changes[it.id]! } : it)));
   };
   const remove = (item: T): void => {
+    // Read-only still folds the open card, which a refused removal must not.
     if (held) return;
     onChange(items.filter((it) => it.id !== item.id));
     if (selected === item.id) onSelectionChange?.(null);
   };
   const duplicate = onDuplicate
     ? (item: T, i: number): void => {
-      if (!held) onChange([...items.slice(0, i + 1), onDuplicate(item), ...items.slice(i + 1)]);
+      onChange([...items.slice(0, i + 1), onDuplicate(item), ...items.slice(i + 1)]);
     }
     : undefined;
 
-  return holdScope(hold, (
+  return holdScope(own, (
     <div
       className={[s.list, className].filter(Boolean).join(' ')}
       role="group"

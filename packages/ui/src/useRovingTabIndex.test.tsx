@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, act } from '@testing-library/react';
+import { render, fireEvent, act, screen } from '@testing-library/react';
 import { useRovingTabIndex, type UseRovingTabIndexOptions } from './useRovingTabIndex';
 
 type BarProps = UseRovingTabIndexOptions & {
@@ -103,6 +103,44 @@ describe('useRovingTabIndex — tab stop', () => {
     const all = container.querySelectorAll<HTMLButtonElement>('button');
     // x is the outer stop; a is the inner one.
     expect(tabIndexes(all)).toEqual([0, 0, -1, -1]);
+  });
+});
+
+describe('a roving container nested in another of the same items', () => {
+  /** A container of three items, the middle one a container of three itself. */
+  function Roving({ name, nested }: { name: string; nested?: boolean }) {
+    const rove = useRovingTabIndex({ itemSelector: '[data-i]' });
+    return (
+      <div ref={rove.rootRef} onKeyDown={rove.onKeyDown} data-i="1" data-testid={name}>
+        <button type="button" data-i="0">{`${name} 0`}</button>
+        {nested ? <Roving name="inner" /> : <button type="button" data-i="1">{`${name} 1`}</button>}
+        <button type="button" data-i="2">{`${name} 2`}</button>
+      </div>
+    );
+  }
+
+  it('is one item of the outer, which steps onto it and past what is in it', () => {
+    render(<Roving name="outer" nested />);
+    const [first, last] = [screen.getByText('outer 0'), screen.getByText('outer 2')];
+    const inner = screen.getByTestId('inner');
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(inner).toHaveFocus();
+    fireEvent.keyDown(inner, { key: 'ArrowRight' });
+    expect(last).toHaveFocus();
+    expect(tabIndexes([first, inner, last] as never)).toEqual([-1, -1, 0]);
+  });
+
+  it('keeps its own arrows and tab stop', () => {
+    render(<Roving name="outer" nested />);
+    const own = [0, 1, 2].map((i) => screen.getByText(`inner ${i}`));
+    act(() => own[1]!.focus());
+    fireEvent.keyDown(own[1]!, { key: 'ArrowRight' });
+    expect(own[2]).toHaveFocus();
+    expect(tabIndexes(own as never)).toEqual([-1, -1, 0]);
+    expect(screen.getByText('outer 0').tabIndex).toBe(0);
+    fireEvent.keyDown(own[2]!, { key: 'ArrowRight' });
+    expect(own[0]).toHaveFocus();
   });
 });
 

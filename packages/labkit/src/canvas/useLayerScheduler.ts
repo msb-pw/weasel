@@ -32,7 +32,7 @@ interface SchedulerOptions {
 
 /** Paints one layer on a cleared canvas. What its `render` throws is logged, and its context state undone, so one
  *  failing layer costs the others neither their frame nor a clean context. */
-function paintLayer(
+export function paintLayer(
   ctx: CanvasRenderingContext2D,
   layer: CanvasLayerDescriptor,
   view: ViewTransform2D,

@@ -45,7 +45,8 @@ function FloatSidebar() {
   // Undocking a section takes its focused button out of the panel, leaving focus on <body>, where the panel's
   // Escape never hears it. Only lost focus is pulled back, so a select's menu outside the panel keeps its own.
   useLayoutEffect(() => {
-    if (open && document.activeElement === document.body) body.current?.focus();
+    const page = body.current?.ownerDocument;
+    if (open && page && page.activeElement === page.body) body.current?.focus();
   });
   if (!value) return null;
   return (

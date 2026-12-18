@@ -14,12 +14,10 @@ import { formatShortcut, SHORTCUT_LEADER_SEPARATOR } from '@weasel-js/gestures';
 import { describeGesture, overriddenBindings } from '@weasel-js/routing';
 
 /** What a binding's chip says: the keys for a keystroke, words for any other gesture, its modifiers and direction
- *  among them (`Shift-click`, `Scroll up`). A key needing Ctrl or Meta as such has no chip and reads "Key". */
+ *  among them (`Shift-click`, `Scroll up`), and for a key no chip can draw (`Ctrl-1`). */
 export function describeBinding(spec: GestureSpec): string {
-  const chip = keySpecShortcut(spec);
-  if (chip) return spec.kind === 'keyHeld' ? `Hold ${formatShortcut(chip)}` : (formatShortcut(chip) ?? '');
-  const words = spec.kind === 'key' || spec.kind === 'keyHeld' ? undefined : describeGesture(spec);
-  return words ?? spec.kind[0]!.toUpperCase() + spec.kind.slice(1);
+  const pressed = spec.kind === 'key' ? formatShortcut(keySpecShortcut(spec)) : undefined;
+  return pressed ?? describeGesture(spec) ?? spec.kind[0]!.toUpperCase() + spec.kind.slice(1);
 }
 
 /** One registered action and every way to trigger it: `keys` are keystroke chips, `others` the rest. */

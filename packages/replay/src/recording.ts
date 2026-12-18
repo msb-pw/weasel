@@ -140,4 +140,9 @@ export interface InputRecorder<TView = unknown> {
   }): void;
   stop(): Recording<TView>;
   isRecording(): boolean;
+  /** How many events the recording in flight holds so far; 0 when none is. A chord typed in a text field counts until
+   *  the next event shows that no binding took it. */
+  eventCount(): number;
+  /** Calls `listener` when `eventCount` changes and when a recording starts or stops. Returns the unsubscribe. */
+  subscribe(listener: () => void): () => void;
 }

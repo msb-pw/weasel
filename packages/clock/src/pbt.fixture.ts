@@ -38,7 +38,11 @@ export const duration = fc.oneof(
   { weight: 1, arbitrary: fc.constantFrom(1e-6, 1e12, 0.1, 1 / 3) },
 );
 export const loop = fc.constantFrom<boolean | number>(false, true, 1, 2, 3, 2.5, 0, -1, 1.25);
-export const rate = fc.oneof(fc.constantFrom(0, 1, -1, 2, 0.5, -0.25, 4), fc.double({ min: -8, max: 8, noNaN: true }));
+/** A rate under 1e-9 is 0: at one so small that a frame's movement underflows, which way the clock heads is float noise. */
+export const rate = fc.oneof(
+  fc.constantFrom(0, 1, -1, 2, 0.5, -0.25, 4),
+  fc.double({ min: -8, max: 8, noNaN: true }).map((r) => (Math.abs(r) < 1e-9 ? 0 : r)),
+);
 
 /** A declaration of a seekable clock, finite or endless. */
 export const spec: fc.Arbitrary<ClockSpec> = fc.record({

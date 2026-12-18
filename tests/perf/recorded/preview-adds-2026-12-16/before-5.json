@@ -1,0 +1,300 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "89101e5f7cb8aa1495988ed29b3c9c710793e2b1",
+    "dirty": true
+  },
+  "timestamp": "2026-12-17T02:26:13.339Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M1 Max",
+    "cores": 10,
+    "os": "Darwin 27.0.0 arm64",
+    "node": "v26.8.1",
+    "loadavg": [
+      4.15,
+      6.65,
+      5.56
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/gesture-preview.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a frame at rest — 100 nodes > canvas",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a frame at rest — 100 nodes",
+        "name": "canvas"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.02787499999976717,
+          "unit": "ms",
+          "stat": "median of 35163 samples"
+        },
+        "min": {
+          "value": 0.02616699999998673,
+          "unit": "ms",
+          "stat": "min of 35163 samples"
+        },
+        "mean": {
+          "value": 0.028439667917982213,
+          "unit": "ms",
+          "stat": "mean of 35163 samples"
+        },
+        "rme": {
+          "value": 0.2661211465678077,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a frame at rest — 100 nodes > detached view",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a frame at rest — 100 nodes",
+        "name": "detached view"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.02937500000007276,
+          "unit": "ms",
+          "stat": "median of 33260 samples"
+        },
+        "min": {
+          "value": 0.027540999999928317,
+          "unit": "ms",
+          "stat": "min of 33260 samples"
+        },
+        "mean": {
+          "value": 0.030066544978953585,
+          "unit": "ms",
+          "stat": "mean of 33260 samples"
+        },
+        "rme": {
+          "value": 0.2654457401689779,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a frame at rest — 100 nodes > canvas, culled",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a frame at rest — 100 nodes",
+        "name": "canvas, culled"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.03224999999929423,
+          "unit": "ms",
+          "stat": "median of 30363 samples"
+        },
+        "min": {
+          "value": 0.030499999999847205,
+          "unit": "ms",
+          "stat": "min of 30363 samples"
+        },
+        "mean": {
+          "value": 0.03293582458913797,
+          "unit": "ms",
+          "stat": "mean of 30363 samples"
+        },
+        "rme": {
+          "value": 0.24686082335005577,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a frame at rest — 10000 nodes > canvas, culled",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a frame at rest — 10000 nodes",
+        "name": "canvas, culled"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.3854169999995065,
+          "unit": "ms",
+          "stat": "median of 2526 samples"
+        },
+        "min": {
+          "value": 0.34637499999917054,
+          "unit": "ms",
+          "stat": "min of 2526 samples"
+        },
+        "mean": {
+          "value": 0.3959189857482067,
+          "unit": "ms",
+          "stat": "mean of 2526 samples"
+        },
+        "rme": {
+          "value": 0.49493586163706926,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a frame at rest — 10000 nodes > canvas",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a frame at rest — 10000 nodes",
+        "name": "canvas"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.3049580000006245,
+          "unit": "ms",
+          "stat": "median of 287 samples"
+        },
+        "min": {
+          "value": 3.1144589999994423,
+          "unit": "ms",
+          "stat": "min of 287 samples"
+        },
+        "mean": {
+          "value": 3.49367508710805,
+          "unit": "ms",
+          "stat": "mean of 287 samples"
+        },
+        "rme": {
+          "value": 1.2938075291844924,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a frame at rest — 10000 nodes > detached view",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a frame at rest — 10000 nodes",
+        "name": "detached view"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.508125000000291,
+          "unit": "ms",
+          "stat": "median of 273 samples"
+        },
+        "min": {
+          "value": 3.192874999999731,
+          "unit": "ms",
+          "stat": "min of 273 samples"
+        },
+        "mean": {
+          "value": 3.669027179487184,
+          "unit": "ms",
+          "stat": "mean of 273 samples"
+        },
+        "rme": {
+          "value": 1.3445742224943245,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a drag that adds nothing > 1 of 100 nodes",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a drag that adds nothing",
+        "name": "1 of 100 nodes"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.03579200000058336,
+          "unit": "ms",
+          "stat": "median of 26946 samples"
+        },
+        "min": {
+          "value": 0.033290999999735504,
+          "unit": "ms",
+          "stat": "min of 26946 samples"
+        },
+        "mean": {
+          "value": 0.037112569435163584,
+          "unit": "ms",
+          "stat": "mean of 26946 samples"
+        },
+        "rme": {
+          "value": 0.41839223851625074,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a drag that adds nothing > 1 of 1000 nodes",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a drag that adds nothing",
+        "name": "1 of 1000 nodes"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.32995800000026065,
+          "unit": "ms",
+          "stat": "median of 2968 samples"
+        },
+        "min": {
+          "value": 0.3123749999995198,
+          "unit": "ms",
+          "stat": "min of 2968 samples"
+        },
+        "mean": {
+          "value": 0.3370094807951312,
+          "unit": "ms",
+          "stat": "mean of 2968 samples"
+        },
+        "rme": {
+          "value": 0.42250240295795877,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/gesture-preview.bench.ts > a drag that adds nothing > 500 of 1000 nodes",
+      "params": {
+        "file": "tests/perf/bench/gesture-preview.bench.ts",
+        "group": "a drag that adds nothing",
+        "name": "500 of 1000 nodes"
+      },
+      "metrics": {
+        "median": {
+          "value": 0.9115835000002335,
+          "unit": "ms",
+          "stat": "median of 1042 samples"
+        },
+        "min": {
+          "value": 0.830167000000074,
+          "unit": "ms",
+          "stat": "min of 1042 samples"
+        },
+        "mean": {
+          "value": 0.9601160882917124,
+          "unit": "ms",
+          "stat": "mean of 1042 samples"
+        },
+        "rme": {
+          "value": 1.2640385441726343,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

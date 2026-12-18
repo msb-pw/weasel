@@ -6,22 +6,22 @@ export const TRIMMED_RIBBON_WGSL = /* wgsl */ `${pathFillCommonWgsl(['u_trim: ve
 struct VOut {
   @builtin(position) position: vec4f,
   @location(0) v_length: f32,
-  @location(1) @interpolate(flat) v_span: vec3f,
+  @location(1) @interpolate(flat) v_span: vec2f,
 }
 
-@vertex fn vs(@location(0) a_position: vec2f, @location(1) a_trim: vec4f) -> VOut {
+@vertex fn vs(@location(0) a_position: vec2f, @location(1) a_trim: vec3f) -> VOut {
   var o: VOut;
   o.position = clipOf(screenOf(a_position));
   o.v_length = a_trim.x;
-  o.v_span = a_trim.yzw;
+  o.v_span = a_trim.yz;
   return o;
 }
 
-fn trimmedAway(len: f32, span: vec3f) -> bool {
+fn trimmedAway(len: f32, span: vec2f) -> bool {
   let inside = len >= u.u_trim.x && len <= u.u_trim.y;
-  let whole = u.u_trim.x <= span.x && span.y <= u.u_trim.y;
-  if (span.z < 0.5) { return !inside; }
-  if (span.z < 1.5) { return !whole; }
+  let whole = u.u_trim.x <= 0.0 && span.x <= u.u_trim.y;
+  if (span.y < 0.5) { return !inside; }
+  if (span.y < 1.5) { return !whole; }
   return !inside || whole;
 }
 

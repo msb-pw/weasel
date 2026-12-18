@@ -270,7 +270,7 @@ to 0..1, and `NaN` reads as 1, a round nib. A nib multiplies `vertexWidths` wher
 ### Markers
 
 A marker is stroke style: `markerStart`, `markerMid`, and `markerEnd` each hold a `MarkerRef`, which is a
-`MarkerKey` or `{ key, size? }`.
+`MarkerKey` or `{ key, size?, drawing? }`.
 
 - **`markerStart`** sits at the first vertex of each open subpath and points back along the line.
   **`markerEnd`** sits at the last. A closed subpath takes neither.
@@ -283,6 +283,19 @@ A marker is stroke style: `markerStart`, `markerMid`, and `markerEnd` each hold 
 
 A key names an entry in the marker registry. `KitMarkerKey` is the built-in set, and `MarkerKey` is open
 on the string so a registered key typechecks.
+
+A reference with a `drawing` carries its marker with it, as an imported SVG's own `<marker>` does. The drawing is
+used whatever the registry holds under the key, and it is saved, copied, undone, and sent to a worker with the
+stroke. A `MarkerDrawing` is plain data, in marker units:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `d` | | The geometry as SVG path data, its anchor at the origin, pointing +x. |
+| `fillRule` | `'nonzero'` | Or `'evenodd'`. |
+| `fill` | `'line'` | A `MarkerPaint`. |
+| `outline` | None | `{ width, paint? }`. |
+| `inset` | `0` | How far back along the line the stroke stops. |
+| `orient` | `'auto'` | `'auto'` follows the line; a number is a fixed angle in radians. |
 
 ## Color
 
@@ -390,6 +403,8 @@ Markers are keyed by string, because a key is what sits in `stroke.markerEnd`. T
 |---|---|
 | `registerMarker(entry)` | Registers a marker and returns a disposer. Re-registering an id is an override; disposing it uncovers what it displaced. |
 | `getMarker(key)` | The entry, or `undefined`. |
+| `markerOf(ref)` | What a `MarkerRef` draws: its own drawing's entry, else the one registered under its key, or `undefined`. |
+| `markerFromDrawing(key, drawing)` | The entry that draws a `MarkerDrawing`, the same one for as long as the drawing lives. Registers nothing. |
 | `listMarkers()` | Every entry, built-ins first, in registration order. |
 | `markerRegistry` | The registry's `Reflection`. |
 | `markerGeneration()` | A counter bumped whenever the set changes, for caches of marker geometry. |
@@ -429,7 +444,7 @@ A `MarkerEntry`:
 
 | Function | What it answers |
 |---|---|
-| `markerKeyOf(ref)` | The registry key a `MarkerRef` names. |
+| `markerKeyOf(ref)` | The key a `MarkerRef` names. |
 | `resolveMarkerSize(ref, strokeWidth, scale = 1)` | One marker unit in world units: the stroke width, or the ref's `size` resolved. |
 | `markerInset(ref, strokeWidth, scale = 1)` | How far back the ribbon stops. Zero for an absent marker or an unregistered key; it never throws. |
 | `strokeInsets(stroke, strokeWidth)` | `{ start, end }`. `markerMid` never insets. |
@@ -456,10 +471,11 @@ A `MarkerEntry`:
 | `trimmedPath(path, trim)` | The part of the path the trim strokes, curves split and not flattened, as a `TrimmedPath`: `{ path, dashPhases, fromClosed }`. The input path itself when there is no trim. |
 | `trimmedRuns(cut, opts?)` | A `TrimmedPath` as the strokes a writer states separately. `dashed` splits where dash phases differ, and `byClosed` where subpaths differ in coming from a closed one. |
 | `trimPathEnds(path, start, end)` | One open subpath cut back from each end by exact arc length: the shaft under heads the line stops short of. `null` when the insets eat the whole line. |
-| `clipRibbon(path, stroke, opts?)` | A ribbon built once for every trim, each vertex carrying its arc length, for a shader to clip. `stroke.trim` is not read. |
-| `clipWindow(ribbon, path, trim, seam = 0)` | The window of lengths one trim clips that ribbon to, plus the geometry of each cut end. |
+| `clipRibbon(path, stroke, opts?)` | A ribbon built once for every trim, each vertex carrying its arc length along its subpath, for a shader to clip. `stroke.trim` is not read. |
+| `clipWindow(ribbon, path, trim, seam = 0)` | What one trim draws of that ribbon: up to three `ranges` of its triangles, each with the window of lengths it is clipped to, plus the geometry of each cut end. |
 
-With `clipRibbon`, animating a trim changes a uniform and not the mesh. Inside a turn that ribbon covers
+With `clipRibbon`, animating a trim changes a uniform and not the mesh. Lengths start again at each
+subpath, so a short subpath far along a path is clipped as exactly as the first. Inside a turn that ribbon covers
 twice what `tessellateStroke`'s covers once, which only an opaque stroke cannot show. A closed subpath is
 built twice, closed and opened at its seam, and `CLIP_OPEN`, `CLIP_WHOLE`, and `CLIP_CUT` tag each vertex
 with which it is.

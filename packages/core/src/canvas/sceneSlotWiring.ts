@@ -21,9 +21,10 @@ import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
 import { withShownNode } from './shownNodes';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { LodState } from './lod/lodState';
-import { createSceneTileSources, type SceneTileSource } from './reach/tileDamage';
+import { createSceneTileSources, type SceneTileSources } from './reach/tileDamage';
 import { defaultPaintBounds } from './defaultDrawOne';
 import { createSceneLayerStamps } from './sceneLayerStamps';
+import { proposedWalkOf, withProposedLookup } from './proposedWalk';
 
 /**
  * The alpha a view paints a node at: the view's own `alphaFor` times any
@@ -63,9 +64,9 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
   /** What the view drew each node as last frame, for hysteresis and its picking. */
   lodState?: LodState,
   /** A tiled layer's bounds and damage, kept by the caller so rewiring keeps its queues. Default made here. */
-  tileSources?: (layer: string) => SceneTileSource,
+  tileSources?: SceneTileSources,
 ): WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> {
-  const shown = shownLookup(scene);
+  const shown = withProposedLookup(scene, shownLookup(scene));
   const derived = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, slot.drawOne)), slot.toPose);
   const painted = withPaintOverrides(overrides, derived);
   const derivedPathOf = sceneDerivedPathOf(scene, slot.toPose);
@@ -76,7 +77,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     ...(slot.paintBounds
       ? {
           paintBounds: sceneCullPaintBounds(scene, slot.paintBounds, shown, slot.toPose),
-          subtreeCull: (rect, opts) => sceneSubtreeCull(scene, slot.paintBounds!, rect, slot.toPose, opts?.coarser),
+          subtreeCull: (rect, opts) => sceneSubtreeCull(scene, slot.paintBounds!, rect, slot.toPose, opts),
         }
       : {}),
     drawOne: withShownNode(scene.overrides, painted),
@@ -84,8 +85,9 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     derivedPathOf: (node) => derivedPathOf(nodeAsShown(scene.overrides, node)),
     alphaFor: composeAlphaFor(scene, alphaFor),
     shapes: nodeShapesOf(scene),
+    proposed: () => proposedWalkOf(scene),
     ...(lodState ? { lodState } : {}),
     ...(slot.cache ? { stampOf: createSceneLayerStamps(scene, overrides) } : {}),
-    ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, slot.paintBounds ?? defaultPaintBounds, slot.toPose) } : {}),
+    ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, slot.paintBounds ?? defaultPaintBounds, slot.toPose, () => overrides) } : {}),
   };
 }

@@ -10,9 +10,12 @@ import { inputFlat } from './inputSubspace';
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate } from './gather';
 import { recordSnapCandidates } from './debugCandidates';
 import { markFromPlane } from './marks';
+import { createSnapReach2d } from './reach';
 import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
 import { pxPerUnit, screenOf } from './screen';
+import { snapDetail } from './detail';
+import type { DrawnRungs } from 'core/scene/nodeLod';
 import type { SnapCollect, SnapFrame, SnapMark, SnapProbeAt, SnapSource } from './types';
 
 /** The canvas's reach when neither a source nor the kit settings name one. */
@@ -42,6 +45,8 @@ export interface Session2dInputs {
   /** `id`'s box frame, for sources that work in a container's axes. */
   frameOf?: (id: string) => SnapFrame | undefined;
   store: SnapOutcomeStore;
+  /** What the gesture's view draws each node as, read each frame. */
+  lod?: () => DrawnRungs | undefined;
   /** Nodes that offer no targets. Default `req.ids`. */
   exclude?: readonly string[];
   /** Where each frame's candidates are recorded, cleared at `end`. */
@@ -71,7 +76,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       const h = nearestOnFlat(input, [delta0.x, delta0.y]);
       const heldTo = { x: h[0]!, y: h[1]! };
       const subject = subjectAt(inputs, heldTo);
-      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject }, { delta0: heldTo, view, plane }, inputs.reachPx);
+      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, view, plane }, inputs.reachPx);
       const probes = inputs.probes.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role }));
       const res = resolveHolding(candidates, (kept) => resolveSnap({
         probes, input, delta0: [delta0.x, delta0.y], candidates: kept, toScreen: screenOf(view, plane),
@@ -124,16 +129,14 @@ function collectAtPress(inputs: Session2dInputs): FixedCollect {
 
 function collectAll(
   sources: readonly SnapSource[], probesAtPress: readonly SnapProbeAt[],
-  fixed: FixedCollect & Pick<SnapCollect, 'box' | 'sides' | 'boxAt'>, { delta0, view, plane }: Frame, reachPx: number,
+  fixed: FixedCollect & Pick<SnapCollect, 'box' | 'sides' | 'boxAt' | 'drawnAs' | 'drawnGeneration'>, { delta0, view, plane }: Frame, reachPx: number,
 ): GatheredCandidate<Point>[] {
   const per = pxPerUnit(view, plane);
-  const scale = Math.min(per.x, per.y);
   const probes = probesAtPress.map((q) => ({ ...q, at: { x: q.at.x + delta0.x, y: q.at.y + delta0.y } }));
   return gatherSnapCandidates(sources, probes, (_source, offered, sourceReach) => ({
     ...fixed, probes: offered, delta0,
     ...(plane ? { plane } : {}),
-    reachWorld: (px) => px / scale,
-    reachPx: sourceReach,
+    ...createSnapReach2d(sourceReach, per),
   }), { toVec: (p) => [p.x, p.y], reachPx, ...(fixed.origin ? { origin: fixed.origin } : {}) });
 }
 

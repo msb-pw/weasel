@@ -22,7 +22,8 @@ stall there longer than the lookahead starts whatever came due late. The
 `onLate(lateMs, when)` option reports each one; if it fires, raise `lookahead`.
 Or pass `synthVoices: 'worklet'`: `playNote` and `playNoise` voices are then
 rendered in an `AudioWorkletProcessor` from events posted when they are played,
-so one played ahead of a stall starts on time. The processor loads from a
+so one played ahead of a stall starts on time, and the bus keeps to its
+`voiceLimit` while the stall lasts. The processor loads from a
 `blob:` URL (CSP: `script-src blob:`); until it has, and where it cannot,
 synth voices play on nodes.
 

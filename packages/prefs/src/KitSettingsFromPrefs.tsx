@@ -1,7 +1,7 @@
 import { adoptCss, KitSettingsProvider, styleRootOf, type KitSettingsOverrides } from '@weasel-js/react';
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { prefsCss, prefsCssAttributes } from './css';
-import { claimAttributes, releaseAttributes } from './hostAttributes';
+import { claimAttributes } from './hostAttributes';
 import { type PrefGroup, prefValueAt } from '@weasel-js/prefs-schema';
 import { kitSettingsCssOptions } from './kitCss';
 import type { PrefsStore } from './store';
@@ -41,8 +41,8 @@ export function KitSettingsFromPrefs<S extends PrefGroup>({
     const host = 'host' in root ? root.host : root.documentElement;
     const options = { ...kitSettingsCssOptions(at), root: 'host' in root ? ':host' : ':root' };
     const sheet = adoptCss(root, prefsCss(store, options));
-    const owner = {};
-    const write = (): void => claimAttributes(host, owner, prefsCssAttributes(store, options));
+    const attributes = claimAttributes(host);
+    const write = (): void => attributes.write(prefsCssAttributes(store, options));
     write();
     const stop = store.subscribe(() => {
       sheet.write(prefsCss(store, options));
@@ -51,7 +51,7 @@ export function KitSettingsFromPrefs<S extends PrefGroup>({
     return () => {
       stop();
       sheet.release();
-      releaseAttributes(host, owner);
+      attributes.release();
     };
   }, [store, at, css]);
 

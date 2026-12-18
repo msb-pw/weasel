@@ -12,6 +12,7 @@ import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
 import { arc, endTangent, normal, offsetSeg, splitAtTurns, startTangent, type Ctx } from './growOffset';
 import { mergeRegion } from './mergeRegion';
+import { worldCoords } from './pathOrigin';
 import { overlapCuts, type Cut } from './straightOverlaps';
 import { closedSignedArea } from './winding';
 
@@ -50,7 +51,7 @@ type Seg = CubicSegment;
  * whose edges do not cross two.
  */
 export function growRegion(path: Path, distance: number, opts: GrowRegionOptions = {}): PolygonPath {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   if (!(distance > 0)) return b.build();
   const tol = opts.tolerance ?? 0.1;
   let contours = closedContours(path);
@@ -71,7 +72,7 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
   contours.forEach((segs, i) => {
     const side = contours.length > 1 ? outsideSide(contours, i) : null;
     if (side === null && contours.length > 1 && contourBordersNoFill(contours, i)) {
-      const contour = new PathBuilder().autoOrigin();
+      const contour = new PathBuilder();
       emitContour(contour, segs);
       if (closedSignedArea(contour.build()) !== 0) return;
     }
@@ -286,7 +287,8 @@ function collapsed(source: readonly Seg[], grown: readonly Grown[], ctx: Ctx): b
   if (!(reach > 0)) return false;
   const src = new PathBuilder();
   emitContour(src, source);
-  const { commands, coords } = src.build();
+  const built = src.build();
+  const { commands } = built, coords = worldCoords(built);
   for (const g of grown) for (const s of [...g.pieces, ...g.join]) {
     for (const t of [0, 0.5]) {
       const [x, y] = cubicEvalAt(...s.c, t);

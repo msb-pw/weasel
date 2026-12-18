@@ -1,7 +1,8 @@
 /**
  * What render-time visibility costs and buys, on the CPU: the time to build a
  * frame's commands (`buildSceneViewCommands`, culled), the time an edit takes
- * and the frame after it, and the heap the index holds.
+ * and the frame after it, the heap the index holds, and what boxing the content
+ * or a selection of 10k nodes takes.
  *
  * Run on the fleet as a perf job, one at a time:
  *   onto do --kind bench -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/visibility.bench.ts
@@ -16,8 +17,12 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
-import { buildSceneViewCommands, defaultDrawOne, defaultPaintBounds, type NodeId } from '@weasel-js/core';
-import { flatGrid, nestedGrid, PITCH, type BenchScene, type Pose } from './visibilityScenes';
+import {
+  buildSceneViewCommands, contentBoxes, defaultDrawOne, defaultPaintBounds, drawnAabbOf, drawnBoundsScene, sceneContentBounds, worldPoses, type NodeId,
+} from '@weasel-js/core';
+import { selectionRegion } from '@weasel-js/export';
+import { regionSvgNodes } from '@weasel-js/svg';
+import { blockGrid, flatGrid, nestedGrid, PITCH, type BenchScene, type Pose } from './visibilityScenes';
 
 type View = { x: number; y: number; scale: { x: number; y: number } };
 interface Seams { withoutCull?: <T>(fn: () => T) => T; builds?: () => number }
@@ -31,6 +36,9 @@ const PORT = 316;
 const records: Record<string, unknown>[] = [];
 const fmt = (v: number) => v.toFixed(3).padStart(9);
 const median = (xs: readonly number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN;
+/** In the `bounds` group, only the cases whose name this matches. */
+const ONLY = new RegExp(process.env.VIS_ONLY ?? '');
+const SAMPLES = Number(process.env.VIS_SAMPLES ?? 60);
 let step = 0;
 /** Cases in this run, for the `n/total` progress; `VIS_GROUPS` picks which groups run. */
 let total = 0;
@@ -144,6 +152,47 @@ function edits(n: number): void {
   editCost(`edit ${n}: reparent`, scene, 50, (i) => scene.move(ids[i]!, i % 2 === 0 ? group : null));
 }
 
+/** Time `reps` calls of `read` after a warm-up, and keep what it answered, so two sides can be seen to agree. */
+function timed(name: string, read: () => unknown, reps = 1): void {
+  if (!ONLY.test(name)) return;
+  let answer: unknown;
+  for (let i = 0; i < 10; i++) answer = read();
+  const times: number[] = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    const t0 = performance.now();
+    for (let k = 0; k < reps; k++) answer = read();
+    times.push(performance.now() - t0);
+  }
+  report(name, times, { answer: JSON.stringify(answer), reps });
+}
+
+/** What everything drawn covers, what a selection covers, and how many nodes a region's SVG holds, at 10k nodes. */
+function bounds(): void {
+  const scenes: readonly (readonly [string, { scene: BenchScene; ids: NodeId[]; groups?: NodeId[] }])[] = [
+    ['flat', flatGrid(100, 100)],
+    ['100 groups', blockGrid()],
+    ['100 groups of 8 copies', blockGrid(8)],
+    ['10 of 4 copies, 10 of 8 in each', blockGrid(8, 4)],
+    ['100 clip groups', blockGrid(0, 0, true)],
+    ['100 clip groups of 8 copies', blockGrid(8, 0, true)],
+  ];
+  for (const [name, { scene, ids, groups }] of scenes) {
+    const world = worldPoses(scene);
+    const reads = drawnBoundsScene(scene as never);
+    const boxOf = (id: NodeId) => drawnAabbOf(reads, id, world(id), { worldPoseOf: world as never });
+    timed(`content ${name}`, () => sceneContentBounds(scene, boxOf, (n) => world(n.id)));
+    // `boxOf` alone counts a clipping group whole; this reads it as a canvas does.
+    if (name.includes('clip')) timed(`content ${name}, own boxes told apart`, () => {
+      const { boxOf: whole, ...rest } = contentBoxes(reads, world);
+      return sceneContentBounds(scene, whole, (n) => world(n.id), rest);
+    });
+    if (groups) timed(`selection ${name}: groups`, () => selectionRegion(scene as never, groups));
+    timed(`selection ${name}: every mark`, () => selectionRegion(scene as never, ids));
+    timed(`selection ${name}: one mark, 1000 times`, () => selectionRegion(scene as never, [ids[5050]!]), 1000);
+    timed(`region svg ${name}: 1%`, () => regionSvgNodes(scene as never, { x: 0, y: 0, width: 95, height: 95 }).length);
+  }
+}
+
 function heap(): number {
   (globalThis as { gc?: () => void }).gc?.();
   (globalThis as { gc?: () => void }).gc?.();
@@ -172,9 +221,9 @@ it('render visibility: frame, edit and memory cost', async () => {
   const s = await seams();
   const started = machine();
   console.log(`index seams ${s.withoutCull ? 'present' : 'absent'} at ${String(started.sha)} on ${String(started.host)}`);
-  const groups = (process.env.VIS_GROUPS ?? 'small,closing,edits,memory').split(',');
+  const groups = (process.env.VIS_GROUPS ?? 'small,closing,edits,memory,bounds').split(',');
   total = (groups.includes('small') ? 6 : 0) + (groups.includes('closing') ? 5 : 0)
-    + (groups.includes('edits') ? 20 : 0) + (groups.includes('memory') ? 2 : 0);
+    + (groups.includes('edits') ? 20 : 0) + (groups.includes('memory') ? 2 : 0) + (groups.includes('bounds') ? 31 : 0);
   if (groups.includes('small')) smallScenes();
   if (groups.includes('closing')) closingScenes(s);
   if (groups.includes('edits')) {
@@ -182,6 +231,7 @@ it('render visibility: frame, edit and memory cost', async () => {
     edits(100_000);
   }
   if (groups.includes('memory')) memory(s);
+  if (groups.includes('bounds')) bounds();
   const file = OUT.endsWith('.json') ? OUT : join(OUT, `visibility-${Date.now()}.json`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify({ schema: 'weasel-visibility-bench/1', started, ended: machine(), indexed: s.withoutCull !== undefined, frames: FRAMES, groups, records }, null, 1));

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Keyframe, Track } from '@weasel-js/animator';
 import { renderWithIcons } from '../../testing/withIcons';
-import { Lane } from './Lane';
+import { LaneUnderTest } from './LaneUnderTest.fixtures';
 import { buildLanes } from './lanes';
 import { Timeline, type TimelineProps } from './Timeline';
 
@@ -107,31 +107,6 @@ describe('Timeline in graph mode', () => {
   });
 });
 
-describe('Timeline graph drags under a hold that starts mid-drag', () => {
-  it('puts back the preview it sent and reports the cancel', () => {
-    const onInput = vi.fn();
-    const onCancel = vi.fn();
-    function Echo({ readOnly }: { readOnly: boolean }) {
-      const [tracks, setTracks] = useState<Track[]>(THREE);
-      return (
-        <Timeline
-          duration={1000} playhead={0} onSeek={() => {}} mode="graph" readOnly={readOnly} tracks={tracks}
-          onInput={(next) => { setTracks(next); onInput(next); }} onChange={setTracks} onCancel={onCancel}
-        />
-      );
-    }
-    const { rerender } = renderWithIcons(<Echo readOnly={false} />);
-    fireEvent.pointerDown(graphKeys()[1]!, { clientX: 200, clientY: 10, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
-    expect(onInput).toHaveBeenCalled();
-    rerender(<Echo readOnly />);
-    fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
-    const last = onInput.mock.calls.at(-1)![0] as Track[];
-    expect((last[0] as { keys: Keyframe<number>[] }).keys.map((k) => k.t)).toEqual([0, 400, 800]);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('Timeline Escape', () => {
   it('drops a selected segment only from the lanes or the root, not from the controls beside them', () => {
     renderWithIcons(<Host mode="dope" />);
@@ -180,7 +155,7 @@ describe('Lane graph gestures', () => {
   it('reports a canceled bezier-handle drag', () => {
     const onCancel = vi.fn();
     const onKeysChange = vi.fn();
-    render(<Lane {...laneBase} row={laneOf(eased)} selectedSegment={1} onKeysChange={onKeysChange} onCancel={onCancel} />);
+    render(<LaneUnderTest {...laneBase} row={laneOf(eased)} selectedSegment={1} onKeysChange={onKeysChange} onCancel={onCancel} />);
     fireEvent.pointerDown(document.querySelector('[data-handle-index="0"]')!, { clientX: 100, clientY: 18, button: 0 });
     fireEvent.pointerMove(document, { clientX: 150, clientY: 10 });
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -192,7 +167,7 @@ describe('Lane graph gestures', () => {
     // Values 0..120 padded 8% each way span 142.86 over the lane's 20 px, from 131.43 at the top.
     const onKeysChange = vi.fn();
     const peaked = sampled([{ t: 0, value: 0 }, { t: 400, value: 120 }, { t: 800, value: 40 }]);
-    render(<Lane {...laneBase} row={laneOf(peaked)} onKeysInput={() => {}} onKeysChange={onKeysChange} />);
+    render(<LaneUnderTest {...laneBase} row={laneOf(peaked)} onKeysInput={() => {}} onKeysChange={onKeysChange} />);
     fireEvent.pointerDown(graphKeys()[1]!, { clientX: 200, clientY: 1.6, button: 0 });
     for (const y of [1.2, 0.8, 0.4]) fireEvent.pointerMove(document, { clientX: 200, clientY: y });
     fireEvent.pointerUp(document, { clientX: 200, clientY: 0.4 });
@@ -201,48 +176,11 @@ describe('Lane graph gestures', () => {
 });
 
 
-describe('Timeline graph drags torn down by an unmount', () => {
+describe('Timeline graph drags whose graph goes away', () => {
   const flat = (): Track[] => ['x', 'y'].map((label) => (
     { kind: 'sampled', label, keys: [{ t: 0, value: 5 }, { t: 500, value: 5 }], onTick: () => {} }
   )) as Track[];
   const laneKeys = (row: number) => [...screen.getAllByTestId('timeline-lane-track')[row]!.querySelectorAll<SVGElement>('[data-keyframe-index]')];
-
-  it("brings back no track removed while its key was dragged", () => {
-    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
-    function Echo({ drop }: { drop: boolean }) {
-      const [tracks, setTracks] = useState(flat);
-      const shown = drop ? tracks.slice(0, 1) : tracks;
-      return (
-        <Timeline
-          duration={1000} playhead={0} onSeek={() => {}} mode="graph" tracks={shown} {...calls}
-          onInput={(next) => { setTracks(next); calls.onInput(next); }}
-        />
-      );
-    }
-    const { rerender } = renderWithIcons(<Echo drop={false} />);
-    fireEvent.pointerDown(laneKeys(1)[1]!, { clientX: 250, clientY: 10, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
-    expect(calls.onInput).toHaveBeenCalled();
-    calls.onInput.mockClear();
-    rerender(<Echo drop />);
-    fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
-    expect(calls.onInput).not.toHaveBeenCalled();
-    expect(calls.onCancel).not.toHaveBeenCalled();
-    expect(calls.onChange).not.toHaveBeenCalled();
-  });
-
-  it('sends nothing when the timeline unmounts mid-drag', () => {
-    const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
-    const { unmount } = renderWithIcons(
-      <Timeline duration={1000} playhead={0} onSeek={() => {}} mode="graph" tracks={flat()} {...calls} />,
-    );
-    fireEvent.pointerDown(laneKeys(0)[1]!, { clientX: 250, clientY: 10, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
-    calls.onInput.mockClear();
-    unmount();
-    expect(calls.onInput).not.toHaveBeenCalled();
-    expect(calls.onCancel).not.toHaveBeenCalled();
-  });
 
   it('puts the preview back when graph mode is switched off mid-drag', () => {
     const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };

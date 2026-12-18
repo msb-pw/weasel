@@ -226,6 +226,18 @@ describe('urlHashAdapter', () => {
     stop();
   });
 
+  it('leaves an anchor alone when the last record it remembers is deleted', async () => {
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.set('p:a', 1);
+    window.history.replaceState(null, '', '#section');
+    await urlHashAdapter.delete('p:a');
+    expect(window.location.hash).toBe('#section');
+    await urlHashAdapter.set('p:b', 2);
+    expect(await urlHashAdapter.list('')).toEqual([['p:b', 2]]);
+    await urlHashAdapter.delete('p:b');
+    expect(window.location.hash).toBe('');
+  });
+
   it('still reports a change made elsewhere when a write of its own lands before the hashchange', async () => {
     window.history.replaceState(null, '', '#');
     await urlHashAdapter.set('p:a', 1);

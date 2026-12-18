@@ -1,9 +1,10 @@
 /** `writeMermaidSequence` — a sequence page as a Mermaid `sequenceDiagram`. */
-import type { SeqParticipant, SeqStep, SequenceData } from '@weasel-js/diagram';
+import type { SeqNote, SeqParticipant, SeqStep, SequenceData } from '@weasel-js/diagram';
 import type { ExportResult, SequencePage } from '../../document';
-import { Warnings } from '@weasel-js/registry';
+import { lossReporter, Warnings } from '@weasel-js/registry';
 import { ACC_WORDS } from '../common/lines';
 import { mermaidIds } from '../common/text';
+import { SEQUENCE_COVERAGE } from './coverage';
 import { arrowOf, leadingColor, mermaidSeqText, typeOf } from './syntax';
 
 const SECTION_WORDS = { loop: null, alt: 'else', opt: null, par: 'and', critical: 'option', break: null, region: null } as const;
@@ -26,13 +27,26 @@ function namedIds(data: SequenceData): string[] {
   return [...ids];
 }
 
+/** What {@link SEQUENCE_COVERAGE} drops of each record, told to `warn`. The tables left out drop nothing. */
+const reporters = (warn: (message: string) => void) => ({
+  participant: lossReporter(SEQUENCE_COVERAGE.participant, warn),
+  message: lossReporter(SEQUENCE_COVERAGE.steps.message, warn),
+  fragment: lossReporter(SEQUENCE_COVERAGE.steps.fragment, warn),
+  boxColors: lossReporter(SEQUENCE_COVERAGE.boxColors, warn),
+  regionColors: lossReporter(SEQUENCE_COVERAGE.regionColors, warn),
+});
+
 class SequenceWriter {
   readonly lines: string[] = ['sequenceDiagram'];
   readonly warnings = new Warnings();
   readonly ids: Map<string, string>;
+  /** Each participant's place from the left, as the layout draws them. */
+  private readonly column: ReadonlyMap<string, number>;
+  private readonly report = reporters((m) => this.warnings.add(m));
 
   constructor(readonly data: SequenceData) {
     this.ids = mermaidIds(namedIds(data), { unicode: true, reserved: SEQUENCE_WORDS });
+    this.column = new Map(data.participants.map((p, i) => [p.id, i]));
   }
 
   id(id: string): string {
@@ -47,10 +61,10 @@ class SequenceWriter {
   declaration(p: SeqParticipant, create: boolean): string {
     let type = typeOf(p.outline);
     if (type === null) {
-      this.warnings.list('Outlines Mermaid has no participant type for, written as plain participants:', String(p.outline));
+      this.warnings.list('Outlines Mermaid has no participant type for, written as plain participants', typeof p.outline === 'string' ? p.outline : 'a path');
       type = 'participant';
     }
-    if (p.colors !== undefined || p.style !== undefined) this.warnings.add('Participants\' colors and roles were dropped.');
+    this.report.participant(p);
     const id = this.id(p.id);
     const head = type === 'participant' || type === 'actor' ? `${type} ${id}` : `participant ${id}@{ "type" : "${type}" }`;
     if (p.label !== undefined && p.label.trim() === '') this.warnings.add('Blank participant labels were dropped; those participants show their ids.');
@@ -80,7 +94,7 @@ class SequenceWriter {
       done.add(box.id);
       const members = new Set(box.members.filter((m) => boxOf.get(m) === box && kept(m)));
       if (members.size === 0) return;
-      if (box.colors !== undefined && Object.keys(box.colors).some((k) => k !== 'fill')) this.warnings.add('Box colors other than the fill were dropped.');
+      if (box.colors !== undefined) this.report.boxColors(box.colors);
       const label = box.label === undefined ? undefined : mermaidSeqText(box.label);
       const color = this.fill(box.colors?.fill) ?? (label !== undefined && leadingColor(label) !== undefined ? 'transparent' : undefined);
       this.out(1, ['box', color, label].filter((t) => t !== undefined).join(' '));
@@ -107,9 +121,19 @@ class SequenceWriter {
     return undefined;
   }
 
+  /** The participants a note names in Mermaid, which takes one beside it and two over it: the ones the note is drawn from, the
+   *  leftmost where it is beside several, and the first and last where it is over more than two. */
+  noteOver({ over, side }: SeqNote): readonly string[] {
+    if (over.length < 2 || (side === undefined && over.length === 2)) return over;
+    const drawn = over.filter((id) => this.column.has(id)).sort((a, b) => this.column.get(a)! - this.column.get(b)!);
+    const [first, last] = drawn.length > 0 ? [drawn[0]!, drawn.at(-1)!] : [over[0]!, over.at(-1)!];
+    return side !== undefined || first === last ? [first] : [first, last];
+  }
+
   steps(steps: readonly SeqStep[], depth: number): void {
     for (const s of steps) {
       if (s.kind === 'message') {
+        this.report.message(s);
         const { arrow, dropsBoth } = arrowOf(s);
         if (dropsBoth) this.warnings.add('A second head on a message whose head is not an arrow was dropped.');
         const mark = s.activate === 'to' ? '+' : s.deactivate === 'from' ? '-' : '';
@@ -124,17 +148,18 @@ class SequenceWriter {
           continue;
         }
         const place = s.side === 'left' ? 'left of' : s.side === 'right' ? 'right of' : 'over';
-        this.out(depth, `Note ${place} ${s.over.map((id) => this.id(id)).join(',')}: ${mermaidSeqText(s.text)}`);
+        this.out(depth, `Note ${place} ${this.noteOver(s).map((id) => this.id(id)).join(',')}: ${mermaidSeqText(s.text)}`);
       } else if (s.kind === 'create') {
         const p = this.data.participants.find((q) => q.id === s.participant) ?? { id: s.participant };
         this.out(depth, this.declaration(p, true));
       } else if (s.kind === 'fragment') {
         const label = (k: number) => (s.sections[k]?.label === undefined ? '' : ` ${mermaidSeqText(s.sections[k]!.label!)}`);
+        this.report.fragment(s);
         if (s.type === 'region') {
-          if (s.sections.some((sec) => sec.label !== undefined)) this.warnings.add('Labels on colored regions were dropped.');
+          if (s.colors !== undefined) this.report.regionColors(s.colors);
+          if (s.sections.some((sec) => sec.label !== undefined && sec.label !== '')) this.warnings.add('Labels on colored regions were dropped.');
           this.out(depth, `rect ${this.fill(s.colors?.fill) ?? 'transparent'}`);
         } else {
-          if (s.colors !== undefined) this.warnings.add('Colors on loops, alts, and other fragments were dropped.');
           this.out(depth, `${s.type}${label(0)}`);
         }
         s.sections.forEach((sec, k) => {

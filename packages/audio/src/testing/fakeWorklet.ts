@@ -1,4 +1,4 @@
-import type { FromProcessor, ToProcessor } from '../worklet/protocol';
+import type { FromProcessor, ToProcessor, VoiceProcessorOptions } from '../worklet/protocol';
 import type { FakeAudioContext } from './fakeAudioContext';
 import { node, type FakeNode } from './fakeNode';
 
@@ -7,6 +7,7 @@ import { node, type FakeNode } from './fakeNode';
 export interface FakeWorkletNode extends FakeNode {
   name: string;
   posted: ToProcessor[];
+  processorOptions: VoiceProcessorOptions | undefined;
   port: { postMessage(message: ToProcessor): void; onmessage: ((e: { data: FromProcessor }) => void) | null };
   /** Test hook: the processor reports voice `id` ended. */
   _ended(id: number): void;
@@ -36,9 +37,10 @@ export function installFakeWorklet(ctx: FakeAudioContext): FakeWorklet {
   class FakeAudioWorkletNode {
     // A constructor returning an object makes `new` yield it, so the node a
     // target's `connectedFrom` holds is the very one the code under test has.
-    constructor(_ctx: unknown, name: string) {
+    constructor(_ctx: unknown, name: string, options?: { processorOptions?: VoiceProcessorOptions }) {
       const n: FakeWorkletNode = node('worklet', {
         name,
+        processorOptions: options?.processorOptions,
         posted: [] as ToProcessor[],
         port: {
           postMessage: (m: ToProcessor) => { n.posted.push(m); },

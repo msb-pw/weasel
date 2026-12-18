@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { boundsOf, toShape, type WorldRect } from './frac';
 import { markStyleFrom } from './options';
 import { pastedMarksReviver } from './pasteMarks';
-import { seenValues } from './staleness';
+import { seenPosition } from './staleness';
 import { ANNOTATION_WEASEL_TOOLS, annotationToolInfo, annotationToolOptions } from './toolMap';
 import type { AnnotationData, AnnotationKind, AnnotationTarget, FracPoint } from './types';
 import { useLabToolOptionValues } from './useLabToolOptions';
@@ -81,12 +81,13 @@ function insertFactories(
       const info = annotationToolInfo(toolRef.current);
       const kind: AnnotationKind | undefined = info?.kind;
       if (!kind) return null;
-      const seen = seenValues(configRef.current, target.positionDependsOn ?? []);
+      const seen = seenPosition(target, configRef.current);
       const tool = toolRef.current ?? '';
       const style = markStyleFrom(tool, annotationToolOptions(tool), values);
       const geometry = insertedGeometry(extras as unknown as Record<string, unknown>);
-      if (!geometry) return { data: { target: id, kind, ...style, seen } satisfies AnnotationData };
-      const data: AnnotationData = { target: id, kind, shape: geometry.shape, ...style, seen };
+      if (!geometry)
+        return { data: { target: id, kind, ...style, ...seen } satisfies AnnotationData };
+      const data: AnnotationData = { target: id, kind, shape: geometry.shape, ...style, ...seen };
       return { data, pose: geometry.pose };
     };
   }

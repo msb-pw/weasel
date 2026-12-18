@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseSvg } from './parse';
 import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
 import { serializeSvg } from './serialize';
-import { pathFromD, registerMarker, type MarkerEntry, type PolygonPath } from '@weasel-js/core';
+import { markerKeyOf, pathFromD, type MarkerEntry, type MarkerRef, type PolygonPath } from '@weasel-js/core';
 
 const wrap = (body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">${body}</svg>`;
@@ -69,6 +69,9 @@ describe('marker parsing', () => {
   });
 });
 
+/** The key a stroke's marker reference names. */
+const keyOf = (ref: MarkerRef | undefined): string => markerKeyOf(ref!);
+
 /** A marker's geometry at `size`, as plain rounded numbers. */
 const coordsOf = (entry: MarkerEntry, size = 1): number[] => Array.from(
   (entry.path({ size, stroke: { paint: { color: '#000' } } }) as PolygonPath).coords,
@@ -89,7 +92,7 @@ describe('ingesting a marker the kit has no key for', () => {
   it('reads its geometry, anchor, paint and orientation into an entry', () => {
     const { nodes, warnings, markers } = parseSvg(lineWith('marker-end="url(#tri)"'));
     expect(warnings).toEqual([]);
-    const key = (nodes[0] as SvgPathNode).stroke?.markerEnd;
+    const key = keyOf((nodes[0] as SvgPathNode).stroke?.markerEnd);
     expect(key).toMatch(/^tri-/);
     expect(markers).toHaveLength(1);
     const entry = markers![0];
@@ -131,8 +134,8 @@ describe('ingesting a marker the kit has no key for', () => {
   it('turns an orient="auto" start marker around, since the kit reverses every start', () => {
     const { nodes, markers } = parseSvg(lineWith('marker-start="url(#tri)" marker-end="url(#tri)"'));
     const stroke = (nodes[0] as SvgPathNode).stroke!;
-    expect(stroke.markerStart).not.toBe(stroke.markerEnd);
-    const start = markers!.find((m) => m.id === stroke.markerStart)!;
+    expect(keyOf(stroke.markerStart)).not.toBe(keyOf(stroke.markerEnd));
+    const start = markers!.find((m) => m.id === keyOf(stroke.markerStart))!;
     expect(coordsOf(start)).toEqual([6, 3, 0, 0, 6, -3]);
   });
 
@@ -140,7 +143,7 @@ describe('ingesting a marker the kit has no key for', () => {
     const { nodes, markers } = parseSvg(lineWith(
       'marker-start="url(#tri)"', TRI.replace('orient="auto"', 'orient="auto-start-reverse"'),
     ));
-    const start = markers!.find((m) => m.id === (nodes[0] as SvgPathNode).stroke!.markerStart)!;
+    const start = markers!.find((m) => m.id === keyOf((nodes[0] as SvgPathNode).stroke!.markerStart))!;
     expect(coordsOf(start)).toEqual([-6, -3, 0, 0, -6, 3]);
   });
 
@@ -199,22 +202,17 @@ describe('ingesting a marker the kit has no key for', () => {
     const { nodes, markers } = parseSvg(wrap(
       `<defs>${TRI}</defs><text x="0" y="0" stroke="#000" marker-end="url(#tri)">A</text>`,
     ));
-    expect((nodes[0] as SvgTextNode).stroke?.markerEnd).toBe(markers![0].id);
+    expect(keyOf((nodes[0] as SvgTextNode).stroke?.markerEnd)).toBe(markers![0].id);
   });
 
-  it('round-trips through export under the same key, registered or not', () => {
+  it('round-trips through export under the same key, registering nothing', () => {
     const first = parseSvg(lineWith('marker-start="url(#tri)" marker-end="url(#tri)"'));
-    const disposers = first.markers!.map(registerMarker);
-    const out = serializeSvg(first.nodes);
-    for (const d of disposers) d();
-
-    // Read back in a session that never registered them.
-    const again = parseSvg(out);
+    const again = parseSvg(serializeSvg(first.nodes));
     expect(again.warnings).toEqual([]);
     const s1 = (first.nodes[0] as SvgPathNode).stroke!;
     const s2 = (again.nodes[0] as SvgPathNode).stroke!;
-    expect(s2.markerStart).toBe(s1.markerStart);
-    expect(s2.markerEnd).toBe(s1.markerEnd);
+    expect(s2.markerStart).toEqual(s1.markerStart);
+    expect(s2.markerEnd).toEqual(s1.markerEnd);
     for (const m of first.markers!) {
       const back = again.markers!.find((x) => x.id === m.id)!;
       expect(coordsOf(back)).toEqual(coordsOf(m));
@@ -231,10 +229,8 @@ describe('ingesting a marker the kit has no key for', () => {
     expect(parsed.warnings).toEqual([]);
     const group = parsed.nodes[0] as SvgGroupNode;
     const child = group.children[0] as SvgPathNode;
-    expect(group.stroke?.markerEnd).toBe(child.stroke?.markerEnd);
-    const disposers = parsed.markers!.map(registerMarker);
+    expect(group.stroke?.markerEnd).toEqual(child.stroke?.markerEnd);
     const out = serializeSvg(parsed.nodes);
-    for (const d of disposers) d();
     expect(out.slice(out.indexOf('</defs>'))).toMatch(/marker-end="url\(#[^)]+\)"/);
   });
 });
@@ -247,7 +243,7 @@ describe('a document marker sharing a kit key', () => {
     ));
     const end = (nodes[0] as SvgPathNode).stroke?.markerEnd;
     expect(end).toBeDefined();
-    expect(end).not.toBe('arrow');
+    expect(keyOf(end)).not.toBe('arrow');
   });
 
   it("reads this package's own export of a kit marker back as the kit marker", () => {

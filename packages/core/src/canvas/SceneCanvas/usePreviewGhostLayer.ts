@@ -3,37 +3,73 @@
  * poses on top of the committed scene by reusing the scene slot's `drawOne`.
  * Which ids are displaced (`previewIds`) and where (`previewPose`) comes from
  * the drawing view's preview sources on the draw envelope: that view's
- * in-flight handles.
+ * in-flight handles. The nodes a handle would add (`previewAdds`) are ghosts
+ * like any other, each in its place among the siblings ghosted with it.
  *
  * This replaces the per-tool `drawGhost` fold-in — a single SceneCanvas
  * concern instead of every consumer wiring it.
  */
-import { sceneShapesCtx } from '../sceneShapes';
-import { nodeShapesOf } from '../nodeShapeRegistry';
 import { useEffect, useMemo, useReducer } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { type DrawCommand, type GroupDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
-import { isCustomEntry, type LayersMap } from '../layerSlots';
-import type { Node, Scene } from 'core/scene/types';
-import { ownClipOf } from '../ownClip';
-import { wrapWithPoseRotation } from '../poseRotation';
-import type { Dispatcher } from '@weasel-js/routing';
-import { previewSourcesFrom, sceneLayerPaintedFrom } from '../drawEnvelope';
+import { sceneAncestors } from 'core/scene/inheritedPaint';
+import { nodeAsShown, withShownData } from 'core/scene/nodeAsShown';
+import { hiddenAtOrAbove } from 'core/scene/nodeGates';
+import type { Node, NodeId, Scene } from 'core/scene/types';
 import { flattenPreviews, resolvePreviews, type PreviewNode } from 'interactions/actions/resolvePreviews';
-import { createLayerPlaneLookup } from '../pickWalk';
-import { planeTransform } from '../planeClips';
-import { deriveParallaxView } from 'core/viewport/parallax';
-import type { PlaneMap } from 'core/viewport/parallax';
-import { mat3 } from '@weasel-js/geom';
-import { contentUnderCopies, copiesAbove } from '../copiesAbove';
-import { scenePaintedPoseOf } from '../derivedPath';
-import { inheritedPaintOf, inheritsPaint, sceneAncestors } from 'core/scene/inheritedPaint';
-import { withShownData } from 'core/scene/nodeAsShown';
-import { hiddenAtOrAbove, hidesSubtree } from 'core/scene/nodeGates';
-import { pixelScaleCtx } from '../pixelScale';
+import type { Dispatcher } from '@weasel-js/routing';
+import { copyLevels, type CopyLevel } from '../copiesAbove';
+import { previewSourcesFrom } from '../drawEnvelope';
+import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../ghostTree';
+import { isCustomEntry, type LayersMap } from '../layerSlots';
 
 const GHOST_ALPHA = 0.85;
+const NONE: readonly never[] = [];
+
+/** `entry` as a ghost, each node with the data the gesture previews it with. */
+function ghostOf<TData, TLayer extends string, TPose>(
+  entry: PreviewNode<TData, TLayer, TPose>,
+): GhostNode<Node<TData, TLayer, TPose>, TPose> {
+  return {
+    node: entry.data === entry.node.data ? entry.node : withShownData(entry.node, entry.data),
+    pose: entry.pose,
+    children: entry.children.length === 0 ? NONE : entry.children.map(ghostOf),
+  };
+}
+
+/** Roots drawn in one walk: those the same containers draw copies of, or those none does. */
+interface Batch<TNode, TPose> { levels: readonly CopyLevel[]; roots: GhostNode<TNode, TPose>[] }
+
+/** `roots` in batches. A root under a hidden container still in the scene is left out, as the scene leaves it out. */
+function batchesOf<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  roots: readonly PreviewNode<TData, TLayer, TPose>[],
+  poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
+): Batch<Node<TData, TLayer, TPose>, TPose>[] {
+  type B = Batch<Node<TData, TLayer, TPose>, TPose>;
+  const loose: B = { levels: NONE, roots: [] };
+  /** Per container, the batch what is under it goes in, or null where it is hidden. */
+  let sites: Map<NodeId, B | null> | undefined;
+  for (const root of roots) {
+    const parent = root.node.parent ?? null;
+    let batch: B | null | undefined = loose;
+    if (parent !== null) {
+      batch = (sites ??= new Map()).get(parent);
+      if (batch === undefined) {
+        const levels = hiddenAtOrAbove(scene, parent) ? null : copyLevels(scene, parent, poseOf);
+        const nearest = levels?.at(-1)?.container;
+        batch = levels === null ? null : nearest === undefined ? loose : sites.get(nearest) ?? { levels, roots: [] };
+        sites.set(parent, batch);
+        if (nearest !== undefined) sites.set(nearest, batch);
+      }
+    }
+    batch?.roots.push(ghostOf(root));
+  }
+  const batches = loose.roots.length > 0 ? [loose] : [];
+  if (sites !== undefined) for (const batch of new Set(sites.values())) if (batch !== null && batch !== loose) batches.push(batch);
+  return batches;
+}
 
 /** The layer painting an ongoing action's preview ghosts, repainted on every dispatcher pump. */
 export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: {
@@ -69,7 +105,6 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
     draw: (data, view, dims) => {
       const slot = sceneSlotRef.current;
       if (!slot || isCustomEntry(slot) || !slot.drawOne) return [];
-      const drawOne = slot.drawOne;
       // Whose gesture this frame is showing belongs to the view being drawn,
       // not to the surface that built the layer.
       const sources = previewSourcesFrom(data);
@@ -77,70 +112,25 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
       const roots = resolvePreviews(sources, sc);
       if (roots.length === 0) return [];
 
-      // A node on a parallax layer ghosts where its plane draws it: through
-      // the plane's view, inside a group carrying it into its parent's world.
-      const planeOf = createLayerPlaneLookup(sc.layers, view);
-      const mapOf = (layer: string): PlaneMap | null => planeOf?.(layer) ?? null;
-      const paints = sceneLayerPaintedFrom(data, sc.layers);
-      const viewOf = (layer: string) => {
-        const parallax = planeOf ? sc.layers.find((l) => l.id === layer)?.parallax : undefined;
-        return parallax ? deriveParallaxView(view, parallax) : view;
-      };
-
-      // Mirrors buildSceneTree's structure and gates, but drawn from the previewed
-      // pose and data, so children are clipped to the shape the node is taking and
-      // inherit the paint it is taking. `above` is its containers, innermost first.
-      const drawEntry = (
-        entry: PreviewNode<TData, TLayer, TPose>,
-        parentPlane: PlaneMap | null,
-        above: () => Iterable<{ kind?: string; data?: unknown }>,
-      ): DrawCommand[] => {
-        if (hidesSubtree(entry.node)) return [];
-        const effNode = entry.data === entry.node.data ? entry.node : withShownData(entry.node, entry.data);
-        const plane = mapOf(entry.node.layer);
-        const v = viewOf(entry.node.layer);
-        const scaled = pixelScaleCtx(v, dims.dpr);
-        const ctx = sceneShapesCtx(sc, inheritsPaint(effNode) ? { ...scaled, inherited: inheritedPaintOf(effNode, above()) } : scaled);
-        const painted = paints(entry.node.layer);
-        const drawn = painted && slot.drawnPose ? slot.drawnPose(effNode, entry.pose) : entry.pose;
-        const self = painted ? drawOne(effNode, drawn, v, ctx) : [];
-        const kids: DrawCommand[] = [];
-        for (const child of entry.children) {
-          for (const cmd of drawEntry(child, plane, () => [effNode, ...above()])) kids.push(cmd);
-        }
-        // The node's clip is its children's, not its own paint's, and a copy it draws encloses that clip.
-        const clip = kids.length > 0
-          ? ownClipOf(effNode, entry.pose, () => slot.derivedPathOf?.(effNode, entry.pose), nodeShapesOf(sc), scaled.scale) : null;
-        const content = clip ? [{ kind: 'group', clip, children: kids } as GroupDrawCommand] : kids;
-        const children: DrawCommand[] = [
-          ...wrapWithPoseRotation(self, drawn as unknown),
-          ...content,
-          ...(kids.length > 0 ? contentUnderCopies(effNode.copiesFromPose?.(entry.pose, effNode) ?? [], content) : []),
-        ];
-        const transform = planeTransform(plane, parentPlane);
-        return [transform ? { kind: 'group', transform, children } : { kind: 'group', children }];
-      };
-
-      // Opaque is honored at subtree-root granularity, as it always was: a
-      // sibling reflowing into place brings its own contents with it.
-      const ghosted: DrawCommand[] = [];
-      const settled: DrawCommand[] = [];
-      // A node an ancestor draws copies of is ghosted in each copy too, or
-      // the copies vanish for the length of the gesture.
-      const paintedPose = scenePaintedPoseOf(sc);
       // A root's containers are read as previewed too, where one is.
-      const previewed = new Map(flattenPreviews(roots).map((e) => [e.id as string, e.data]));
-      const asPreviewed = (n: Node<TData, TLayer, TPose>) => (previewed.has(n.id) ? { kind: n.kind, data: previewed.get(n.id) } : n);
-      for (const root of roots) {
-        // As the scene paints it: nothing under a hidden container still in the scene.
-        if (hiddenAtOrAbove(sc, root.node.parent ?? null)) continue;
-        const sink = root.opaque ? settled : ghosted;
-        const cmds = drawEntry(root, null, () => [...sceneAncestors((id: never) => sc.get(id), root.node)].map(asPreviewed));
-        for (const cmd of cmds) sink.push(cmd);
-        for (const m of copiesAbove(sc, root.node.id, paintedPose)) {
-          sink.push({ kind: 'group', transform: mat3.fromAffine(m), children: cmds });
+      let previewed: Map<string, TData> | undefined;
+      const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, function* (root) {
+        previewed ??= new Map(flattenPreviews(roots).map((e) => [e.id as string, e.data]));
+        for (const n of sceneAncestors((id: never) => sc.get(id), root)) {
+          yield previewed.has(n.id) ? { kind: n.kind, data: previewed.get(n.id) } : nodeAsShown(sc.overrides, n);
         }
-      }
+      });
+      // Opaque is honored at subtree-root granularity: a sibling reflowing into
+      // place brings its own contents with it.
+      const poseOf = slotDrawnPoseOf(sc, slot);
+      const draw = (of: typeof roots): DrawCommand[] => {
+        const out: DrawCommand[] = [];
+        for (const b of batchesOf(sc, of, poseOf)) out.push(...underCopiesAbove(ghostCommands(b.roots, slot, ctx), b.levels, ctx));
+        return out;
+      };
+      const anySettled = roots.some((r) => r.opaque);
+      const ghosted = draw(anySettled ? roots.filter((r) => !r.opaque) : roots);
+      const settled = anySettled ? draw(roots.filter((r) => r.opaque)) : [];
       if (ghosted.length === 0 && settled.length === 0) return [];
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       const out: DrawCommand[] = [];

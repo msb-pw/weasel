@@ -29,7 +29,7 @@ function rig(tiles: number, more: TileOptions = {}) {
 }
 
 type Quad = Extract<DrawCommand, { kind: 'tile' }>;
-const quads = (out: DrawCommand[]) => out.filter((c): c is Quad => c.kind === 'tile');
+const quads = (out: readonly DrawCommand[]): Quad[] => out.flatMap((c) => (c.kind === 'tile' ? [c] : c.kind === 'group' ? quads(c.children) : []));
 const clipOf = (out: DrawCommand[]): Path | undefined => out.flatMap((c) => (c.kind === 'group' && c.clip ? [c.clip as Path] : []))[0];
 
 /** Level -1 held over the whole view, then one frame at level 0 baking a single spot: that spot's own quad. */
@@ -74,15 +74,20 @@ describe('an edit drawn live through its stale tiles', () => {
     expect(quads(out).some((q) => q.x === s.x && q.y === s.y && q.source?.width === 64)).toBe(true);
   });
 
-  it('leaves out a finer tile fading in over the edited stand-in, drawing live over its spot instead', () => {
-    const r = rig(1, { fadeMs: 1000 });
-    const s = halfBaked(r);
-    const [cx, cy] = across(s);
-    r.damage([cx - 2, cy - 2, cx + 2, cy + 2]);
-    const out = r.frame({ x: 0, y: 0, scale: { x: 1, y: 1 } });
-    const clip = clipOf(out);
-    expect(clip).toBeDefined();
-    expect(pathContainsPoint(clip!, s.x + 32, s.y + 32)).toBe(true);
-    expect(quads(out).some((q) => q.x === s.x && q.y === s.y)).toBe(false);
+  it('leaves both levels of a crossfade out of an edited spot, drawing live over it instead', () => {
+    const r = rig(1000, { fadeMs: 1000 });
+    const at = (s: number) => ({ x: 0, y: 0, scale: { x: s, y: s } });
+    for (let f = 0; f < 5; f++) {
+      r.frame(at(0.5));
+      r.tick(10_000);
+    }
+    r.frame(at(1));
+    r.tick(500);
+    const over = (out: DrawCommand[]) => quads(out).filter((q) => q.x <= 96 && q.x + q.width > 96 && q.y <= 96 && q.y + q.height > 96);
+    expect(over(r.frame(at(1)))).toHaveLength(2);
+    r.damage([94, 94, 98, 98]);
+    const out = r.frame(at(1));
+    expect(over(out)).toHaveLength(0);
+    expect(pathContainsPoint(clipOf(out)!, 96, 96)).toBe(true);
   });
 });

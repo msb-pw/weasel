@@ -132,6 +132,7 @@ export {
   type PrefString,
   type PrefStringControl,
 } from './schema';
+export { resolveOrder } from './order';
 export type { PresetDescription } from './presets';
 export type {
   PrefAtPath, PrefDottedHead, PrefFieldsOf, PrefFlatFieldsOf, PrefGroupAt, PrefGroupPath, PrefHeldValueOf, PrefKeyNamed,

@@ -9,23 +9,25 @@ import { KeyframeLayer } from '../CurveEditor/KeyframeLayer';
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
+import { markPlacesOf, markTimeText, ROUNDING_MS, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
+import { fromRuler, keyBounds, keyTimeAt, toRuler, type RulerMap } from './rulerMap';
 import { useLaneGraphEdits } from './useLaneGraphEdits';
+import type { LaneEdits } from './useTrackEdits';
 
 /** Keeps the extreme keys inside the lane: at the very edge a key centers on
  *  the lane's border and hangs half into its neighbor. As a percentage of
  *  the lane's height, applied top and bottom. */
 const V_INSET_PCT = 8;
 
-/** One arrow-key step, in ms; shift multiplies by ten. */
-const KEY_STEP = { x: 10 };
+/** One arrow-key step along the ruler, in ms; shift multiplies by ten. */
+const KEY_STEP_MS = 10;
 
 export interface LaneGraphProps {
   keys: readonly Keyframe<number>[];
   label: string;
   window: TimeWindow;
-  /** Ruler time of this track's zero. */
-  offset: number;
+  /** Where this track's own times sit on the ruler. */
+  map: RulerMap;
   /** The ruler time no key moves past. Default `Infinity`. */
   limit?: number;
   /** The ruler times the timelines around this track play it between: a key outside them is drawn past, as in the
@@ -37,19 +39,13 @@ export interface LaneGraphProps {
   selectedSegment: number | null;
   onSelect: (keyIndex: number) => void;
   onSelectSegment?: (keyIndex: number) => void;
-  /** Live during a key drag, with the dragged key's index in `keys`; with none, the drag's preview is put back. */
-  onKeysInput?: (keys: readonly Keyframe<number>[], keyIndex?: number) => void;
-  /** Once per edit: a drag's end, a handle's release, a key press. `keyIndex` is the selected key's index in `keys`. */
-  onKeysChange: (keys: readonly Keyframe<number>[], keyIndex: number | null) => void;
-  /** A moved handle drag, or a key drag that sent a preview, was canceled, after that preview was put back. */
-  onCancel?: () => void;
+  laneEdits: LaneEdits;
+  /** An edit made here changed the track. */
+  onLanded: () => void;
   /** False: keys and segments still select, and nothing drags or steps. Default true. */
   edits?: boolean;
   /** Carried by every key, segment, and handle. Default: in the tab order, nothing held. */
   mark?: MarkHold;
-  /** Asked as a drag is canceled: false puts back no preview and reports no cancel, for a lane unmounting with a
-   *  track the consumer may have removed. Default: always true. */
-  putsBack?: () => boolean;
 }
 
 /** The value range a lane plots: its keys' extent, padded so no key sits on
@@ -65,35 +61,42 @@ function valueRange(keys: readonly Keyframe<number>[]): [number, number] {
 }
 
 /** A refused arrow step never reaches the layer, which would move the selection and focus to the key's new index. */
-function refuseSteps(e: ReactKeyboardEvent<HTMLDivElement>): void {
-  if (!arrowMove(e.key, e.shiftKey)) return;
-  if ((e.target as Element).closest?.('[data-keyframe-index], [data-handle-index]')) e.stopPropagation();
+function refuseStep(e: ReactKeyboardEvent<HTMLDivElement>, dragging: boolean): void {
+  if (!arrowMove(e.key, e.shiftKey) || !(e.target as Element).closest?.('[data-keyframe-index], [data-handle-index]')) return;
+  e.stopPropagation();
+  // A read-only lane leaves the key to the page, to scroll by.
+  if (dragging) e.preventDefault();
 }
 
+const ALWAYS: TimeWindow = { from: -Infinity, to: Infinity };
+
 /** The keyframe layer's configuration, each part kept by value so the layer is rebuilt only when one changes. */
-function useLayerConfig(props: LaneGraphProps) {
-  const { keys, window: win, offset, limit = Infinity, played, snapTimes, mark } = props;
+function useLayerConfig(props: LaneGraphProps, { origin, scale }: RulerMap) {
+  const { keys, window: win, limit = Infinity, played, snapTimes, mark } = props;
+  const map = useMemo(() => ({ origin, scale }), [origin, scale]);
   // The layer works in track time; the snap candidates are ruler times. One on a key here is that key's own time,
-  // which `t - offset` can miss by a rounding error. The layer attracts before it clamps, so a stop the key cannot
-  // reach would pull it onto the clamp's edge.
-  const snapX = useMemo(() => snapTimes
-    .filter((t) => t >= offset && t <= Math.max(offset, limit))
-    .map((t) => keys.find((k) => k.t + offset === t)?.t ?? t - offset), [snapTimes, offset, limit, keys]);
-  const xClamp = useMemo(() => [0, Math.max(0, limit - offset)] as const, [limit, offset]);
-  const playedFrom = played ? played.from - offset : -Infinity;
-  const playedTo = played ? played.to - offset : Infinity;
-  const playedX = useMemo(() => [playedFrom, playedTo] as const, [playedFrom, playedTo]);
+  // which mapping the stop back can miss by a rounding error.
+  const times = useMemo(() => keys.map((k) => k.t), [keys]);
+  const snapX = useMemo(() => snapTimes.map((t) => keyTimeAt(map, times, t)), [snapTimes, map, times]);
+  const [least, most] = keyBounds(map, times, limit);
+  const xClamp = useMemo(() => [least, most] as const, [least, most]);
+  const step = useMemo(() => ({ x: KEY_STEP_MS / Math.abs(scale) }), [scale]);
+  const { from: playedFrom, to: playedTo } = played ?? ALWAYS;
+  const playedX = useMemo(() => {
+    const ends = [fromRuler(map, playedFrom - ROUNDING_MS), fromRuler(map, playedTo + ROUNDING_MS)] as const;
+    return scale < 0 ? [ends[1], ends[0]] as const : ends;
+  }, [playedFrom, playedTo, map, scale]);
   // Marks are named by the ruler time they sit at.
   const locale = useFieldLocale();
   const places = markPlacesOf(win);
-  const formatX = useMemo(() => (x: number) => markTimeText(x + offset, locale, places), [offset, locale, places]);
+  const formatX = useMemo(() => (x: number) => markTimeText(toRuler(map, x), locale, places), [map, locale, places]);
   // By value: a lane builds its hold afresh each render, and a new one rebuilds the layer.
   const { tabIndex = 0, 'aria-disabled': disabled, 'aria-readonly': readOnly, 'aria-describedby': describedBy } = mark ?? {};
   const markHold = useMemo<MarkHold>(
     () => ({ tabIndex, 'aria-disabled': disabled, 'aria-readonly': readOnly, 'aria-describedby': describedBy }),
     [tabIndex, disabled, readOnly, describedBy],
   );
-  return { snapX, xClamp, played: playedX, formatX, markHold };
+  return { snapX, xClamp, step, played: playedX, formatX, markHold };
 }
 
 /** A click with no press behind it, as assistive technology sends to activate a button, selects the key or segment. */
@@ -107,13 +110,14 @@ function activate(target: Element, onSelect: (keyIndex: number) => void, onSelec
 /** A numeric lane's graph: one keyframe layer on a curve editor, sized to the
  *  lane and windowed to the ruler. */
 export function LaneGraph(props: LaneGraphProps): ReactElement {
-  const { label, window: win, offset, onSelect, onSelectSegment, edits = true } = props;
+  const { label, window: win, onSelect, onSelectSegment, laneEdits, edits = true } = props;
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const size = useElementSize(hostRef);
-  const layer = useLayerConfig(props);
-  const { state, host, onLayerChange, onLayerCancel, onLayerCommit } = useLaneGraphEdits(props);
+  const { state, map, host, onLayerChange, onLayerCancel, onLayerCommit } = useLaneGraphEdits(props);
+  const layer = useLayerConfig(props, map);
 
+  const times = state.keys.map((k) => k.t);
   const [yLo, yHi] = valueRange(state.keys);
   // The plot draws outside value labels only off its physical left, where an RTL lane meets the scrollport, not the
   // label column; there they go inside.
@@ -127,7 +131,7 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
       ref={hostRef}
       className={s.graphHost}
       {...host}
-      onKeyDownCapture={edits ? undefined : refuseSteps}
+      onKeyDownCapture={(e) => { if (!edits || laneEdits.active) refuseStep(e, laneEdits.active); }}
       onClick={(e) => { if (e.detail === 0) activate(e.target as Element, onSelect, onSelectSegment); }}
     >
       {size.width > 0 && size.height > 0 ? (
@@ -136,12 +140,12 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
           aria-label={`${label} graph`}
           width={size.width}
           height={size.height}
-          xRange={[win.from - offset, win.to - offset]}
+          xRange={[keyTimeAt(map, times, win.from), keyTimeAt(map, times, win.to)]}
           yRange={[yLo, yHi]}
           grid={false}
           axes={false}
           // The ruler's ticks, carried into track time.
-          xTicks={{ values: ticks.map((t) => t - offset), labels: false }}
+          xTicks={{ values: ticks.map((t) => fromRuler(map, t)), labels: false }}
           // Clears a key at the track's start edge, which hangs into the gutter.
           yTicks={{ labels: valueLabels, gap: 10 }}
           history={false}
@@ -152,7 +156,8 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
             id="keys"
             label={label}
             {...layer}
-            step={KEY_STEP}
+            // The label column is beside the plot.
+            clip
             state={state}
             onInput={onLayerChange}
             onChange={onLayerCommit}

@@ -1,3 +1,4 @@
+import { ownMatches } from '@weasel-js/gestures';
 import { gridLayout, rovingGridTarget, rovingKey, wholeColumns, type LastRow } from '@weasel-js/ui-input';
 import {
   useCallback,
@@ -8,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
 } from 'react';
+import { activeNear } from './focusNear';
 import { isRendered } from './isRendered';
 
 /** Which arrow keys walk the items. `'both'` answers to all four, the way a
@@ -214,9 +216,7 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
 
   const itemsOf = useCallback((root: HTMLElement | null): HTMLElement[] => {
     if (!root) return [];
-    return Array.from(root.querySelectorAll<HTMLElement>(itemSelector)).filter(
-      (el) => el.parentElement?.closest(`[${ROOT_ATTR}]`) === root,
-    );
+    return ownMatches(root, itemSelector, `[${ROOT_ATTR}]`);
   }, [itemSelector]);
   const items = useCallback((): HTMLElement[] => itemsOf(rootRef.current), [itemsOf]);
   // The container last placed in, so letting go of the ref gives its items their own tab order back.
@@ -244,7 +244,7 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
   );
 
   const focusedItem = useCallback((): HTMLElement | null => {
-    const active = document.activeElement as HTMLElement | null;
+    const active = activeNear(rootRef.current) as HTMLElement | null;
     return active && items().includes(active) ? active : null;
   }, [items]);
 

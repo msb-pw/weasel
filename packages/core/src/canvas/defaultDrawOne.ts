@@ -14,6 +14,7 @@ import { findNodeShape, findShapeBounds, type NodePaintCtx } from './NodeShape';
 import type { NodeShapes } from './nodeShapeRegistry';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { overChildren } from './overChildren';
+import { overlaidLabelOf } from './overlaidLabel';
 import { INHERIT } from '@weasel-js/paint';
 import { boundsOfPath, poseFrameOf } from '@weasel-js/geom';
 import { isPathLike } from 'core/geometry/autoPoseDescriptor';
@@ -44,9 +45,10 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
   const rung = ctx?.rung;
   if (rung !== undefined && rung !== 'full') {
     if (rung === 'box') return paintLodBox(node, pose, ctx?.inherited);
-    const own = painter?.ladder?.rungs.find((r) => r.id === rung);
+    // A group paints itself, but its ladder is the one its own kind's painter declares.
+    const own = (painter ?? findNodeShape(node, ctx?.shapes))?.ladder?.rungs.find((r) => r.id === rung);
     if (rung === 'none') return [];
-    if (own?.paint) return own.paint(node, pose, paintCtx);
+    if (own?.paint) return own.paint(node, pose, paintCtx) as DrawCommand[];
   }
   const primary = painter ? painter.paint(node, pose, paintCtx) : node.kind === 'group' ? paintGroupBox(node, pose) : [];
 
@@ -77,12 +79,6 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
  *  `fill`, `stroke`, `path` or `shape` are its children's. */
 function painterOf(node: Node<unknown, string, unknown>, shapes: NodeShapes | undefined) {
   return node.kind === 'group' ? undefined : findNodeShape(node, shapes);
-}
-
-/** The `data.label` the kit lays over a node a painter does not label, or none for a text node. */
-function overlaidLabelOf(node: Node<unknown, string, unknown>): string | undefined {
-  const data = node.data as { label?: string; text?: string } | null;
-  return data?.label && data.text == null ? data.label : undefined;
 }
 
 /** Where a label's box starts: the pose's own `x`/`y`, or a `Path` pose's bounds' corner.

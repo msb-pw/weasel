@@ -13,6 +13,7 @@ import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
 import { storedFramedOf } from './framedPath';
 import type { FadeWalk } from './draftFades';
 import { nodeMarksOf } from './sceneMetaNode';
+import { fieldsOf } from './sceneMetaFields';
 import { sceneMetaOf } from './sceneMeta';
 import { sceneLeafData } from './draftSceneMeta';
 import type { SvgLeafNode, SvgNodesToKitDraftsOptions, SvgSceneDraft } from './unpack';
@@ -36,7 +37,7 @@ export function leafPusher<TData>(
       ...(source.id !== undefined ? { source: source.id } : {}), ...(fade ? { fade } : {}),
       ...(source.animatedFrom ? { animatedFrom: source.animatedFrom } : {}),
       ...(source.kind === 'path' && source.unbaked ? { unbaked: source.unbaked } : {}),
-      ...(nodeMarksOf(attrs).locked ? { locked: true } : {}),
+      ...(nodeMarksOf(attrs).locked ? { locked: true } : {}), ...fieldsOf(attrs),
     });
     return pose;
   };
@@ -59,6 +60,7 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
       text: n.text,
       ...(n.style ? { style: n.style } : {}),
       ...(n.verticalAlign ? { verticalAlign: n.verticalAlign } : {}),
+      ...(n.fit ? { fit: n.fit } : {}),
       ...(n.runs ? { runs: n.runs.map((r) => fadeRun(runInBoxFrame(r, box), k)) } : {}),
       // `null` is the document saying `fill="none"`.
       ...(takes.fill ? { fill: INHERIT } : { fill: fill && mapFillPaint(fill, (p) => fadeFill(fillInBoxFrame(p, box), k)) }),

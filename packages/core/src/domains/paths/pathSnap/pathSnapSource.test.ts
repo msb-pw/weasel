@@ -3,6 +3,7 @@ import { pathFromD } from '@weasel-js/geom';
 import { asNodeId, type Scene } from 'core/scene/types';
 import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
+import { createSnapReach2d } from 'domains/snap/reach';
 import { createSession2d } from 'domains/snap/session2d';
 import type { SnapCollect, SnapSource } from 'domains/snap/types';
 import { ownGeometryAt, pathSnapSource, type PathSnapSourceOptions } from './pathSnapSource';
@@ -23,10 +24,11 @@ function sceneOf(paths: Record<string, string>) {
 
 function run(
   scene: Scene<unknown, string, unknown>, opts: PathSnapSourceOptions, req: Partial<SnapBegin>,
-  at: { x: number; y: number }, env: { reach?: number; scale?: number } = {},
+  at: { x: number; y: number }, env: { reach?: number; scale?: number | { x: number; y: number } } = {},
 ) {
   const press = at;
-  const scale = { x: env.scale ?? 1, y: env.scale ?? 1 };
+  const k = env.scale ?? 1;
+  const scale = typeof k === 'number' ? { x: k, y: k } : k;
   const full: SnapBegin = { gesture: 'point', press, ...req };
   const store = createSnapOutcomeStore();
   const s = createSession2d({
@@ -49,6 +51,14 @@ describe('pathSnapSource', () => {
     expect(out.point).toEqual({ x: expect.closeTo(50, 9), y: expect.closeTo(50, 9) });
     expect(out.held).toBe(true);
     expect(out.marks).toContainEqual({ kind: 'point', at: { x: 50, y: 50 }, glyph: 'intersection', label: 'intersection' });
+  });
+
+  it('offers the nearest point of a stroke where the view scales an axis apart and an anchor is out of reach on it', () => {
+    // The anchor at the origin is 24 px away across and the stroke 3 px below.
+    const out = run(sceneOf({ a: 'M0 0 L100 0' }), {}, {}, { x: 6, y: 3 }, { scale: { x: 4, y: 1 } });
+    expect(out.held).toBe(true);
+    expect(out.point.x).toBeCloseTo(6, 9);
+    expect(out.point.y).toBeCloseTo(0, 9);
   });
 
   it('measures reach in screen pixels, and takes its own reach', () => {
@@ -136,7 +146,7 @@ describe('pathSnapSource', () => {
       const src: SnapSource = pathSnapSource({ kinds: { nearest: false, anchor: false, intersection: false } });
       const base: SnapCollect = {
         gesture: 'point', probes: [{ id: 'pointer', at: { x: 50, y: 51 }, role: 'pointer' }],
-        delta0: { x: 0, y: 0 }, exclude: [], reachWorld: (px) => px, reachPx: 8, scene: cross, ...extra,
+        delta0: { x: 0, y: 0 }, exclude: [], ...createSnapReach2d(8), scene: cross, ...extra,
       };
       return [...src.collect(base)];
     };

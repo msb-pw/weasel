@@ -8,6 +8,9 @@ import {
 } from '@weasel-js/diagram';
 import type { GraphPage } from '../document';
 import { laidOutPage, needsLayout } from '../pageLayout';
+import { pageLosses } from '../graphWrite';
+import { rowText } from '../rowLines';
+import { DRAW_COVERAGE } from './coverage';
 import { DIRECTION_ATTR } from './cells';
 import type { Warn } from './readStyle';
 import { writeEdge } from './writeEdge';
@@ -79,7 +82,10 @@ function vertices(data: DiagramData, theme: DiagramTheme, headerOf: (id: string)
       out.push({ id: lane.id, value: regionLabel(lane), style: regionStyle({ ...lane, role: 'lane' }, headerOf(lane.id), theme, i) });
     });
   }
-  for (const g of data.clusters ?? []) out.push({ id: g.id, value: regionLabel(g), style: GROUP_STYLE, group: true });
+  for (const g of data.clusters ?? []) {
+    const value = [g.label, ...(g.rows ?? []).map(rowText)].filter((l) => l !== undefined).join('\n');
+    out.push({ id: g.id, value, style: GROUP_STYLE, group: true });
+  }
   for (const n of data.nodes) out.push({ id: n.id, value: nodeLines(n, warn).join('\n'), style: nodeStyle(n, theme, warn) });
   return out;
 }
@@ -91,6 +97,7 @@ function vertices(data: DiagramData, theme: DiagramTheme, headerOf: (id: string)
  * anything else the size `diagramScene` gives it with estimated text.
  */
 export function writePage(page: GraphPage, index: number, theme: DiagramTheme, warn: Warn): string {
+  pageLosses(page, theme, DRAW_COVERAGE, warn);
   const laid = needsLayout(page) ? laidOutPage(page, { theme }) : page;
   const { data } = laid;
   // In world: the tree below makes each box relative to the cell holding it. Only the boxes are read, and the edges

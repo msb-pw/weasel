@@ -405,7 +405,7 @@ Written up: [What a container does for its children](reference/03-the-scene/08-w
 - **Clipping.** Only when declared: `clipFromPose`, or `clip: 'outline'` (the painter's silhouette); `setClip`,
   `CLIP_NOTHING`, `ownClipOf`, `clipOutline`.
 - **Copies.** `copiesFromPose` draws children again under transforms; symmetry is built on it (§6.13);
-  `copiesWithin`, and the bounds copies carry (`sceneContentBounds`, `carriedBounds`).
+  `copiesWithin`, and the bounds copies carry (`sceneContentBounds`, `contentBoxes`, `carriedBounds`).
 - **Units.** `units` (a `UnitScope`, `setUnits`) sets the units children are shown, typed, and snapped in;
   poses stay in the root's base units. `drawnAt` and true lengths; `sceneUnitScopes`, `sceneMagnification`,
   and the undeclared-magnification check (`undeclaredMagnifications`).
@@ -746,7 +746,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
   walk adds rotation and alpha. Its `NodePaintCtx` carries `pixelScale`, `scale`, `shapes`, `rung`, derived
   paths, inherited paint, and `PaintOverrides`.
 - **The default painter.** `defaultDrawOne`: shapes, paths, images, derived paths (`kit:derived`), path poses
-  (`kit:path-pose`), a group's own box (`GroupBoxData`), the `data.label` overlay, the `'box'` and `'none'`
+  (`kit:path-pose`), a group's own box (`GroupBoxData`, `paintsGroupBox`), the `data.label` overlay, the `'box'` and `'none'`
   rungs, and the rect fallback; `defaultPaintBounds`.
 - **Node shapes.** A registry of painters claimed by predicate and priority (`registerNodeShape` with
   `priority` and `replace`, `nodeShapesOf(scene)`, `createNodeShapes`, `defaultNodeShapes`, a preset's
@@ -754,7 +754,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
     - An entry (`NodeShapeEntry`): `paint`, `ink` (filled, outset, inset), the silhouette, `bounds` and
       `drawnBounds`, `outline`, `effectItems`, a `ladder` of rungs (its `sizeOf` is the size for level of
       detail), and the cache keys (`contentKeys`, `geometryGeneration`, `silhouetteKey`).
-    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeBounds`,
+    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeOverflow`, `findShapeBounds`,
       `findShapeDrawnBounds`, `shapeCoversPoint`.
     - Helpers for writing one: `nodeMemo` and `PAINT_SLOT`, `paintsPose`, `inkReach`, `strokedBounds`.
     - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies
@@ -939,7 +939,7 @@ Written up: [Recognizing and matching](reference/05-input/02-recognizing-and-mat
 - **Long-press feedback.** `createLongPressStore`, `pressRingAt`, `pressRingWaitAt`.
 - **Pointer sessions.** `openPointerSession`: capture, which events belong to the pointer, yielding to a session
   inside a surface, lost releases, and teardown under a drag; `swallowNextClick`.
-- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`.
+- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`; `useHeldModifiers`.
 - **Leaving controls alone.** `isEditableTarget`, `focusedControlOwnsKey`, `isInControlWithin`,
   `activatesFocusedControl`, `textOwnsChord`.
 - **Reading drops and pastes.** `itemsFromDataTransfer`, `itemsFromClipboardData`, `itemsFromFiles`.
@@ -1043,7 +1043,7 @@ Written up: [Ongoing actions](reference/05-input/07-ongoing-actions.md).
 - **The handle.** `start(ctx)` returns an `OngoingHandle`; the dispatcher pumps `onMove` (and `onWheel`) and
   closes it once with `onEnd(ctx, 'commit' | 'cancel')`; `autoPan`, `cursor()`, `subscribe`, `replay`,
   `params()`; the invoker's `dragThresholdPx`.
-- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewHidesSource`, `previewOpaqueIds`: the
+- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewAdds`, `previewHidesSource`, `previewOpaqueIds`: the
   ghost layer, and `publishPreviews` into overrides so everything that derives from a dragged node follows
   it (`GesturePreviewSource`, `resolvePreviews`); `holdPreview`.
 - **Overlays.** `overlay()`: chrome that displaces nothing (`OngoingOverlay`: marquee, lasso, polyline,
@@ -1248,8 +1248,8 @@ Written up: [Picking](reference/05-input/16-picking.md).
   from the binding's `params.mode`. `hitTestRect`, `hitTestLassoPolygon`, `regionPickOptions`.
 - **Routing traits.** `createNodeRouting` and `NodeRoutingEntry`, `routeKind`, and the shipped entries: what
   kind of target a node is.
-- **Level of detail and picking.** A collapsed group is one item, for a point pick on the canvas's own view
-  only.
+- **Level of detail and picking.** A collapsed group is one item, for a point pick or a region select on the
+  canvas's own view only.
 - **Seeing it.** `PickHud`.
 
 ### 5.17 Cursors
@@ -1770,7 +1770,8 @@ Written up: [Timelines and clips](reference/08-motion/04-timelines-and-clips.md)
 
 - **Packages.** `sceneClipTargets` is core's.
 - **Tracks.** Keyframe tracks (`sampleTrack`, the `Track` types; `Keyframe.handles`, `KeyEasing`), events,
-  nested timelines (`rate`, `loop`, `remap`, `shown`), and windows (`rangeTimeline`, `timelineEnd`).
+  nested timelines (`rate`, `loop`, `remap`, `shown`), and windows (`rangeTimeline`, `timelineEnd`,
+  `nestedRun`).
 - **`animator.timeline`.** Tracks over targets, with weights; events booked ahead on a clock (`book`,
   `lookahead`, `maxLate`).
 - **A clip is a timeline as data.** `{ version: 1, tracks, duration, loop, ranges }`, with names where a live

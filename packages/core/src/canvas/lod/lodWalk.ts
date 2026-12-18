@@ -1,18 +1,24 @@
 /** The rung choice a scene walk makes for each node it visits. */
 import { boundsOfPath } from '@weasel-js/geom';
 import { createPart, getOwn } from '@weasel-js/registry';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { findNodeShape } from '../NodeShape';
 import { defaultNodeShapes, effectiveShapes, evaluationOrder, type NodeShapes } from '../nodeShapeRegistry';
 import { pixelScaleAt } from '../pixelScale';
 import { DEFAULT_HYSTERESIS, rungIndexAt, type Ladder, type LodHysteresis, type NodeLod, type Rung } from './ladder';
-import type { LodPick, LodState } from './lodState';
+import type { LodFade, LodPick, LodState } from './lodState';
 
 /** What a walk asks of level of detail for each node it visits. */
 export interface LodWalk<TNode, TPose> {
-  /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. */
-  pick(node: TNode, pose: TPose, view: View): LodPick | null;
+  /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. A walk made with
+   *  a `pixelsPerUnitAt` of its own takes no view. */
+  pick(node: TNode, pose: TPose, view?: View): LodPick | null;
+  /** `id` painted `commands` over its children, for the view's record. */
+  paintedOver?(id: string, commands: readonly DrawCommand[]): void;
+  /** What is selected in the view walked, for a rung that keeps a selected child. */
+  readonly selected?: readonly string[];
   /** The walk is over: what it chose becomes the view's last frame. */
   end(): void;
 }
@@ -22,6 +28,18 @@ export interface LodOptions {
   /** Every group with no ladder of its own draws nothing below 2 device pixels, its box below this
    *  many, and its children from here up. Off when absent. */
   collapseBelowPx?: number;
+  /** How long every change of rung takes in this view, in milliseconds, over each ladder's own `fadeMs`, and kept under
+   *  `prefers-reduced-motion`. 0 changes each within a frame. Absent, each ladder says for itself. */
+  fadeMs?: number;
+}
+
+/** What lets a walk spread a change of rung over frames: a view that will draw another while its record is `fading`. */
+export interface LodClock {
+  /** This frame's time, in milliseconds. */
+  now: number;
+  /** Whether the reader asks for reduced motion, which stops every fade but a view's own `fadeMs`. Asked once a walk, if
+   *  a rung is changing. */
+  reducedMotion(): boolean;
 }
 
 /** A ladder flattened for the walk: parallel arrays, and one pick object per rung. */
@@ -30,6 +48,7 @@ interface Resolved {
   picks: LodPick[];
   sizeOf: Ladder['sizeOf'] | undefined;
   h: LodHysteresis;
+  fadeMs: number;
 }
 
 /** What a level-of-detail walk reads off a node. */
@@ -41,18 +60,19 @@ const BUILT_IN: Record<string, Rung> = {
   none: { id: 'none', fromPx: 0, children: 'skip' },
 };
 
-function resolve(rungs: readonly Rung[], sizeOf: Ladder['sizeOf'], h: LodHysteresis | undefined): Resolved {
+function resolve(rungs: readonly Rung[], sizeOf: Ladder['sizeOf'], h: LodHysteresis | undefined, fadeMs = 0): Resolved {
   const sorted = [...rungs].sort((a, b) => a.fromPx - b.fromPx);
   return {
     from: sorted.map((r, i) => (i === 0 ? 0 : r.fromPx)),
-    picks: sorted.map((r) => ({ rung: r.id, skip: r.children === 'skip' })),
+    picks: sorted.map((r) => ({ rung: r.id, skip: r.children === 'skip', ...(r.keeps ? { keeps: r.keeps } : {}) })),
     sizeOf,
     h: h ?? DEFAULT_HYSTERESIS,
+    fadeMs,
   };
 }
 
 const ladderRungs = createPart((ladder: Ladder): Resolved =>
-  resolve(ladder.rungs as readonly Rung[], ladder.sizeOf as Ladder['sizeOf'], ladder.hysteresis));
+  resolve(ladder.rungs as readonly Rung[], ladder.sizeOf as Ladder['sizeOf'], ladder.hysteresis, ladder.fadeMs));
 /** A node's `lod`, resolved once per ladder it is read against. */
 const nodeLodHeld = createPart((_lod: NodeLod) => new WeakMap<object, Resolved>());
 const NO_LADDER = {};
@@ -68,7 +88,7 @@ function nodeLodRungs(lod: NodeLod, ladder: Ladder | undefined): Resolved {
       const known = own ?? getOwn(BUILT_IN, as);
       return { ...(known ?? BUILT_IN.full!), id: known ? as : 'full', fromPx };
     });
-    r = resolve(rungs, ladder?.sizeOf as Ladder['sizeOf'], ladder?.hysteresis);
+    r = resolve(rungs, ladder?.sizeOf as Ladder['sizeOf'], ladder?.hysteresis, ladder?.fadeMs);
     held.set(key, r);
   }
   return r;
@@ -96,6 +116,20 @@ function prevIndexIn(picks: readonly LodPick[], before: LodPick): number {
   return i >= 0 ? i : picks.findIndex((p) => p.rung === before.rung);
 }
 
+/** Whether two picks draw a node the same way. */
+const samePick = (a: LodPick, b: LodPick): boolean => a === b || (a.rung === b.rung && a.skip === b.skip);
+
+/** The change of rung a node that showed `before` and now shows `pick` is in the middle of, or null for none. A change
+ *  back to the rung it came from turns round where it stands. */
+function fadeNow(held: LodFade | undefined, before: LodPick | undefined, pick: LodPick, ms: number, now: number): LodFade | null {
+  let fade = held;
+  if (before !== undefined && !samePick(before, pick)) {
+    const back = fade !== undefined && samePick(fade.from, pick) ? Math.max(0, ms - (now - fade.since)) : 0;
+    fade = { from: before, since: now - back };
+  }
+  return fade !== undefined && now - fade.since < ms ? fade : null;
+}
+
 const ladderIn = createPart((order: ReturnType<typeof evaluationOrder>) => order.some((r) => r.entry.ladder !== undefined));
 
 /** Whether any painter `shapes` resolves declares a ladder, memoized on its evaluation order. */
@@ -116,15 +150,27 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   state?: LodState;
   key?: string;
   options?: LodOptions;
+  selected?: readonly string[];
+  /** The world length of a node whose ladder says none, for a pose that is no 2D one. Default {@link poseSizeOf}. */
+  sizeOf?: (node: TNode, pose: TPose) => number;
+  /** Device pixels per world unit where a node is drawn, for a view in which that depends on where it is, as it does
+   *  under perspective. Default the 2D view's, the same everywhere. */
+  pixelsPerUnitAt?: (node: TNode, pose: TPose) => number;
+  /** With `state`: lets a change of rung take `fadeMs`. Absent, each is made within the walk. */
+  clock?: LodClock;
 }): LodWalk<TNode, TPose> {
   const { shapes, dpr, state, options } = args;
   const collapse = options?.collapseBelowPx;
   const collapsed = collapse === undefined ? null : collapseRungs(collapse);
   const ladders = anyLadderIn(shapes);
   const rec = state?.begin(args.key ?? 'scene');
+  const { clock } = args;
+  let still: boolean | undefined;
+  const msOf = (r: Resolved): number => options?.fadeMs ?? (r.fadeMs > 0 && !(still ??= clock!.reducedMotion()) ? r.fadeMs : 0);
   let lastView: View | undefined;
   let pxPerUnit = 0;
   return {
+    ...(args.selected ? { selected: args.selected } : {}),
     pick(node, pose, view) {
       const own = node.lod;
       const group = node.kind === 'group';
@@ -134,16 +180,25 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
       if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full')) return null;
-      if (view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-      const world = r.sizeOf ? r.sizeOf(node as never, pose) : poseSizeOf(pose);
+      const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
+      const finest = r.picks[r.picks.length - 1]!;
+      // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.
+      if (world === Infinity && finest.rung === 'full' && !finest.skip) return null;
+      if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
+      else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
       const before = rec?.prev(node.id);
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
       const pick = r.picks[i]!;
       rec?.record(node.id, pick);
-      return pick;
+      const fade = clock === undefined || rec?.recordFade === undefined ? null
+        : fadeNow(rec.fadeOf?.(node.id), before, pick, msOf(r), clock.now);
+      if (fade === null) return pick;
+      rec!.recordFade!(node.id, fade);
+      return { ...pick, fade: { from: fade.from, t: Math.max(0, clock!.now - fade.since) / msOf(r) } };
     },
+    paintedOver(id, commands) { rec?.recordOver?.(id, commands); },
     end() { rec?.end(); },
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Stateful property test of `createReflectable`: long random runs of pushes, sets, releases (by handle and by a
+ * Stateful property test of `createReflectable`: long random runs of pushes, sets, replaces, releases (by handle and by a
  * registrant a reflection reported, against its own key and another, live, shadowed, and already gone), deletes,
  * clears, and bumps, over keys named like `Object.prototype` members, with listeners that write back into the store
  * mid-notify. Every step checks lookups, the entries a reflection lists (order, values, sources, what each shadows,
@@ -20,6 +20,7 @@ type Op =
   | { kind: 'set'; key: Key; value: number; source?: string }
   | { kind: 'releaseHandle'; handle: number }
   | { kind: 'release'; reg: number; other: Key | null }
+  | { kind: 'replace'; reg: number; value: number }
   | { kind: 'delete'; key: Key }
   | { kind: 'clear' }
   | { kind: 'bump' }
@@ -60,6 +61,7 @@ const op: fc.Arbitrary<Op> = fc.oneof(
   { weight: 3, arbitrary: fc.record({ kind: fc.constant('set' as const), key, value: fc.integer({ min: 0, max: 9 }), source }) },
   { weight: 3, arbitrary: fc.record({ kind: fc.constant('releaseHandle' as const), handle: fc.nat(40) }) },
   { weight: 3, arbitrary: fc.record({ kind: fc.constant('release' as const), reg: fc.nat(60), other: fc.oneof({ weight: 3, arbitrary: fc.constant(null) }, { weight: 1, arbitrary: key }) }) },
+  { weight: 2, arbitrary: fc.record({ kind: fc.constant('replace' as const), reg: fc.nat(60), value: fc.integer({ min: 0, max: 9 }) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('delete' as const), key }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'clear' as const }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'bump' as const }) },
@@ -139,6 +141,24 @@ function apply(m: Model, real: Real, o: Op): void {
       const expected = releaseModel(m, k, id);
       expect(r.release(k, real.objects[id]!)).toBe(expected);
       t.count(expected ? 'release reported' : k === m.made[id]!.key ? 'release gone' : 'release wrong key');
+      return;
+    }
+    case 'replace': {
+      const id = pickReg(m, o.reg);
+      if (id === null || real.objects[id] === undefined) return;
+      const k = m.made[id]!.key;
+      const stack = m.stacks.get(k);
+      const at = stack ? stack.findIndex((x) => x.id === id) : -1;
+      const next = { id: m.made.length, value: o.value, source: stack?.[at]?.source };
+      if (at >= 0) {
+        m.made.push({ key: k });
+        t.count(at < stack!.length - 1 ? 'replace beneath' : 'replace live');
+        stack![at] = next;
+        changed(m);
+      } else t.count('replace gone');
+      const made = r.replace(k, real.objects[id]!, o.value);
+      expect(made !== undefined).toBe(at >= 0);
+      if (made) real.objects[next.id] = made;
       return;
     }
     case 'delete': {
@@ -226,7 +246,7 @@ describe('createReflectable, against a model', () => {
   beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
   afterEach(() => { vi.restoreAllMocks(); });
   it('lists, looks up, versions, and notifies as the model says through long runs of writes', () => {
-    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 80 }), (ops) => {
+    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 80, size: 'max' }), (ops) => {
       const m: Model = { stacks: new Map(), made: [], handles: [], version: 0, listening: [], heard: 0 };
       const real: Real = { r: createReflectable<number>(), objects: [], releases: [], offs: [], heard: 0, echoing: false };
       for (const o of ops) {
@@ -237,7 +257,7 @@ describe('createReflectable, against a model', () => {
       }
       t.count(m.stacks.size > 2 ? 'many keys' : 'few keys');
     }), runs(RUNS));
-    for (const what of ['push over', 'release by handle', 'stale handle', 'release reported', 'release gone', 'release wrong key', 'delete', 'clear', 'unlisten', 'many keys']) {
+    for (const what of ['push over', 'release by handle', 'stale handle', 'release reported', 'release gone', 'release wrong key', 'replace live', 'replace beneath', 'replace gone', 'delete', 'clear', 'unlisten', 'many keys']) {
       t.atLeast(what, 10);
     }
   }, timeoutFor(RUNS, 30));

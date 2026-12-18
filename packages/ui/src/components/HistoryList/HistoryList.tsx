@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { ownMatches } from '@weasel-js/gestures';
 import { ItemList, type ItemListRow } from '../ItemList';
 import { revealInBox } from '../../revealInBox';
 import s from './HistoryList.module.css';
+
+/** Marks a history's scrolling box, so one drawn inside another keeps its rows to itself. */
+const HISTORY_ROOT = 'data-history-list';
 
 /** One state the list can jump to. */
 export interface HistoryListEntry {
@@ -50,7 +54,8 @@ export function HistoryList({
     const box = scroller.current;
     if (!box) return;
     const reveal = (): void => {
-      const row = rowAt(box, current);
+      // A row bounds the search as a history does: its label may hold anything, marked the same or not.
+      const row = ownMatches(box, `[data-row-index="${current}"]`, `[${HISTORY_ROOT}], [data-row-index]`)[0];
       if (row) revealInBox(row, box);
     };
     reveal();
@@ -62,7 +67,7 @@ export function HistoryList({
     return () => observer.disconnect();
   }, [current, ids]);
   return (
-    <div ref={scroller} className={className ? `${s.scroller} ${className}` : s.scroller}>
+    <div ref={scroller} {...{ [HISTORY_ROOT]: '' }} className={className ? `${s.scroller} ${className}` : s.scroller}>
       <ItemList
         rows={rows}
         empty={empty}
@@ -72,13 +77,4 @@ export function HistoryList({
       />
     </div>
   );
-}
-
-/** The list's own row at `index`, never an element marked the same inside a row's label. */
-function rowAt(box: HTMLElement, index: number): HTMLElement | undefined {
-  for (const el of box.querySelectorAll<HTMLElement>(`[data-row-index="${index}"]`)) {
-    const outer = el.parentElement?.closest('[data-row-index]');
-    if (!outer || !box.contains(outer)) return el;
-  }
-  return undefined;
 }

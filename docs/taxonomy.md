@@ -652,13 +652,28 @@ first whose action starts the gesture owns it to the end. An action hands a
 drag on only on purpose: an empty handle from `start`, or `'pass'` from
 `onMove`, offers it to the next candidate in rank order.
 
+An ongoing action bound to `pointerDown` takes ownership at the press itself rather than
+past the drag threshold: it hears every move and ends at the release, and the press is
+spent, so it opens no `drag` and makes no click or long-press. It outranks every `drag`
+binding by coming first; where its `start` returns an empty handle, the press goes on as
+usual. An immediate one claims nothing (2026-12-16).
+
+A **control drag** (`ControlDrag`, run by `useControlDrags`) is that kind of action on a
+DOM control: a dispatcher of the control's own, at client-pixel points, that hears only
+presses. Its `begin` is asked at the press even where its moves wait for the threshold
+(`opens: 'travel'`), so who owns a press is settled once, in order, and an edit it opens
+refuses the control's keys from the press. A press it leaves is the surface's around it. One with
+`phase: 'capture'` is asked ahead of everything inside its root and keeps the press it takes from
+the drags and surfaces there; a handler the control's caller places starts one through the function
+`useControlDrags` answers (2026-12-16).
+
 A **sweep** (`createSweepAction`) is that rule set put to use: an action on a
 `drag` taking any modifiers (`SWEEP_SPEC`) at the ambient tier, the lowest
 rank a drag binding holds, that sets each item of its surface the pointer
 crosses. Any drag naming a target or a modifier outranks it, an item's own
 drag takes the press first, and its `begin` returning `null` hands the drag
 on. The `sweep` prop of a `multiple` or `each` `SegmentedBar`, and of a
-`ToggleChips`, mounts one on the row, setting items through its selection model
+`ToggleChips`, runs one on the row as a control drag (`createSweepDrag`), setting items through its selection model
 (ui-input's `createSelectionModel`). Alt, read once at the press from the sweep's
 `ctx.modifiers`, makes it a solo: the items reached so far on and every other
 off, worked out from the states at the press (`soloSweepFrom`, by
@@ -1197,6 +1212,9 @@ to render in-flight chrome. Two separate surfaces:
   scene-node silhouettes, painted by `usePreviewGhostLayer` through the scene
   slot's own `drawOne`, and published to the scene's overrides by
   `publishPreviews` so what derives from those nodes follows them.
+- `OngoingHandle.previewAdds` → nodes the gesture would add (`ProposedNode`),
+  which the scene never holds: drawn by the same ghost layer, and published as
+  `scene.overrides.proposed()` for the scene's other views.
 
 ### GestureContext / InvocationCtx
 

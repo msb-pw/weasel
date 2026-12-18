@@ -113,7 +113,7 @@ The default is `true`.
 |---|---|
 | `selection` | The most recently published selection. Empty when no canvas has published, or the active canvas's selection is empty. |
 | `kinds` | An optional kind label per id, parallel to `selection` (`'rectangle'`, `'path'`, `'group'`). Entries may be `undefined`; treat it as best effort. |
-| `publishSelection(ids, kinds?)` | Publishes the calling canvas's selection. The same content again does not re-render readers. |
+| `publishSelection(ids, kinds?)` | Sets the selection by hand, until a canvas next publishes its own. The same content again does not re-render readers. |
 
 `SelectionContextProvider` supplies it, and `SelectionContextProviderIfRoot` supplies it only where no
 provider is above.
