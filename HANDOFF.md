@@ -6,69 +6,50 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight: the scour optimizations (2026-12-17, evening)
 
-Mike's words: "let's look at the newly filed scour optimization todos"; "start the two and explain NaN" (the two are the origin default and
+Mike's words, 2026-12-17: "let's look at the newly filed scour optimization todos"; "start the two and explain NaN" (the origin default and
 the held controls); "do whatever you think is right on NaN"; "do the two P3s after the batch merges", then "actually do them now in the same
-batch". The number this moves: `grep -c '^- \*\*(P' docs/TODO.md`, 116 on `main` before it, 111 when all five entries are gone.
+batch". The latest, opening the session that wrote this: "Finish weasel's scour-optimization batch: land the held-controls work, then test and
+merge batch/2026-12-17", with "Local runs stay off this machine: checks go to the fleet" and "Do not push without Mike's word."
+The number this moves: `grep -c '^- \*\*(P' docs/TODO.md`, 116 on `main` before it, 111 when all five entries are gone.
 
-**The batch is `batch/2026-12-17`** in `.worktrees/batch-2026-12-17`. Merged into it: `scour/auto-origin` (`PathBuilder` picks an origin by
-default, `autoOrigin()` is gone), and `scour/conditions-and-keys`, which is built on `scour/finite-policy` and so brings it too
-(`finiteOr` in registry, labkit's `withEnableFunctions`, forge naming Ctrl keys). Their four TODO entries are removed there.
+**Three branches, none on `main` yet** (worktrees under `.worktrees/`):
+- `batch/2026-12-17` (`batch-2026-12-17`): holds `scour/auto-origin` and `scour/conditions-and-keys` (which brings `scour/finite-policy`), with four
+  TODO entries removed.
+- `scour/hold-gate` (`hold-gate`): the held-controls entry, all written and committed, the fifth TODO entry removed there. Not merged into the batch.
+- `deps/audit-2026-12-17` (`deps-audit`): dependency updates from the session "Scour optimization todos", which asked for it to land in this batch.
+  Only `package.json` and the lockfile. Not merged. It makes the batch run a full one.
 
-**Left: the held-controls entry, on `scour/hold-gate`** in `.worktrees/hold-gate`. An agent of the last session was building it and was told to
-commit what it had, as WIP if unfinished. It committed a WIP (`edc03eb648`) about a third of the way through, with nothing run; its report ends this section. Nobody has reviewed the branch.
-The brief: the hold wraps the callbacks that change a value once, in shared places; an edit is refused at its start, but a cancel ending an edit already
-begun is still delivered; disabled and read-only stay different; one shared `[data-held]` stylesheet; `holdCases.fixtures.tsx` asserts on callbacks;
-a test for each of the five defects the entry names (ListEditor, MatrixCell, CycleButton, BarMenu, handleOverlay.module.css); a changeset; the entry removed.
+**Where the checks stand.** Logs are in `/private/tmp/claude-501/s/384091905293/scratchpad/`; `onto jobs` shows what is still running.
+- `scour/hold-gate`: nothing has passed. The first job stopped in the package build on one type error in `heldCallbacks.ts`, now fixed; the recheck is
+  `hold-check2.log`, ending `check-rc=`. `check.sh <log>` there reruns it: typecheck, eslint, biome, changesets, the ui and labkit control tests, and four
+  browser folders. Not in it: `npm run typecheck:packages -- packages/ui packages/labkit` and `npm run check:size`.
+- The batch: `batch-check.log` (typecheck, lint, its changed test files, `pathOrigin.browser.test.ts`). It is the first run of the fixes for the
+  earlier red run: an unused import, and three origin tests (`pathsEdit`, `pathOriginReaders`, `draw.pathOrigin`). By reading, those three were faults in the
+  tests (two meant a path with no origin and now ask for one, one compared a `RectPath` without its `kind`). That earlier run's
+  `typecheck:packages` also failed and nobody has confirmed why.
+- The dependency branch: `deps-docs.log` (`npm run build:api`). The session "Dependabot PRs across personal repos" reports that the same
+  `typedoc → minimatch ^11` override crashed typedoc in blits (`mini.matchOne is not a function`). If it crashes here, drop that override before merging.
+  Also check whether the new Playwright needs a Chromium the nodes lack.
+- `job.sh <worktree> <log> <expect> '<command>'` in the same folder runs any command in a worktree on the fleet.
 
-**What has been run.** Only `scour/auto-origin` at `9517d9df6a`, on the fleet. Browser project: 434 files passed and 1 failed,
-`pathOrigin.browser.test.ts`, whose control case relied on no origin being the default. Gate: `typecheck` failed on an unused `Path` import in
-`packages/svg/src/readMarkers.ts`. Both are fixed on the batch and neither fix has been run. The rest of that run (onto job `8ca74285`, studio) had not finished.
-`scour/finite-policy` and `scour/conditions-and-keys` have had no tests, typecheck or lint at all, apart from biome on labkit's config folder.
-
-**Next:** finish and merge `scour/hold-gate`; merge `main` into the batch (this handoff is a commit on `main`); run
-`npm run test:fleet -- HEAD --since f6bf2ff034` from the batch worktree (`f6bf2ff034` is the last green `main`) and fix every failure; then
-`npm run test:batch` once; green, fast-forward `main`, remove the five worktrees and branches, settle kouhai t-1315
-#two-p3-scour-entries, and report with the net TODO count. Pushing needs Mike's word.
+**Next:** get `scour/hold-gate` green; merge it, the dependency branch and `main` into the batch; run `npm run test:fleet -- HEAD --since f6bf2ff034`
+from the batch worktree (the last green `main`) and fix every failure; then `npm run test:batch` once; green, fast-forward `main`, remove the worktrees and
+branches (auto-origin, batch-2026-12-17, conditions-and-keys, finite-policy, hold-gate, deps-audit), settle kouhai t-1315
+#two-p3-scour-entries, retire this section, and report with the net TODO count. Pushing needs Mike's word. Tell "Dependabot PRs across personal repos"
+(SendMessage) when the dependency branch is on local `main`; it was told not to push.
 
 **Rulings and calls:**
-- NaN, delegated to the last session by Mike: a `number` is finite. Check only where outside data enters (`isFiniteNumber`, `finiteOr`); code that can
-  make a NaN from finite input guards itself; `Infinity` only where a field's doc says so; no branded type. Written in `docs/conventions.md`.
+- NaN, delegated by Mike: a `number` is finite. Check only where outside data enters (`isFiniteNumber`, `finiteOr`); `Infinity` only where a field's
+  doc says so; no branded type. Written in `docs/conventions.md`.
 - The pref-conditions entry: the panel disabled a group's own switch when its function `enableIf` failed, the rail spared it. The rail's
-  answer was kept, so the switch stays live. It takes a data condition and a function on one group to see it, which the builder never makes
-  (the last `enableIf` wins); the test sets the function by hand.
-- The binding-reader entry was mostly done before it was filed: all of it already goes through `keySpecShortcuts`, `describeGesture` and
-  `keyLegendFromKey`. Draw's `ActionsWidget` no longer exists. devtools' `ActionTable` still words its own specs, with forbidden and
-  optional modifiers the others do not show; it was left as it is.
+  answer was kept, so the switch stays live.
+- The binding-reader entry was mostly done before it was filed. devtools' `ActionTable` still words its own specs, and was left as it is.
+- Held controls: an edit is refused at its start, but a cancel ending one already begun is delivered, with the preview that restores the old value sent just
+  before it. The rules are in the hold section of `docs/conventions.md` on that branch. `FillStrokeSwatch` gained a public `onCancel(slot)`.
+  A text field held mid-typing now puts its preview back. Disabled marks show `not-allowed`, read-only ones `default`.
 
 **Traps:** something holds a worktree's `index.lock` for a moment after files change; retry, and check the commit landed before starting a fleet run.
-The worktrees have no `node_modules`, so checks go to the fleet.
-
-**The held-controls agent's report** (its claims, unchecked; paths are under `packages/ui/src` unless said):
-- **Design:** `components/Disabled/heldCallbacks.ts`. `useHeldCallbacks(access)` returns `callbacks(props, { looks, free })`; `useControlHold` and
-  `useNativeHold` return it as `callbacks`, and `useSliderHold` passes it on. Call it once per hold per render. Every `on[A-Z]…` function prop is refused
-  while held; `looks` are refused only while disabled (selection, expansion); `free` always pass. State is read at call time and set in an insertion effect,
-  before the layout effects that cancel an open edit; wrapped functions keep their identity.
-- **Held mid-edit:** `onCancel` always passes. The preview restoring the old value is stored and sent just before the cancel; with no cancel callback it goes
-  straight through. A held commit of a previewed edit ends it as a cancel. `refuses` and `gate()` stay only where input would move a draft, uncontrolled
-  state or focus, capture a pointer, call `preventDefault`, or open something.
-- **Converted:** Slider, BandEditor, CurveEditor, GradientHandles with handleOverlay, MeshEditor, MeshHandles, DataGrid, Tree, ItemList, LayerList (add,
-  visibility, lock), SwatchGrid, SwatchRings (`heldApply` deleted), FillStrokeSwatch (gained a public `onCancel(slot)`, which needs its own changeset),
-  PatternPicker, PageTabs, Timeline, Transport.
-- **Left, with `useHeldCallbacks(access)`:** Jog (`onSeek` free); ListEditor (drop the check in `set`, keep those in `insert` and `remove`, which move focus);
-  EffectList (`onSelectionChange` is a look, keep the check in `remove`); BarMenu and MenuBar (replace the `ignore` swap, keep `onChange` defined so rows
-  still show); CurveField, TokenPanel, ResetControl and PropertyRow's pin toggle (no plan yet).
-- **Left, with `hold.callbacks`:** Checkbox (keep the uncontrolled-state check), `Properties/fieldControls.tsx` (checkbox, StringControl), the readout in
-  `NumberControls.tsx`, TokenControl's ColorInput, EasingPicker, TokenField, ColorField, InlineRange, UnitField.
-- **Left, labkit `MatrixCell.tsx`:** gate `setConfig` once at the top, then drop the `writable` checks on unpin and switch.
-- **Bug found, not fixed:** `useTextDraft.ts`, held mid-typing, drops the draft without sending `onInput(began)` and `onCancel()`, so the consumer keeps the
-  preview. Needs a fix, a test and a changeset.
-- **The five defects** are all marked fixed and already had scenario tests (`ListEditor.access`, `ControlMatrix.cells`, `CycleButton`, `BarMenu`,
-  `GradientHandles.held.browser`); it did not confirm the BarMenu one clicks the disabled trigger. It added no tests.
-- **Not started:** a test for `heldCallbacks.ts`; `holdCases.fixtures.tsx` and its nine users; the shared `[data-held]` stylesheet (`DataGrid.test.tsx`
-  asserts on its own stylesheet's text); changesets; the holds section of `docs/conventions.md`; removing the TODO entry.
-- **Likely trouble:** the conversions were scripted and never compiled, so typecheck first (generic props in BandEditor, Tree, DataGrid).
-  `FillStrokeSwatch.test.tsx` near line 245 expects one `onInput` once held and may now get a second that restores the paint. Timeline's
-  `onSelectionChange` is `free`, so it relies on the lanes' own checks while disabled.
+The worktrees have no `node_modules`. Another session ("Review-added TODO items") shares the main checkout: stage by path and confirm the branch.
 
 ## In flight: working towards a release (2026-12-17)
 
