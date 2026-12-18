@@ -166,7 +166,7 @@ describe('the keys panel', () => {
     await mount();
     const panel = await openPanel();
     rebind({ 'loupe.add': { kind: 'key', key: 'a', mods: { ctrl: true } } });
-    await waitFor(() => expect(chipsOf(panel, 'Add lens')).toMatch(/^Loupe ▸ Key$/));
+    await waitFor(() => expect(chipsOf(panel, 'Add lens')).toBe('Loupe ▸ Ctrl-A'));
   });
 });
 
