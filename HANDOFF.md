@@ -9,8 +9,8 @@ For the session picking this up: what is in flight and what has no other home. O
 Mike's words (2026-12-17, evening): "push. anything in flight that we should wrap up? i want to start working towards a release. update
 all of our deps". He has not asked for the release itself.
 
-**Done and on `main`:** blits 2.0.0 (pushed) and the dependency update (`558ec601ea`, `f6bf2ff034`). `f6bf2ff034` is `main`'s last green
-tip: full batch, browser project, gate and post-build. What is unpushed: `git log --oneline @{u}..HEAD`. The push he asked for went out
+**Done and on `main`:** blits 2.0.0 (pushed) and the dependency update (`558ec601ea`, `f6bf2ff034`). `9120c979c9`, the scour batch, is
+`main`'s last green tip: full batch, browser project, gate and post-build. What is unpushed: `git log --oneline @{u}..HEAD`. The push he asked for went out
 before the update landed, so pushing the rest needs his word. Another session's vite security commit (`cf0e2c8e39`,
 GHSA-p4f5-76q4-ffq7) is among the unpushed; push it together with `f6bf2ff034`, whose prebundle fix its rolldown 1.5 needs for the
 browser tests to start.
@@ -1149,45 +1149,6 @@ Lottie import, the SMIL and CSS gaps, and the external review are merged. What's
 - **🧨 Self-authorized by the SMIL agent:** a clip can say "never ends" (`duration: null`, a window `[in, null]`),
   `f1956d2330`. Revert that commit to undo it.
 
-## In flight: releases page, icon dropdowns, forge Globals (2026-12-02 ~00:20)
-
-Pushed to `main` through `1d0d306796`; `test:batch` on that commit passed (2026-12-02: 3,691 test files, 416 browser
-files, and the postbuild). All of Mike's requests below are built and committed:
-
-- Mike, 2026-12-01: "on the sites releases page, we need to do a better job of separating new functionality from bugfixes,
-  most of which probably shouldn't be listed at all unless you seek them out, the same way you'd specify --verbose on a
-  cli cmd".
-- Mike, of `LastOperationPanel` moving to `ui-canvas`, 2026-12-02: "sure, move it".
-- Mike, 2026-12-02, of the ragged ramp swatches: "can we treat the dropdown items like table rows and basically show a
-  table where each row is two left-aligned cells?"
-- Mike, 2026-12-02: "in forge, can we divide the global settings into subpanels? one for font-related things"
-
-Nothing left. `ui-input`, `ui`, and `ui-canvas` `dist` were rebuilt here after the push; skulkr's dashboard reads `ui`'s
-and was not looked at in a browser.
-
-Calls made without a ruling:
-
-- Releases page: fixes and internal changes are unlisted behind a switch (`?verbose=1`); a `fix` that is also `api`,
-  `perf`, `behavior`, or `data` counts as a fix, and one that is also `breaking`, `deprecates`, or `new` does not;
-  a `visual` change alone is Changed; a release of only fixes keeps its row.
-- Dropdowns: any `Select` or `ComboBox` list holding one icon is a table, whatever the trigger's alignment; a list
-  without icons is as it was.
-- forge: the subpanels are Appearance and Typography, since labkit lifts a section's first row into a heading of the
-  same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
-- The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
-  as they draw no icon; a ramp is an enum leaf, not a new pref kind.
-
-Traps:
-
-- `composes` makes a CSS-module class two names, so `querySelector(`.${s.x}`)` on it finds nothing; `alignOverTrigger.tsx`
-  queries `s.optionLabel`, so its second class goes on the element.
-- A lone `npm run build -w @weasel-js/ui` against a stale `ui-input` `dist` leaves `ui`'s `dist` half-written: build
-  `ui-input` first.
-- A fetch with `--to .` had left theme's whole `dist` in the repo root, where `react.js` shadowed React in forge and on
-  the fleet; moved out. `other-commit/` and `.onto-fetch-cache.json` stay.
-- skulkr's heat ramps use `pref.ramp` (its `main`, unpushed, 2026-12-01), alpo-linked on 53e2f67afe. Its dashboard
-  typecheck fails in four files that change did not touch, which nobody has checked against the commit before it.
-
 ## In flight (2026-11-30)
 
 - **Fleet runs with alpo links: designed, not built.** Mike asked (2026-12-02) "is there something we could do to alpo
@@ -1209,11 +1170,6 @@ Traps:
     `watchDevicePixelRatio` moved to `@weasel-js/react`, core re-exporting it; the lite loupe portals through
     `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on warns once in dev; `createFullLoupe({ lenses })`
     opens a lab's loupe with lenses parked.
-
-- **The numeric face (`Oswald Tabular`) was tuned with Mike on 2026-11-29** (`packages/theme/scripts/oswald_*.py`; venv
-  in `fonts/README.md`, Python 3.13). Settled: the dollar's full bar at twice Oswald's stub width up to weight 400,
-  stubs as thick as the S's stroke from 500; a comma or period after `1`, `4` or `7` shifted left by half that digit's
-  extra space (`TUCK = 0.5`; `1.0` opened a gap after the comma instead). Nothing open; seen only on standalone sheets.
 
 ## Decisions taken in conversation and not visible in the code
 

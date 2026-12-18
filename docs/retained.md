@@ -528,3 +528,23 @@ Each of these was read in the 2026-12-03 survey and kept on purpose; don't re-pr
 - `exportPage.ts`: draw's file naming and PNG scale over editor's `downloadExport`, which chart shares.
 - The loupe's `usePickColor` and icons, `enteredGroup.ts`'s tint, `useModality`'s prefs wiring,
   `recording/useRecording.ts` and its F9 key, draw's blue initial fill, and its session keys.
+
+# Retained from the releases page, icon dropdowns, and forge's Globals (2026-12-02)
+
+Calls nobody has ruled on are in `docs/unruled.md` under the same names.
+
+- `composes` makes a CSS-module class two names, so `querySelector(`.${s.x}`)` on it finds nothing; `alignOverTrigger.tsx`
+  queries `s.optionLabel`, so its second class goes on the element.
+- A lone `npm run build -w @weasel-js/ui` against a stale `ui-input` `dist` leaves `ui`'s `dist` half-written: build
+  `ui-input` first.
+- A fetch with `--to .` had left theme's whole `dist` in the repo root, where `react.js` shadowed React in forge and on
+  the fleet; moved out.
+- skulkr's heat ramps use `pref.ramp`. On 2026-12-01 its dashboard typecheck failed in four files that change did not
+  touch, which nobody checked against the commit before it.
+
+# Retained from the numeric face, `Oswald Tabular` (2026-11-29)
+
+Tuned with Mike (`packages/theme/scripts/oswald_*.py`; venv in `fonts/README.md`, Python 3.13), and seen only on standalone
+sheets. Settled: the dollar's full bar at twice Oswald's stub width up to weight 400, stubs as thick as the S's stroke
+from 500; a comma or period after `1`, `4`, or `7` shifted left by half that digit's extra space (`TUCK = 0.5`; `1.0`
+opened a gap after the comma instead).

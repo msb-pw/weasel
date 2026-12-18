@@ -6238,3 +6238,15 @@ Calls the lanes made without a ruling:
   ruler and a disabled gradient handle showed `default` before.
 - 2026-12-17 (my call): devtools' `ActionTable` still words its own key specs, since it shows forbidden and optional modifiers that
   `describeGesture` leaves out.
+
+## The releases page, icon dropdowns, and forge's Globals (2026-12-02)
+
+- Releases page: fixes and internal changes are unlisted behind a switch (`?verbose=1`); a `fix` that is also `api`,
+  `perf`, `behavior`, or `data` counts as a fix, and one that is also `breaking`, `deprecates`, or `new` does not;
+  a `visual` change alone is Changed; a release of only fixes keeps its row.
+- Dropdowns: any `Select` or `ComboBox` list holding one icon is a table, whatever the trigger's alignment; a list
+  without icons is as it was.
+- forge: the subpanels are Appearance and Typography, since labkit lifts a section's first row into a heading of the
+  same name; Devtools is in neither; the toolbar and Globals menu are unchanged.
+- The sweep option is named `refill`, and a sweep fills as it ends, not mid-drag; `menu` and `radio` enums draw no ramp,
+  as they draw no icon; a ramp is an enum leaf, not a new pref kind.
