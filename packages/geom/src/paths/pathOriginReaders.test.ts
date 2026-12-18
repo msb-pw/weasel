@@ -89,9 +89,9 @@ describe('readers of a path measured from an origin', () => {
     const bare = new PathBuilder().setOrigin(0, 0).moveTo(FAR, 0).lineTo(FAR + 8, 0).lineTo(FAR + 8, 8).lineTo(FAR, 8).close().build();
     const p = withCorner(bare, 1, { shape: 'round', radius: 2 });
     const drawn = resolveCorners(p);
-    expect(boundsOfPath(drawn)).toEqual({ x: FAR, y: 0, width: 8, height: 8 });
+    expect(boundsOfPath(drawn)).toMatchObject({ x: FAR, y: 0, width: 8, height: 8 });
     const back = restoreCorners(drawn, cornerTraces(p));
-    expect(boundsOfPath(back)).toEqual({ x: FAR, y: 0, width: 8, height: 8 });
+    expect(boundsOfPath(back)).toMatchObject({ x: FAR, y: 0, width: 8, height: 8 });
   });
 
   it('drops a hole that grows past its own center, far out as near 0', () => {

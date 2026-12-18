@@ -24,8 +24,7 @@ const PANS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const wantLeft = (px: number) => LEFT * ZOOM + px;
 
 function triangle(origin: boolean): PolygonPath {
-  const b = new PathBuilder();
-  if (origin) b.setOrigin(WORLD_X, 0);
+  const b = new PathBuilder().setOrigin(origin ? WORLD_X : 0, 0);
   return b.moveTo(WORLD_X + LEFT, 1).lineTo(WORLD_X + LEFT + 1, 1).lineTo(WORLD_X + LEFT, 2).close().build();
 }
 
