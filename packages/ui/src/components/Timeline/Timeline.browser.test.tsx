@@ -82,11 +82,14 @@ test('lanes that scroll keep their tracks as wide as the ruler', () => {
   }
 });
 
-test.each([{ readOnly: true }, { disabled: true }])('held %o, the ruler does not show a scrub cursor', (held) => {
+test.each([
+  { held: { readOnly: true }, cursor: 'default' },
+  { held: { disabled: true }, cursor: 'not-allowed' },
+])('held $held, the ruler shows $cursor and not a scrub cursor', ({ held, cursor }) => {
   const { getByTestId } = render(
     <Timeline tracks={tracks} duration={2000} playhead={0} onChange={() => {}} onSeek={() => {}} {...held} />,
   );
-  expect(getComputedStyle(getByTestId('timeline-ruler')).cursor).toBe('default');
+  expect(getComputedStyle(getByTestId('timeline-ruler')).cursor).toBe(cursor);
 });
 
 test("a graph lane's value labels sit inside the track's clip, in the label column", async () => {
