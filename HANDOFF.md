@@ -20,9 +20,9 @@ The number this moves: `grep -c '^- \*\*(P' docs/TODO.md`, 116 on `main` before 
   Only `package.json` and the lockfile. Not merged. It makes the batch run a full one.
 
 **Where the checks stand.** Logs are in `/private/tmp/claude-501/s/384091905293/scratchpad/`; `onto jobs` shows what is still running.
-- `scour/hold-gate`: nothing has passed. The first job stopped in the package build on one type error in `heldCallbacks.ts`, now fixed; the recheck is
-  `hold-check2.log`, ending `check-rc=`. `check.sh <log>` there reruns it: typecheck, eslint, biome, changesets, the ui and labkit control tests, and four
-  browser folders. Not in it: `npm run typecheck:packages -- packages/ui packages/labkit` and `npm run check:size`.
+- `scour/hold-gate`: nothing has passed. The first job stopped in the package build on one type error in `heldCallbacks.ts`, and the first fix did not
+  clear it; the recheck of `41b36e01ef` is `hold-check3.log`, ending `check-rc=`. `check.sh <log>` there reruns it: typecheck, eslint, biome, changesets, the ui and labkit control tests, and four
+  browser folders, `typecheck:packages` for ui and labkit, and `check:size`.
 - The batch: `batch-check.log` (typecheck, lint, its changed test files, `pathOrigin.browser.test.ts`). It is the first run of the fixes for the
   earlier red run: an unused import, and three origin tests (`pathsEdit`, `pathOriginReaders`, `draw.pathOrigin`). By reading, those three were faults in the
   tests (two meant a path with no origin and now ask for one, one compared a `RectPath` without its `kind`). That earlier run's
