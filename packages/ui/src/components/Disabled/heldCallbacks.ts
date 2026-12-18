@@ -1,4 +1,5 @@
 import { useInsertionEffect, useState } from 'react';
+import { setOwn } from '@weasel-js/registry';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 
 type Callback = (...args: unknown[]) => unknown;
@@ -82,7 +83,7 @@ export function createCallbackGate(): { hold(state: ControlAccess['state']): voi
         entry = { raw: call, role, gated: role === 'cancel' ? canceling(call) : role === 'look' ? looking(call) : editing(name, call) };
         made.set(name, entry);
       }
-      out[name] = entry.gated;
+      setOwn(out, name, entry.gated);
     }
     return out as typeof given;
   };
