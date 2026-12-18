@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { type Action, actionBindings, actionItems, checkEnabled, type Contribution, createActionDeps, type DepRegistry, eligibleNow, useActionsRegistry, useOptionalDepRegistry, keySpecShortcut, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
+import { type Action, actionItems, actionShortcuts, checkEnabled, type Contribution, createActionDeps, type DepRegistry, eligibleNow, useActionsRegistry, useOptionalDepRegistry, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
 import { routesForSpec } from '@weasel-js/core/routing';
 import { overriddenBindings } from '@weasel-js/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
@@ -120,7 +120,7 @@ export function RegistryProbe({ onSnapshot }: ProbeProps) {
     kind: 'action',
     id: a.id,
     label: a.label ?? a.id,
-    bindingShortcut: actionBindings(a).map(({ spec }) => keySpecShortcut(spec)).find((k) => k !== undefined),
+    bindingShortcut: actionShortcuts(a)[0],
     shortcut: a.shortcut,
     group: a.group,
     icon: actionIcon(a.icon),

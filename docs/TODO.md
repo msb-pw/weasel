@@ -51,17 +51,6 @@ producing them. A third of the rows have no cause, so filter on claims too.
   caller adds `.autoOrigin()`; many of the 66 `new PathBuilder(` calls don't (`diagram/src/edge.ts` `stubsPath`).
   Change: `build()` sets an automatic origin unless told not to, and other Float32 world buffers (the skeleton
   matrices) do the same.
-- **(P3) [agent] [scour] One reader that turns a binding into its parts for display.** 69 (0.6%), mostly low
-  (d-4b5ed9e139, d-2c970d252d, d-cc91b88d47, d-991a5300aa). Shortcut text is built separately by `describeKeymap`,
-  `describeShortcuts`, forge's `describeBinding`, devtools' `keyName`, apps/draw's `ActionsWidget`, and
-  `keyLegendFromCode` beside `keyLegendFromKey`.
-- **(P3) [agent] [scour] labkit folds a panel's function conditions in two ways.** 221 defects, all fixed, came from
-  pref conditions being walked more than once. The data conditions now share `prefStatusUnder`, but conditions written
-  as functions are added by `statusAt` in `labkit/config/visible.ts` and again by `withFunctions` in
-  `railConditions.ts`. By reading, not yet by test: where a group has both a data `enableIf` that reads one of its own
-  leaves and a failing function `enableIf`, the first disables that leaf and the second spares it. Closes when one
-  function answers both and a test holds that case.
-
 ## Tools & gestures
 
 - **(P1) [maintainer] Give capability nouns a source instead of a hand-written list** (2026-12-13). Tags are
